@@ -3229,7 +3229,7 @@
 			)
 		)
 	)
-	(gr_text "a2ext DVI / THT P2"
+	(gr_text "a2ext DVI / THT P3"
 		(at 94 66.9 0)
 		(layer "F.SilkS")
 		(uuid "639cc64d-1b5a-4fa9-b686-d55891e06866")

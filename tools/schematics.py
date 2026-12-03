@@ -120,8 +120,8 @@ class Board:
                     for n, s in self.symbols.items()]
         sch = (f'(kicad_sch (version 20250114) (generator "eeschema") '
                f'(uuid "{self.root}") (paper "{self.paper}") '
-               f'(title_block (title {q(self.name)}) (date "2026-10-12") (rev {q(self.revision)}) '
-               f'(comment 1 "Schematic prototype: physical qualification pending")) '
+               f'(title_block (title {q(self.name)}) (date "2026-10-19") (rev {q(self.revision)}) '
+               f'(comment 1 "Hobby prototype: physical bring-up not yet tested")) '
                f'(lib_symbols {" ".join(embedded)}) {" ".join(self.items)})\n')
         (folder / (self.name + ".kicad_sch")).write_text(sch)
         project = folder / (self.name + ".kicad_pro")
@@ -155,7 +155,7 @@ def carrier_gpio_nets():
     names = {p["gpio"]: p["signal"] for p in PINS["bus"]}
     for p in PINS["idc"]:
         if "gpio" in p:
-            names[p["gpio"]] = (p["signal"] if p["gpio"] in PINS["uart"].values()
+            names[p["gpio"]] = (p["signal"] if p["gpio"] in (*PINS["uart"].values(), *PINS["onboard"].values())
                                 else f'IDC{p["pin"]:02d}_GPIO{p["gpio"]}')
     return names
 
@@ -174,7 +174,7 @@ def idc_nets(mode=None):
 
 def carrier():
     b = base("a2ext-carrier")
-    b.revision = "0.6"
+    b.revision = "1.0-stock"
     # Labels extend away from symbols so names do not overlap pin numbers.
     b.outward_labels = True
     gpio_nets = carrier_gpio_nets()
@@ -207,8 +207,8 @@ def carrier():
             net = gpio_nets[int(name[4:])] if name.startswith("GPIO") else {
                 "5V":"VSYS", "3V3":"+3V3", "GND":"GND", "RUN":"RUN_N"}.get(name)
             module[f"{header}.{number}"] = net
-    b.part("M1", "WeAct_RP2350B_V1", "WeAct RP2350B V1.0 (prepared module)", 154.94, 73.66, module,
-           note="Remove R16, R19, R14, U2; U7/R13/C23 unpopulated. H1.2 5V is VSYS; H1.1 VBUS is NC. USB data only.")
+    b.part("M1", "WeAct_RP2350B_V1", "WeAct RP2350B V1.0 (stock module)", 154.94, 73.66, module,
+           note="Stock module, primary flash fitted and U7 absent. Keep R16/R19/R14/U2 intact. H1.2 is VSYS; H1.1 NC on carrier. USB flashing off-host.")
     b.symbol("IDC20", [(p["pin"],p["signal"],"passive") for p in PINS["idc"] if p["pin"] % 2],
              [(p["pin"],p["signal"],"passive") for p in PINS["idc"] if not p["pin"] % 2], 30.48)
     b.part("J2", "IDC20", "Daughterboard IDC20", 241.3, 134.62, idc_nets())
@@ -222,16 +222,16 @@ def carrier():
     b.symbol("PowerFlag",[(1,"PWR_FLAG","power_out")],[],7.62)
     for i,net in enumerate(["+3V3","GND"]):
         b.part(f"#FLG0{i+1}","PowerFlag","PWR_FLAG",96.52+i*58.42,160.02,{"1":net})
-    b.text("APPLE II / RP2350B CARRIER\nDirect bus; slot-only power",12.7,12.7,2.032)
-    b.text("MODULE PREPARATION\nRemove R16, R19, R14, U2.\nLeave U7/R13/C23 empty.\nVBUS: NC; USB data only.\nSee carrier README.",218.44,27.94)
+    b.text("APPLE II / RP2350B CARRIER\nDirect bus; stock module",12.7,12.7,2.032)
+    b.text("STOCK MODULE\nKeep R16/R19/R14/U2.\nChoose version without U7.\nKEY/LED are on IDC20.\nNo module rework.",218.44,27.94)
     b.text("SIGNAL LABELS\n_N = active low.\nUART: carrier TX / RX.\nH1.n / H2.n: module pins.\nJP1: open except slot 7.\nIRQ/NMI: low or release.",218.44,58.42)
-    b.text("Slot 25 -> F1/D1 -> VSYS.\n5V inputs need powered IOVDD.\nRUN is separate from /RES.\nNo hot-plugging; flash off-host.\nUse a 5V fixture at slot 25/26.",218.44,88.9)
+    b.text("Slot 25 -> F1/D1 -> VSYS.\n5V inputs need powered IOVDD.\nRUN is separate from /RES.\nNo hot-plugging; flash off-host.\nUSB powers off-host flashing.",218.44,88.9)
     b.save()
 
 
 def vga():
     b = base("a2ext-vga")
-    b.revision = "0.3"
+    b.revision = "1.0-stock"
     b.part("J1", "IDC20", "Carrier IDC20", 40.64, 66.04, idc_nets("vga"))
     signals={1:"RED",2:"GREEN",3:"BLUE",4:"ID2",5:"GND",6:"RGND",7:"GGND",8:"BGND",
              9:"KEY",10:"SGND",11:"ID0",12:"DDC_SDA",13:"HSYNC",14:"VSYNC",15:"DDC_SCL"}
@@ -249,13 +249,13 @@ def vga():
     b.two("R10","47R","HSYNC","VGA_HSYNC",91.44,139.7)
     b.two("R11","47R","VSYNC","VGA_VSYNC",182.88,139.7)
     b.text("VGA / RGB333 RESISTOR DAC\n640x480 / 60 Hz; 75 ohm monitor termination",12.7,12.7,2.032)
-    b.text("R0/G0/B0: LSB (2k). R2/G2/B2: MSB (500 ohm).\nIdeal full-scale: 0.686 V with 3.3 V GPIO and 75 ohm load.\nVerify levels, rise times, and sync timing on hardware.\nIDC power, UART, RUN, and GPIO46/47 are unused.",12.7,165.1)
+    b.text("R0/G0/B0: LSB (2k). R2/G2/B2: MSB (500 ohm).\nIdeal full-scale: 0.686 V with 3.3 V GPIO and 75 ohm load.\nVerify levels, rise times, and sync timing on hardware.\nIDC power, UART, RUN, KEY and LED are unused.",12.7,165.1)
     b.save()
 
 
 def dvi():
     b = base("a2ext-dvi")
-    b.revision = "0.3"
+    b.revision = "1.0-stock"
     b.part("J1", "IDC20", "Carrier IDC20",40.64,76.2,idc_nets("dvi"))
     hdmi={1:"D2_P",2:"D2_SHIELD",3:"D2_N",4:"D1_P",5:"D1_SHIELD",6:"D1_N",
           7:"D0_P",8:"D0_SHIELD",9:"D0_N",10:"CLK_P",11:"CLK_SHIELD",12:"CLK_N",

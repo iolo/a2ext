@@ -1,16 +1,16 @@
-; Full-address passive capture. GPIO2..31 map to a 30-bit cycle word:
-; bits 0..15 address, 16..23 data, 24 RWB, 25..27 active-low selects.
-; bit 28 PHI0, bit 29 active-low /RES.
-; Configure IN base=2, shift left, autopush=30, joined RX FIFO.
+; Paired passive capture: PIO0/base0 samples GPIO0..31, PIO2/base16
+; samples GPIO16..47. IN base is the respective physical window start.
+; Start/restart both SMs and their dividers synchronously; autopush=32.
+; Combine only matching samples and invalidate BOTH streams on RXSTALL.
 ; Run this SM at 126 MHz independently of the system clock (126/252 MHz).
 ; Write sampling approximately 254 ns after PHI0 rises, including input sync.
 ; Read-cycle data is observational only, not a guaranteed CPU read value.
 ; RXSTALL invalidates the stream: stop DMA/SM, discard queued data, resync.
 .pio_version 1
 .program a2ext_capture
-.define public PHI0_GPIO 30
+.define public PHI0_GPIO 22
 .wrap_target
     wait 0 gpio PHI0_GPIO
     wait 1 gpio PHI0_GPIO [29]
-    in pins, 30
+    in pins, 32
 .wrap

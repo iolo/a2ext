@@ -15,11 +15,12 @@ for line in Path('fw/a2ext-lib/response.pio').read_text().splitlines():
 assert len(instructions) <= 32
 
 class Machine:
-    def __init__(self):
+    def __init__(self, snapshot=0x100c700, out_count=8):
         self.pc = labels['cycle_start']
         self.r = dict(x=0, y=0xffffff, isr=0, osr=0, pins=0, pindirs=0, null=0)
         self.tx, self.rx = [], []
         self.phi = 0
+        self.snapshot, self.out_count = snapshot, out_count
 
     def tick(self, phi):
         self.phi = phi
@@ -40,7 +41,7 @@ class Machine:
         elif op == 'pull':
             self.r['osr'] = self.tx.pop(0) if self.tx else self.r['x']
         elif op == 'in':
-            self.r['isr'] = ((self.r['isr'] << int(args[1])) | 0x100c700) & 0xffffffff
+            self.r['isr'] = ((self.r['isr'] << int(args[1])) | self.snapshot) & 0xffffffff
         elif op == 'out':
             n = int(args[1])
             if args[0] != 'null':
@@ -57,7 +58,7 @@ class Machine:
         else:
             raise AssertionError(ins)
         self.pc = next_pc
-        return self.r['pindirs'] != 0
+        return bool(self.r['pindirs'] & ((1 << self.out_count)-1))
 
     def low(self):
         for _ in range(30): self.tick(0)
@@ -90,4 +91,34 @@ for delay in range(70):
 m = Machine(); m.r['y'] = 1; m.low()
 for _ in range(60): assert not m.tick(1)
 m.low(); assert m.r['y'] == 0xffffff
+
+# P3 runs this exact program on both PIO blocks. Only the upper block can
+# receive a response or drive data. Replies change its path through the
+# program, but the next cycle's tag/snapshot must stay aligned with the observer.
+low = Machine(out_count=0)
+high = Machine()
+low.low(); high.low()
+for cycle in range(1024):
+    pins = ((cycle * 65537) ^ 0xa55a12345678) & ((1 << 48)-1)
+    low.snapshot, high.snapshot = pins & 0xffffffff, pins >> 16
+    # Exercise tag rollover while both blocks are waiting for the same edge.
+    if cycle == 512:
+        low.r['y'] = high.r['y'] = 1
+    tag = high.r['y']
+    for tick in range(60):
+        if tick == cycle % 70:
+            high.tx.append(((cycle & 255) << 24) | tag)
+        assert not low.tick(1)
+        high.tick(1)
+    low.low(); high.low()
+    assert len(low.rx) == len(high.rx) == 2
+    assert low.rx[0] == high.rx[0] == tag
+    assert (low.rx[1] >> 16) == (high.rx[1] & 0xffff)
+    assert low.r['y'] == high.r['y']
+    low.rx.clear(); high.rx.clear()
+
+capture = [line.split(';')[0].strip() for line in Path('fw/a2ext-lib/a2ext.pio').read_text().splitlines()]
+capture = [line for line in capture if line and not line.startswith('.')]
+assert len(instructions) + len(capture) <= 32, 'paired responder and delayed sample exceed PIO memory'
+print('paired response: 1024 cycles, asymmetric replies, overlap, tag wrap and observer output isolation passed')
 print(f'response PIO: {len(instructions)} words; stale/zero tags, enqueue phase sweep, release, wrap passed')

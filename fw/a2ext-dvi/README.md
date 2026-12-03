@@ -5,7 +5,7 @@ MIT notices remain in the source, LICENSE, and libdvi/LICENSE. Text, lores,
 hires, mixed, page switching, 80-column, double-lores and double-hires paths
 consume frame copies from the common main/aux shadow model.
 
-PIO1 base 16 drives the three TMDS data pairs, PWM GPIO42/43 drives the clock,
+PIO1 base 16 drives the three TMDS data pairs, PWM GPIO44/45 drives the clock,
 and six DMA channels feed the serializer through DMA IRQ0 on core 0. Core 1
 owns passive bus capture. Output is 640x480 at 60 Hz, with 560x384 Apple content
 and 48-line top/bottom borders. Eight 3840-byte TMDS buffers are allocated;

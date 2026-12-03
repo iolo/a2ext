@@ -1,6 +1,6 @@
 # a2ext-vga
 
-Revision 0.3 uses A4 landscape with enlarged text: 1.524 mm pin names,
+Revision 1.0-stock uses A4 landscape with enlarged text: 1.524 mm pin names,
 wire labels and values, 1.27 mm pin numbers, and 1.778 mm references/notes.
 The revised layout preserves all electrical connections.
 
@@ -9,7 +9,7 @@ daughterboard. J1 follows the common IDC20 pinout. J2 is a female DE-15HD;
 its SH pin represents both plated shell/mounting contacts in the selected
 project-local DE-15 footprint.
 
-The PCB-P2-THT 45 x 45 mm two-layer board uses axial 1/4 W DIN0207 resistors
+The PCB-P3-STOCK 45 x 45 mm two-layer board uses axial 1/4 W DIN0207 resistors
 with leads formed to 7.62 mm pitch, a bottom-mounted 2x10 female
 socket at J1, and a right-angle DE-15HD female connector at J2. The connector
 requires 2.29 x 1.90 mm signal pitch, 25 mm shell-hole spacing, and a 3.03 mm
@@ -22,7 +22,7 @@ reports in `validation/` have zero findings.
 All components use through-hole leads; no SMD assembly or solder stencil is
 required. The original resistor values and tolerances are preserved.
 
-GPIO35-43 are R0-R2, G0-G2, B0-B2. GPIO44/45 are HSYNC/VSYNC. UART, GPIO46/47,
+GPIO37-45 are R0-R2, G0-G2, B0-B2. GPIO46/47 are HSYNC/VSYNC. UART, KEY/LED,
 power, and RUN are unused. Both IDC ground contacts connect to VGA grounds and
 shell. DDC, ID, and pin 9 power are unconnected, as specified in the PRD.
 

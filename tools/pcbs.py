@@ -190,8 +190,8 @@ def build(name):
         holes=[(145,67),(145,104),(57,57)]
         parts['M1'].Reference().SetPosition(v(92,61))
         parts['J1'].Reference().SetPosition(v(107,116))
-        text(b,'a2ext carrier / 2L THT P2',102,53,1.2)
-        text(b,'USB DATA ONLY - PREPARED MODULE',93,106,.8)
+        text(b,'a2ext carrier / 2L THT P3',102,53,1.2)
+        text(b,'STOCK MODULE - FLASH USB OFF-HOST',93,106,.8)
         text(b,'SYNC JP1: OPEN',116,100,.8)
         text(b,'Daughterboard',141,61,1)
     else:
@@ -224,9 +224,19 @@ def build(name):
             for i in range(1,12):
                 f=add('R'+str(i),'R_Axial_7.62',81 if i<=6 else 90.8,73+((i-1)%6)*5)
                 f.Reference().SetPosition(v(84.8 if i<=6 else 94.6,75.5+((i-1)%6)*5))
-        text(b,'a2ext '+('DVI' if dvi else 'VGA')+' / THT P2',94,66.9,.85)
+        text(b,'a2ext '+('DVI' if dvi else 'VGA')+' / THT P3',94,66.9,.85)
         text(b,'J1 SOCKET ON BOTTOM',88,109 if dvi else 107,.85)
     for start,end in zip(outline,outline[1:]+outline[:1]): line(b,start,end,p.Edge_Cuts,.05)
+    if name.endswith('carrier'):
+        # Keep tracks/vias away from the slot-contact wiping area. Pads remain
+        # allowed; routes enter only the board-side ends of the gold fingers.
+        for layer in (p.F_Cu, p.B_Cu):
+            keepout=p.ZONE(b);keepout.SetIsRuleArea(True);keepout.SetLayer(layer)
+            keepout.SetDoNotAllowTracks(True);keepout.SetDoNotAllowVias(True)
+            keepout.SetDoNotAllowPads(False);keepout.SetDoNotAllowZoneFills(True)
+            poly=keepout.Outline();poly.NewOutline()
+            for x,y in [(72.86,120.5),(138.9,120.5),(138.9,128.74),(72.86,128.74)]: poly.Append(MM(x),MM(y))
+            b.Add(keepout)
     for i,(x,y) in enumerate(holes,1):
         f=p.FootprintLoad('/usr/share/kicad/footprints/MountingHole.pretty','MountingHole_2.7mm_M2.5');f.SetReference('H'+str(i));f.SetPosition(v(x,y));f.Reference().SetVisible(False);f.Value().SetVisible(False);f.SetAttributes(p.FP_BOARD_ONLY | p.FP_EXCLUDE_FROM_BOM | p.FP_EXCLUDE_FROM_POS_FILES);b.Add(f)
     p.SaveBoard(str(folder/(name+'.kicad_pcb')),b)
@@ -249,6 +259,16 @@ def build(name):
     # routing exchange rules explicit instead of accepting its 0.2 mm default.
     exchange=dsn.read_text().replace('(width 200)','(width 250)').replace('(clearance 200)','(clearance 150)').replace('(clearance 50 (type smd_smd))','(clearance 150 (type smd_smd))')
     if name.endswith('carrier'):
+        # Router-only access shapes at the board-side finger ends. Physical
+        # pads in the PCB and fabrication output retain their full 7.62 mm.
+        # DSN Y is inverted: move the router pin centre +3.485 mm upward
+        # and use a 0.65 mm contact strip at board Y119.85..120.5.
+        for layer in ('F.Cu','B.Cu'):
+            old=f'(shape (rect {layer} -889 -3810 889 3810))'
+            assert exchange.count(old)==1
+            exchange=exchange.replace(old,f'(shape (rect {layer} -889 -325 889 325))')
+        exchange, count = re.subn(r'(\(pin Rect\[[TB]\]Pad_1778\.000000x7620\.000000_um \d+ [\d.]+) 0\)', r'\1 3485)', exchange)
+        assert count == 50
         power=['/+5V_SLOT','/+5V_FUSED','/+5V_DB','/VSYS']
         start=exchange.index('(class kicad_default');end=exchange.index('(circuit',start)
         members=exchange[start:end]
@@ -297,7 +317,7 @@ def main():
                 if not isinstance(track,p.PCB_VIA) and track.GetWidth()<MM(.15): track.SetWidth(MM(.15))
             ground=next(pad.GetNet() for f in b.GetFootprints() for pad in f.Pads() if pad.GetNetname()=='/GND')
             points=[(50.4,50.4),(149.295,50.4),(149.295,118.18),(50.4,118.18)] if name.endswith('carrier') else [(65.4,65.4),(109.6,65.4),(109.6,109.6),(65.4,109.6)]
-            existing_layers={z.GetLayer() for z in b.Zones()}
+            existing_layers={z.GetLayer() for z in b.Zones() if not z.GetIsRuleArea()}
             for layer in (p.F_Cu,p.B_Cu):
                 if layer in existing_layers: continue
                 zone=p.ZONE(b);zone.SetLayer(layer);zone.SetNet(ground);zone.SetLocalClearance(MM(.2));zone.SetMinThickness(MM(.15))

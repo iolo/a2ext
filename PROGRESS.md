@@ -4,29 +4,77 @@ Follow [PLAN.md](PLAN.md). Update this file and commit after every numbered step
 Only mark a step complete when its stated checks pass. Separate documentary,
 automated, and physical validation.
 
-## Status
+## Current status — P3 stock module
 
-- Steps 1-5 complete (documentary/automated checks).
-- Step 6 resource allocation and passive/video assembly checks complete;
-  active-response implementation/timing proof deferred to step 14.
-- Step 7 schematic revised to slot-powered direct bus with signal labels
-  (revision 0.5, A4 landscape); step 8 procedure updated, physical
-  acceptance blocked on hardware and a measurement fixture.
-- Steps 9-10 daughterboard schematics complete (revision 0.2, A4 landscape;
-  automated checks).
-- Steps 11-13 build setup, passive capture, and API definition complete (software checks).
-- Step 14 implemented and software-checked; physical active-response timing open.
-- Step 15 shared shadow model complete (host traces).
-- Step 16 VGA port builds and replay passes; physical display acceptance pending.
-- Step 17 DVI port builds and replay passes; physical display acceptance pending.
-- Step 18 clocks, priorities and RAM budgets checked; runtime timing open.
-- Step 19 automated software/ERC checks pass; physical coverage remains open.
-- Steps 20-21 validation procedures, build/flashing docs and attribution complete.
-- Initial software/design deliverables are committed; the direct-bus revision
-  is recorded below. Physical acceptance is still open.
-- Hardware acceptance: not tested; no assembled hardware available in this session.
+- Adopted the no-module-rework requirement, with no old-pinout compatibility.
+- Current pin contract reserves KEY/LED, uses data GPIO26-33 and video GPIO37-47.
+- Paired PIO0/PIO2 capture and active response implemented; demo exercises KEY/LED.
+- All three current firmware targets build in the three clean configurations;
+  capture/response, shadow/load and renderer tests pass.
+- Schematics, carrier routing, daughterboard revision, BOMs, fabrication
+  packages and documentation updated. ERC/DRC/netlist/mating checks pass.
+- Simple slot power retained; stock U2 supports USB-powered off-host flashing.
+  No extra supply isolation or SMD module modifications are required.
+- Physical bring-up remains unperformed. This is a hobby prototype, not a
+  product qualification program. Follow-up bench work is listed in TODO.md.
+
+The dated entries below preserve implementation history; older module-removal
+and pin-map descriptions are superseded by the current PRD and P3 files.
 
 ## Work log
+
+### Carrier schematic and fabrication review — 2026-12-03
+
+- KiCad 10.0.8 reported zero ERC, DRC, unconnected-item and schematic-parity findings on the P3 carrier. All 58 named nets matched the contract. The copper Gerber pin and net attributes matched the exported schematic on all 146 physical pads, including the intentional no-connects.
+- Checked the slot and IDC20 assignments, stock WeAct header orientation, F1/D1 path to H1.2 and F2 branch to IDC19. Both faces have 25 mask openings matching the edge fingers. The profile measures 99.695 × 78.740 mm. All 20 connector positions and both spacer holes align with each daughterboard.
+- All 14 SHA-256 entries matched. The 12 ZIP members matched the loose fabrication files byte for byte. A fresh export in a temporary copy differed only in KiCad version and timestamp metadata.
+- The fabrication table omits two exceptions. The nominal 0.50 mm power routes narrow to 0.30 mm for 2.51 mm on +5V_SLOT and 0.375 mm for 5.88 mm on VSYS. One +5V_SLOT via uses a 0.60 mm pad with a 0.40 mm finished drill, giving a nominal 0.10 mm annular ring. The other 43 vias use 0.30 mm drills.
+- The Gerber job records revision `rev?` and finish `None`. The fabrication instructions supply the selective hard-gold and insertion-edge bevel requirements. Physical fit, continuity and powered bring-up remain NOT_RUN.
+
+### P3 stock-module implementation — 2026-10-19
+
+- Replaced the prepared-module pin contract across hardware and firmware. All
+  48 GPIOs remain assigned; KEY23 and LED25 now occupy IDC14/15, video37-47
+  occupies IDC3-13, and the complete data byte uses GPIO26-33. Stock U7-absent
+  modules retain R16/R19/R14/U2 and need no SMD work.
+- Implemented synchronized 32-bit capture windows on PIO0/base0 and PIO2/base16,
+  four DMA channels, paired block completion, overlap checking and joint loss
+  recovery. Active mode uses paired early tags/late samples, with only PIO2
+  driving data. Each block uses 30 instruction words in active mode. PIO1 is
+  still available for video; demo KEY presses light the onboard LED.
+- Kept the simple slot fuse/diode circuit. USB/BOOTSEL powers flashing outside
+  the host without a fixture; USB stays disconnected during installed use.
+  Added no supply supervisors or isolation ICs.
+- Regenerated all schematics/BOMs/PDFs, rerouted the carrier with Freerouting
+  2.5.0, updated board markings and exported fabrication packages and manifests.
+  Retained the daughterboard electrical order and DVI output-pair geometry.
+  Visual review caught routing around the insertion ends of card fingers; added
+  track/via keepouts and router access strips, rerouted and checked that all
+  connections enter the board-side ends of the contacts.
+- Clean nine-build matrix, host regressions and all three ERC/DRC/parity/
+  through-hole/net endpoint/mating checks pass. See docs/VERIFICATION.md and
+  build/last-verification.json for scope and artifacts. The pinned SDK 2.2.0
+  checkout and actual picotool 2.3.1 binary/hash are recorded; the globally
+  updated SDK was not used. Physical results remain
+  NOT_RUN; no host/monitor/flashing claims are made.
+- Rewrote current PRD/PLAN, assembly/flashing, resource and bring-up guidance for
+  the hobby workflow. Removed obsolete preparation instructions from current
+  documentation. Old dated log entries below are historical only.
+
+
+### Stock-module assembly requirement — 2026-10-19
+
+- Recorded the user's priority: ease of assembly outweighs preserving current
+  circuits, pin assignments, PCB layouts, and firmware. R16/R19/R14/U2 must
+  remain as supplied in the next supported stock-module configuration.
+- Checked the current pin contract and PIO programs. Proposed a complete
+  48-pin allocation retaining KEY/LED and contiguous data/video groups, with
+  synchronized capture across two PIO blocks. This is not a timing proof.
+- Added stock memory-population and intact-U2 power design tasks, including
+  USB-powered flashing outside the host without the current power fixture.
+- Marked existing fabrication artifacts as still requiring module preparation.
+  No schematic, PCB, fabrication output, or firmware was changed by this
+  requirement update. Physical checks remain unperformed.
 
 ### All schematics — larger type and A4 landscape — 2026-09-18
 

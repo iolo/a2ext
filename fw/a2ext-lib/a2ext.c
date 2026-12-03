@@ -48,11 +48,18 @@ static void gpio_handler(unsigned gpio, uint32_t flags) {
 
 void a2ext_init(void) {
     for (unsigned pin = A2EXT_GPIO_A0; pin <= A2EXT_GPIO_SYNC; ++pin) {
+        if (!(A2EXT_BUS_GPIO_MASK & (1ull << pin))) continue;
         gpio_init(pin);
         gpio_disable_pulls(pin);
         gpio_put(pin, false);
         gpio_set_dir(pin, GPIO_IN);
     }
+    gpio_init(A2EXT_GPIO_KEY_N);
+    gpio_set_dir(A2EXT_GPIO_KEY_N, GPIO_IN);
+    gpio_pull_up(A2EXT_GPIO_KEY_N);
+    gpio_init(A2EXT_GPIO_LED);
+    gpio_put(A2EXT_GPIO_LED, false);
+    gpio_set_dir(A2EXT_GPIO_LED, GPIO_OUT);
     uart_init(uart0, 115200);
     uart_set_format(uart0, 8, 1, UART_PARITY_NONE);
     uart_set_hw_flow(uart0, false, false);
@@ -65,6 +72,9 @@ void a2ext_init(void) {
     gpio_set_irq_enabled_with_callback(A2EXT_GPIO_RES_N,
         GPIO_IRQ_EDGE_RISE | GPIO_IRQ_EDGE_FALL, true, gpio_handler);
 }
+
+bool a2ext_key_pressed(void) { return !gpio_get(A2EXT_GPIO_KEY_N); }
+void a2ext_led(bool on) { gpio_put(A2EXT_GPIO_LED, on); }
 
 void a2ext_latch_cycle(const a2ext_cycle_t *cycle) { latched_cycle = *cycle; has_cycle = true; }
 bool a2ext_has_cycle(void) { return has_cycle; }

@@ -7,13 +7,13 @@ and the open [physical gate](../docs/HARDWARE-VALIDATION.md).
 ## Dependencies
 
 - Pico SDK **2.2.0**, commit `a1438dff1d38bd9c65dbd693f0e5db4b9ae91779`.
-- picotool 2.2.0 for UF2 generation, revision in `dependencies.json`.
+- picotool 2.3.1 for UF2 generation; the verified binary hash is in `dependencies.json`.
 - CMake >=3.20, Make or Ninja, ARM GCC/newlib. Validation used GCC 14.2.1.
 - ca65/ld65 for `A2EXT_DEMO_ACTIVE=ON`; Python 3 for ROM embedding and checks.
 - Host C11 compiler/pthreads for tests; KiCad CLI 10 for schematic checks.
 
-The CMake build rejects a different Pico SDK version. Use the exact dependency
-commits in [dependencies.json](dependencies.json) for reproduction. PIO assembly
+The CMake build rejects a different Pico SDK version. Use the dependency revisions and verified tool versions
+in [dependencies.json](dependencies.json) for reproduction. PIO assembly
 uses the matching SDK tool. Supply an installed picotool CMake package via
 `-Dpicotool_DIR=/path/to/picotool`; otherwise the SDK may download/build its
 matching tool. USB stdio is disabled, and UART0 belongs to the a2ext library.
@@ -54,10 +54,16 @@ core voltage. Both video outputs default to 640x480/60 Hz with centered Apple
 content. Models are selected explicitly, not auto-detected. See each target's
 README for supported features and limitations.
 
-The prepared-module board definition targets RP2350B/ARM and 16 MiB flash. It
-omits stock LED/button/SPI/I2C defaults because those pins carry Apple II signals.
-Do not substitute the stock WeAct definition. `tools/pinout.py` validates the
-header generated from `hw/pinout.json`.
+The P3 board definition targets RP2350B/ARM and 16 MiB firmware flash on an
+unmodified WeAct V1.0 module with U7 absent. GPIO23 is KEY input; GPIO25 is LED
+output. SPI/I2C defaults are omitted because they overlap bus signals. Use this
+project's definition for its pin map. `tools/pinout.py` validates the generated
+header against `hw/pinout.json`. Old board/firmware combinations are unsupported.
+
+The workspace SDK at `/home/iolo/pico-sdk` may change independently. For the P3
+verification, the pinned 2.2.0 checkout is `.cache/pico-sdk-2.2.0` and the build
+folder is `build/stock`. TinyUSB is not needed: runtime USB stdio is disabled,
+and BOOTSEL USB flashing is provided by the chip's boot ROM.
 
 ## Verification
 
@@ -73,23 +79,17 @@ never flash the module. UF2 generation is not evidence of hardware operation.
 
 ## Flashing procedure
 
-No flashing has been performed in this project session. First complete module
-preparation and the fixture power checks. Remove the card from the Apple II
-before flashing. USB is data only: on-module U2 and carrier D2 are removed.
-Use a current-limited 5 V fixture connected to J1 pin 25 (+5 V) and pin 26 (GND),
-with bus signal outputs released. This powers the normal F1/D1/VSYS path.
+No physical flashing has been performed in this workspace.
 
-1. Hold BOOTSEL while applying fixture power (or hold BOOTSEL and pulse module
-   RUN with fixture power already on), then release BOOTSEL.
-2. Connect USB for data. Confirm the RP2350 boot drive appears; copy exactly one
-   selected `.uf2` to it.
-   Use the passive demo first, then a video test-pattern build on a fixture.
-3. Let the module reboot; verify current draw and released host-bus pins before
-   any host connection. UART uses IDC 1/2 at 3.3 V, 115200 8N1; no USB console.
-4. After electrical qualification, perform the host/timing tests in the bench
-   guide. Do not enable active mode merely because the passive image boots.
+1. Turn off the Apple II and remove the card. Leave the module components intact.
+2. Hold BOOTSEL while connecting an ordinary USB cable to the module, then release
+   BOOTSEL. USB supplies power through the stock on-module U2; no fixture is needed.
+3. Copy the selected `.uf2` to the RP2350 boot drive. Start with the passive demo.
+4. Disconnect USB before inserting the card in the powered-off Apple II. Keep USB
+   disconnected during installed operation, then turn on the host.
 
-To recover an unsuitable firmware image, disconnect the host and repeat BOOTSEL
-with a known passive image. Apple /RES does not reset the RP2350; module RUN does.
-Archive the ELF, map, UF2 hash, options, dependency revisions and measurements
-for each tested hardware configuration.
+USB-only flashing does not power HDMI +5V_DB, which comes from the slot branch.
+For an off-host video test, disconnect USB and supply 5 V/GND at slot pins 25/26.
+Runtime diagnostics use IDC 1/2 at 3.3 V, 115200 8N1; there is no USB console.
+To recover an unsuitable firmware image, repeat the off-host BOOTSEL procedure.
+Apple /RES does not reset the RP2350; module RUN does.

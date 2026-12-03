@@ -25,8 +25,8 @@ int main(void) {
     for(unsigned pass=0;pass<32;++pass) {
         if(pass==16) a2ext_shadow_epoch(&shadow,1);
         for(unsigned a=0;a<0xc000;++a) {
-            uint32_t raw=0x2e000000u|((uint32_t)(uint8_t)(a^pass)<<16)|a;
-            a2ext_cycle_t c=a2ext_decode_cycle(raw); a2ext_shadow_apply(&shadow,&c);
+            uint64_t raw=(1ull<<24)|(7ull<<19)|((uint64_t)(uint8_t)(a^pass)<<26)|((uint64_t)a<<2);
+            a2ext_cycle_t c=a2ext_decode_cycle((uint32_t)raw, (uint32_t)(raw>>16)); a2ext_shadow_apply(&shadow,&c);
         }
         a2ext_cycle_t reset={.reset=true};
         a2ext_shadow_apply(&shadow,&reset); a2ext_shadow_apply(&shadow,&reset);

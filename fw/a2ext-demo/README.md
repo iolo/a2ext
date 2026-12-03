@@ -18,3 +18,6 @@ serial adapter. Reset releases IRQ/NMI and C800 ownership.
 
 `firmware.S` and `firmware.cfg` derive from Oliver Schmidt's a2pico demo;
 original MIT notices are preserved. The banner is adapted to a2ext.
+
+The stock KEY button lights the user LED while pressed, in both demo modes.
+GPIO23/25 are separate from the Apple II bus; no module rework is needed.

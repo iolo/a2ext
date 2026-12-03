@@ -81,6 +81,7 @@ int main(void) {
     message("a2ext demo\r\n");
     while (true) {
         a2ext_poll();
+        a2ext_led(a2ext_key_pressed());
 #ifdef A2EXT_DEMO_ACTIVE
         if (multicore_fifo_rvalid()) a2ext_send((uint8_t)multicore_fifo_pop_blocking());
 #endif

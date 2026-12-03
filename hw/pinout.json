@@ -1,5 +1,5 @@
 {
-  "board": "WeAct RP2350B Core Board V1.0",
+  "board": "WeAct RP2350B Core Board V1.0, stock primary-flash-only module",
   "bus": [
     {
       "signal": "A0",
@@ -100,103 +100,103 @@
     {
       "signal": "D0",
       "slot": 49,
-      "gpio": 18,
+      "gpio": 26,
       "direction": "bidirectional"
     },
     {
       "signal": "D1",
       "slot": 48,
-      "gpio": 19,
+      "gpio": 27,
       "direction": "bidirectional"
     },
     {
       "signal": "D2",
       "slot": 47,
-      "gpio": 20,
+      "gpio": 28,
       "direction": "bidirectional"
     },
     {
       "signal": "D3",
       "slot": 46,
-      "gpio": 21,
+      "gpio": 29,
       "direction": "bidirectional"
     },
     {
       "signal": "D4",
       "slot": 45,
-      "gpio": 22,
+      "gpio": 30,
       "direction": "bidirectional"
     },
     {
       "signal": "D5",
       "slot": 44,
-      "gpio": 23,
+      "gpio": 31,
       "direction": "bidirectional"
     },
     {
       "signal": "D6",
       "slot": 43,
-      "gpio": 24,
+      "gpio": 32,
       "direction": "bidirectional"
     },
     {
       "signal": "D7",
       "slot": 42,
-      "gpio": 25,
+      "gpio": 33,
       "direction": "bidirectional"
     },
     {
       "signal": "RWB",
       "slot": 18,
-      "gpio": 26,
+      "gpio": 18,
       "direction": "input"
     },
     {
       "signal": "DEVSEL_N",
       "slot": 41,
-      "gpio": 27,
+      "gpio": 19,
       "direction": "input"
     },
     {
       "signal": "IOSEL_N",
       "slot": 1,
-      "gpio": 28,
+      "gpio": 20,
       "direction": "input"
     },
     {
       "signal": "IOSTRB_N",
       "slot": 20,
-      "gpio": 29,
+      "gpio": 21,
       "direction": "input"
     },
     {
       "signal": "PHI0",
       "slot": 40,
-      "gpio": 30,
+      "gpio": 22,
       "direction": "input"
     },
     {
       "signal": "RES_N",
       "slot": 31,
-      "gpio": 31,
+      "gpio": 24,
       "direction": "input"
     },
     {
       "signal": "IRQ_N",
       "slot": 30,
-      "gpio": 32,
+      "gpio": 34,
       "direction": "open_drain"
     },
     {
       "signal": "NMI_N",
       "slot": 29,
-      "gpio": 33,
+      "gpio": 35,
       "direction": "open_drain"
     },
     {
       "signal": "SYNC",
       "slot": 19,
-      "gpio": 34,
+      "gpio": 36,
       "direction": "input"
     }
   ],
@@ -205,8 +205,6 @@
     "RX": 1
   },
   "daughter_gpios": [
-    35,
-    36,
     37,
     38,
     39,
@@ -217,7 +215,9 @@
     44,
     45,
     46,
-    47
+    47,
+    23,
+    25
   ],
   "idc": [
     {
@@ -232,68 +232,68 @@
     },
     {
       "pin": 3,
-      "signal": "GPIO35",
-      "gpio": 35
-    },
-    {
-      "pin": 4,
-      "signal": "GPIO36",
-      "gpio": 36
-    },
-    {
-      "pin": 5,
       "signal": "GPIO37",
       "gpio": 37
     },
     {
-      "pin": 6,
+      "pin": 4,
       "signal": "GPIO38",
       "gpio": 38
     },
     {
-      "pin": 7,
+      "pin": 5,
       "signal": "GPIO39",
       "gpio": 39
     },
     {
-      "pin": 8,
+      "pin": 6,
       "signal": "GPIO40",
       "gpio": 40
     },
     {
-      "pin": 9,
+      "pin": 7,
       "signal": "GPIO41",
       "gpio": 41
     },
     {
-      "pin": 10,
+      "pin": 8,
       "signal": "GPIO42",
       "gpio": 42
     },
     {
-      "pin": 11,
+      "pin": 9,
       "signal": "GPIO43",
       "gpio": 43
     },
     {
-      "pin": 12,
+      "pin": 10,
       "signal": "GPIO44",
       "gpio": 44
     },
     {
-      "pin": 13,
+      "pin": 11,
       "signal": "GPIO45",
       "gpio": 45
     },
     {
-      "pin": 14,
+      "pin": 12,
       "signal": "GPIO46",
       "gpio": 46
     },
     {
-      "pin": 15,
+      "pin": 13,
       "signal": "GPIO47",
       "gpio": 47
+    },
+    {
+      "pin": 14,
+      "signal": "KEY_N",
+      "gpio": 23
+    },
+    {
+      "pin": 15,
+      "signal": "LED",
+      "gpio": 25
     },
     {
       "pin": 16,
@@ -317,26 +317,31 @@
     }
   ],
   "vga": {
-    "R0": 35,
-    "R1": 36,
-    "R2": 37,
-    "G0": 38,
-    "G1": 39,
-    "G2": 40,
-    "B0": 41,
-    "B1": 42,
-    "B2": 43,
-    "HSYNC": 44,
-    "VSYNC": 45
+    "R0": 37,
+    "R1": 38,
+    "R2": 39,
+    "G0": 40,
+    "G1": 41,
+    "G2": 42,
+    "B0": 43,
+    "B1": 44,
+    "B2": 45,
+    "HSYNC": 46,
+    "VSYNC": 47
   },
   "dvi": {
-    "D0_P": 36,
-    "D0_N": 37,
-    "D1_P": 38,
-    "D1_N": 39,
-    "D2_P": 40,
-    "D2_N": 41,
-    "CLK_P": 42,
-    "CLK_N": 43
+    "D0_P": 38,
+    "D0_N": 39,
+    "D1_P": 40,
+    "D1_N": 41,
+    "D2_P": 42,
+    "D2_N": 43,
+    "CLK_P": 44,
+    "CLK_N": 45
+  },
+  "revision": "P3",
+  "onboard": {
+    "KEY_N": 23,
+    "LED": 25
   }
 }

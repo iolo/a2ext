@@ -1,7 +1,9 @@
 ; Experimental bounded slot response. No blocking FIFO instructions.
-; RX: 24-bit descending cycle tag, then GPIO2..29 snapshot.
+; Run in PIO0/base0 (address observer) AND PIO2/base16 (data responder).
+; RX on each: 24-bit descending cycle tag, then its 32-pin snapshot.
 ; TX: [data:8 | matching cycle tag:24]. Zero tag means no response.
-; IN base=2; OUT base=18/count=8; JMP pin=PHI0 (30).
+; Only PIO2 owns data outputs (GPIO26..33); PIO0 OUT count=0, no TX.
+; IN base=0/16 respectively; JMP pin=PHI0 (22).
 ; Run at 126 MHz; never stop between tagging a cycle and its falling edge.
 .pio_version 1
 .program a2ext_response
@@ -11,12 +13,12 @@ initialize:
     out null, 8
     mov y, osr
 public cycle_start:
-    wait 0 gpio 30
+    wait 0 gpio 22
     mov pindirs, null
-    wait 1 gpio 30
+    wait 1 gpio 22
     mov isr, y
     push noblock
-    in pins, 28
+    in pins, 32
     push noblock
 poll:
     jmp pin high
@@ -31,7 +33,7 @@ high:
 drive:
     out pins, 8
     mov pindirs, ~null
-    wait 0 gpio 30
+    wait 0 gpio 22
     mov pindirs, null
 next_cycle:
     jmp y-- check_zero

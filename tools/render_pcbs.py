@@ -88,7 +88,7 @@ def main():
         picture = Image.open(ROOT/'hw'/board/'previews/gerber-top.png').convert('RGB')
         picture.thumbnail((width, 710))
         canvas.paste(picture, (x+(width-picture.width)//2, 80+(710-picture.height)//2))
-        draw.text((x+5, 20), 'a2ext '+board.removeprefix('a2ext-').upper()+' / PCB-P2-THT', fill='#18222c', font=font)
+        draw.text((x+5, 20), 'a2ext '+board.removeprefix('a2ext-').upper()+' / P3 STOCK', fill='#18222c', font=font)
         draw.text((x+5, 53), '99.695 x 78.74 mm' if board == 'a2ext-carrier' else '45 x 45 mm', fill='#41515b', font=small)
     canvas.save(ROOT/'hw/pcb-overview.png')
 

@@ -9,7 +9,7 @@ backends, and provides UART and an optional active slot-ROM demo.
 open.** Software tests and all three schematic ERC checks pass. Power sequencing,
 bus timing, live capture throughput and monitor operation have not been measured.
 DVI and the active demo use experimental 252 MHz clocking, above the RP2350
-rating. Two-layer through-hole prototype PCB layouts (PCB-P2-THT) and Gerber/drill packages are available;
+rating. Two-layer through-hole prototype PCB layouts (PCB-P3-STOCK) and Gerber/drill packages are available;
 assembled-board qualification remains open.
 
 ## Deliverables
@@ -39,7 +39,7 @@ are the shared hardware/firmware pin contract.
 
 ## Build and verify
 
-Use Pico SDK/picotool 2.2.0, ARM GCC/newlib and CMake. The active demo additionally
+Use Pico SDK 2.2.0 and picotool 2.3.1, ARM GCC/newlib and CMake. The active demo additionally
 requires ca65/ld65. See [firmware build instructions](fw/README.md) for dependency
 revisions, configuration options and flashing.
 
@@ -64,22 +64,29 @@ clocking, scheduling and SRAM; no full output framebuffer is allocated.
 
 ## Hardware preparation and first use
 
-The module has **two 2x15 headers**, not Pico headers. With all power removed,
-prepare its GPIO23 button, GPIO25 LED, secondary-memory branch and USB power path:
-remove **R16, R19, R14 when fitted, and on-module U2**; leave U7/R13/C23
-unpopulated. U2 removal disables USB power; carrier D2 is omitted. Read the
-[carrier assembly notes](hw/a2ext-carrier/README.md) before modifying a module;
-on-module designators differ from carrier designators.
+Use a **stock WeAct V1.0 primary-flash-only module**: U6 is the firmware
+flash, and the optional U7 memory footprint must be empty. Leave R16, R19,
+R14, U2 and all other factory-fitted components intact. There is no module
+rework or SMD soldering. Solder the through-hole carrier/daughterboard parts,
+then plug the module into two correctly oriented 2x15 sockets. See the
+[carrier assembly notes](hw/a2ext-carrier/README.md).
 
-All 33 host-bus lines connect directly to GPIO2-34, with an optional SYNC jumper.
-GPIO40-47 remain on the 3.3 V daughterboard interface. There is no power-off bus
-isolation. Slot pin 25 feeds F1/D1 and the module's **5V (H1.2)** input,
-labelled `VSYS` on the carrier; **VBUS (H1.1)** is unconnected. USB is data only.
-For flashing, remove the card and supply 5 V through a fixture at slot pins
-25/26. Do not hot-plug it. The
-[power-transition checks](hw/a2ext-carrier/POWER-VALIDATION.md) and
-[bench procedure](docs/HARDWARE-VALIDATION.md) remain open.
-Use direct daughterboard mating first. The fused slot rail supplies HDMI +5 V.
+P3 reserves GPIO23 for KEY input and GPIO25 for LED output, exposed on IDC
+14/15. Apple II data uses GPIO26-33; video uses GPIO37-47. Firmware samples
+PIO0 and PIO2 together and checks the paired captures. Use P3 firmware and
+boards together; no old-pinout compatibility mode is provided.
+
+For normal use, the Apple II slot supplies the card through F1/D1 into the
+module's **5V (H1.2)** input, named VSYS. The bus is directly connected, with
+no power-off isolation. Keep USB disconnected while the card is installed.
+For flashing, turn off the host, remove the card, hold BOOTSEL and connect USB;
+USB powers the stock module. Copy the UF2, then unplug USB before reinstalling.
+No slot-power fixture is needed to flash. Do not hot-plug the card.
+
+Use direct daughterboard mating first. HDMI +5 V comes from the fused slot
+branch, so USB-only flashing does not power that rail. See the
+[hobby bring-up checks](docs/HARDWARE-VALIDATION.md) for first use. Physical
+operation has not been tested in this workspace.
 
 UART0 is 115200 8N1, 3.3 V, on IDC pins 1 (TX) and 2 (RX), with ground on 16/20.
 Send `?` for passive/video diagnostics. Missing slot-7 SYNC does not gate video.

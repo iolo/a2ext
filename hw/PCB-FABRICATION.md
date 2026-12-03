@@ -1,12 +1,10 @@
 # Two-layer prototype fabrication and assembly
 
-Revision **PCB-P2-THT**, 2026-10-12, supersedes the PCB-P1 SMD fabrication files.
-All three boards use through-hole components, retaining the existing electrical
-contracts. Carrier D1 changes from SS14/SMA to 1N5819/DO-41 with the same
-Schottky function and polarity. KiCad 10.0.7 ERC, DRC including warnings/exclusions, schematic parity,
-and physical pad-to-net checks pass with zero findings. The power, timing,
-thermal and monitor tests in [HARDWARE-VALIDATION.md](../docs/HARDWARE-VALIDATION.md)
-remain open. These files are for prototype fabrication.
+Revision **PCB-P3-STOCK**, 2026-10-19. All three boards use through-hole
+components and the carrier accepts an unmodified WeAct V1.0 primary-flash-only
+module. P3 changes the carrier pin map and retains the stock USB power path;
+use P3 firmware. The power arrangement remains simple: slot power when installed,
+USB-powered flashing only outside the host. Physical bring-up is unperformed.
 
 ## Deliverables
 
@@ -53,12 +51,18 @@ encoded in Gerber copper. Fingers are 1.778 x 7.62 mm on 2.54 mm pitch, ending
 below the shoulders. It contains no paste or ground pour. Check finished
 thickness against the actual host slot before inserting an assembled card.
 
+The carrier has track/via keepouts over the slot-contact wiping area. Routing
+enters the board-side ends of the fingers; the generator uses shortened
+router-only access shapes while the actual PCB/Gerbers retain full 7.62 mm
+contact pads. The checker rejects any routed copper extending beyond Y120.5 mm
+into that region. Do not remove these keepouts during manual routing.
+
 ## Footprints and component selection
 
 | References | Physical implementation |
 |---|---|
 | Carrier J1 | 50-contact Apple II edge; pins 1-25 component side, 50-26 opposite |
-| Carrier M1 | Prepared WeAct RP2350B V1.0; two top-mounted 2x15, 2.54 mm female sockets |
+| Carrier M1 | Stock WeAct RP2350B V1.0 (U7 absent); two top-mounted 2x15, 2.54 mm female sockets |
 | Carrier J2 | Top-mounted shrouded male IDC20, 2x10, 2.54 mm |
 | VGA/DVI J1 | **Bottom-mounted** vertical 2x10, 2.54 mm female socket |
 | VGA J2 | Right-angle female DE-15HD, 2.29 x 1.90 mm signal pitch, 25 mm shell-hole spacing, 3.03 mm edge-pin offset / 4.94 mm shell-hole-to-edge offset |
@@ -79,17 +83,17 @@ Its signal rows have 1.155 mm pitch within each row, 1.0 mm row spacing and
 
 The schematics contain no separate ICs to convert to DIP. The RP2350B and its
 support components remain on the preassembled WeAct module, plugged into
-through-hole sockets. They are SMD internally; module preparation still requires
-the existing four SMD removals. The three custom PCBs require no SMD soldering.
+through-hole sockets. Their factory SMD components stay intact; no SMD
+soldering or component removal is required anywhere in the assembly workflow.
 Card-edge fingers are planar contacts, not surface-mount components.
 
 ## Assembly and mating
 
 1. Populate carrier leaded parts and check D1 polarity: the diode band goes to
    pad 1 / VSYS. Form resistor leads to 7.62 mm and diode leads to 10.16 mm
-   without stressing the body. Use nonpolar ceramic capacitors. Prepare the module as in
-   [carrier notes](a2ext-carrier/README.md), including USB power-path U2 removal.
-   Install the module sockets and module.
+   without stressing the body. Use nonpolar ceramic capacitors. Follow the
+   [carrier notes](a2ext-carrier/README.md) to select the stock U7-absent module,
+   install its sockets and plug it in without modifying it.
 2. Populate daughterboard top-side parts and video connector. All resistors
    lie flat; fuses and capacitors stand upright. Fit J1 on the
    **underside**, with its square pin-1 pad mating to carrier J2 pin 1.
@@ -105,9 +109,10 @@ Card-edge fingers are planar contacts, not surface-mount components.
    right board edge and overhangs by about 1.5 mm. Its panel opening differs
    from PCB-P1. Carrier F1/F2 bodies can reach 13.7 / 12.7 mm above their leads;
    reserve additional height for their lead forming and actual mounting.
-5. Continuity-test supplies and grounds. Start with the off-host slot-power
-   fixture and physical validation procedure. USB is data only. Begin with
-   direct daughterboard mating.
+5. Continuity-test supplies and grounds. Flash with USB/BOOTSEL while the card
+   is outside the Apple II, then unplug USB before installation. No fixture is
+   needed for flashing. Begin with direct daughterboard mating; the slot supply
+   powers HDMI +5 V, which is unavailable during USB-only flashing.
 
 M1 follows the vendor top view: H2 is the upper header, H1 the lower. Outer rows
 are 38.1 mm apart, columns use 2.54 mm pitch, and the body outline measures

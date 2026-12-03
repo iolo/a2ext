@@ -2,12 +2,15 @@
 
 Call `a2ext_init()` once on core 0 before starting capture or other cores. It
 releases every Apple II bus pin, initializes UART0 at 115200 8N1, and enables
-reset observation. It never configures a default LED or button. Active data
+reset observation. It initializes KEY/GPIO23 as input and LED/GPIO25 as output.
+`a2ext_key_pressed()` reads the button; `a2ext_led(bool)` controls the LED. Active data
 output is disabled by default.
 
 Call capture start/next/stop/stats on one owning core (normally core 1). The
-capture engine owns PIO0 SM0, two claimed DMA channels, and DMA IRQ1 on that
-core. `a2ext_next_cycle` is nonblocking and returns an atomic address/data/RWB/
+capture engine owns PIO0 SM0 (base 0), PIO2 SM0 (base 16), four claimed
+DMA channels, and DMA IRQ1 on that core. The two PIOs start/restart in sync.
+Each captures a 32-bit GPIO window; paired blocks are published only after
+both DMA lanes complete, and their GPIO16-31 overlap must match. `a2ext_next_cycle` is nonblocking and returns an atomic address/data/RWB/
 select sample. Select booleans mean asserted. Read-cycle data is observational
 only; the current sampling window guarantees no claim about CPU read values.
 
@@ -36,8 +39,11 @@ callback argument. `send` blocks until UART TX accepts a byte; do not call it
 from the capture/response core.
 
 Enable the experimental responder with `a2ext_slot_enable(handler)` on the
-bus core, then call `a2ext_slot_poll()` continuously there. It owns PIO2 SM0
-(27 words) and PIO0 SM1 (a separate 3-word delayed sample). The handler sees
+bus core, then call `a2ext_slot_poll()` continuously there. It owns SM0/SM1 in both PIO0/base0 and PIO2/base16
+(27 response words plus 3 delayed-capture words per block). PIO0 only observes;
+PIO2 alone drives the complete data byte on GPIO26-33. Early tags and both
+early/late sample pairs must match. Active and passive capture are mutually
+exclusive; PIO1 remains free for video. The handler sees
 selected reads early and writes after the delayed sample. Return true with
 `*reply` set to answer a read; false leaves the data bus released. The default
 remains passive. Disable releases the data pads before stopping either SM.
@@ -46,7 +52,7 @@ remains passive. Disable releases the data pads before stopping either SM.
 PHI0 and reset high. Acceptance means queued, not acknowledged by the 6502.
 PIO matches a 24-bit cycle tag and rejects stale replies. C800 requires prior
 local Cnxx selection; CFFF or another slot's Cnxx access releases ownership.
-FIFO overflow or early/late address mismatch disables responses and latches
+Either FIFO overflow, cross-lane tag/overlap mismatch, or early/late address mismatch disables responses and latches
 `slot_faulted`; re-enable explicitly to recover. Do not stop a core or PIO with
 a debugger while connected to a running host.
 

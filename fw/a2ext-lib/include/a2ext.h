@@ -2,8 +2,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* Initialize the prepared module with all Apple II lines released. */
+/* Initialize the stock module with all Apple II lines released. */
 void a2ext_init(void);
+bool a2ext_key_pressed(void);
+void a2ext_led(bool on);
 
 typedef struct {
     uint16_t address;
@@ -19,14 +21,19 @@ typedef struct {
     uint32_t epoch; /* changes whenever the capture stream loses continuity */
 } a2ext_capture_stats_t;
 
-static inline a2ext_cycle_t a2ext_decode_cycle(uint32_t word) {
+/* Simultaneous GPIO0-31 / GPIO16-47 PIO samples. No legacy packed format. */
+static inline bool a2ext_samples_match(uint32_t low, uint32_t high) {
+    return (low >> 16) == (high & 0xffffu);
+}
+
+static inline a2ext_cycle_t a2ext_decode_cycle(uint32_t low, uint32_t high) {
     a2ext_cycle_t cycle = {
-        .address = (uint16_t)word, .data = (uint8_t)(word >> 16),
-        .read = (word & (1u << 24)) != 0,
-        .reset = (word & (1u << 29)) == 0,
-        .devsel = (word & (1u << 25)) == 0,
-        .iosel = (word & (1u << 26)) == 0,
-        .iostrb = (word & (1u << 27)) == 0,
+        .address = (uint16_t)(low >> 2), .data = (uint8_t)(high >> 10),
+        .read = (low & (1u << 18)) != 0,
+        .reset = (low & (1u << 24)) == 0,
+        .devsel = (low & (1u << 19)) == 0,
+        .iosel = (low & (1u << 20)) == 0,
+        .iostrb = (low & (1u << 21)) == 0,
     };
     return cycle;
 }

@@ -3547,7 +3547,7 @@
 			)
 		)
 	)
-	(gr_text "a2ext VGA / THT P2"
+	(gr_text "a2ext VGA / THT P3"
 		(at 94 66.9 0)
 		(layer "F.SilkS")
 		(uuid "2499159f-5216-4c1c-bc30-3023e9f8a48c")

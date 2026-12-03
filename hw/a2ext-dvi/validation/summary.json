@@ -1,6 +1,6 @@
 {
   "board": "a2ext-dvi",
-  "revision": "PCB-P2-THT",
+  "revision": "PCB-P3-STOCK",
   "assembly": "through-hole",
   "through_hole_component_pads": 61,
   "smd_component_pads": 0,

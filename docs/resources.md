@@ -6,80 +6,75 @@ to check the generated firmware header. Use Pico SDK 2.2.0 (commit
 
 ## Resource allocation
 
-| Function | PIO/base | State machines | Program words | DMA channels |
+| Function | PIO/base | State machines | Program words per block | DMA channels |
 |---|---|---|---|---|
-| Passive bus capture | PIO0 / 0 | SM0 | 3 of 32 | 2 reserved for alternating blocks |
-| VGA (exclusive with DVI) | PIO1 / 16 | SM0-2 | 28 of 32 from reference | 1 |
-| DVI (exclusive with VGA) | PIO1 / 16 | SM0-2 | 2 shared words at origin 0 | 6 (3 data, 3 control) |
-| Active slot responder | PIO2 / 0 | SM0 | 27 of 32 | CPU FIFO service |
-| Active delayed write sample | PIO0 / 0 | SM1 | 3 additional words | CPU FIFO service |
+| Passive paired capture | PIO0 / 0 and PIO2 / 16 | SM0 in each | 3 of 32 | 4 (two alternating blocks per lane) |
+| VGA (exclusive with DVI) | PIO1 / 16 | SM0-2 | 28 of 32 | 1 |
+| DVI (exclusive with VGA) | PIO1 / 16 | SM0-2 | 2 shared words | 6 |
+| Active response/observer | PIO0 / 0 and PIO2 / 16 | SM0 in each | 27 | CPU FIFO service |
+| Active delayed paired sample | Same two blocks | SM1 in each | 3 additional | CPU FIFO service |
 
-The passive and video programs can coexist without shared instruction memory,
-state machines, or pins. The active responder assembles to 27 words; its instruction-level regression
-checks cycle tags and release logic, but physical response timing is unproven.
-The RP2350 has 16 DMA channels; reserve at most 8 for capture plus DVI. Claim
-channels through the SDK, not hard-coded channel numbers. Use DMA IRQ0 for
-video and IRQ1 for capture; the bundled video implementations use exclusive
-handlers. GPIO/UART handlers and deferred callbacks run on core 0; core 1 owns
-bus consumption and optional active responses. Renderer work runs on core 0.
+Passive and active bus modes are mutually exclusive. PIO1 is independent of
+both; the largest DMA budget is 10 of the RP2350's 16 channels (capture plus
+DVI). Claim channels through the SDK. Video uses DMA IRQ0 on core 0; capture
+uses DMA IRQ1 on core 1. Renderer work, UART and deferred callbacks run on
+core 0; bus consumption/shadow updates run on core 1.
 
-Initialize each PIO's GPIO base before adding programs. GPIO35-45 video outputs
-are in PIO1's GPIO16-47 window. Use the SDK's 64-bit mask APIs and `1ull << pin`
-for high GPIOs; the reference DVI helpers' `3u << data_pins` are not valid for
-these assignments. SDK pin configuration functions accept physical GPIO numbers;
-PIO instruction immediate GPIO operands must respect the PIO base.
+Set GPIO bases before adding programs. The SDK relocates the program's physical
+`wait gpio 22` for base 16; pass physical pin numbers to the SDK configuration
+helpers. PIO0 observes GPIO0-31 and PIO2 observes GPIO16-47. Only PIO2's response
+SM owns the eight data outputs, GPIO26-33. The lower response SM has OUT count
+zero and receives no TX requests, so KEY/LED and other observer pins are not
+configured as PIO outputs. GPIO23 remains KEY input and GPIO25 LED output.
 
-DVI clock GPIO42/43 is an even/odd pair on one PWM slice; reserve that slice
-for the pixel clock. PIO produces the three TMDS data pairs. HSTX is not used:
-its fixed GPIO range conflicts with the bus assignment. UART0 uses GPIO0/1;
-never configure the module's default LED/button GPIOs.
+Video uses GPIO37-47 in PIO1's window; use 64-bit masks for high pins. DVI clock
+GPIO44/45 shares a PWM slice. HSTX is not used. UART0 uses GPIO0/1 on the stock
+U7-absent module; retained R14 does not select a populated memory device.
 
-## Capture timing and capacity
+## Paired capture timing and capacity
 
-`a2ext_capture` waits for PHI0 low then high and samples GPIO2-31 after the
-29-cycle delay. At a 126 MHz SM clock, the sample is approximately 32 SM clocks
-(254 ns) after the observed external edge, allowing for input synchronization.
-This follows the direct-capture reference's write-data sampling window; scope
-measurements must account for direct wiring, bus loading, and host model.
-Do not disable input synchronizers until measured timing justifies it.
+Both capture SMs wait for PHI0 low then high and execute `in pins, 32` after
+29 delay cycles. With a 126 MHz SM clock, the sample remains approximately
+254 ns after the external edge, including input synchronization. Both dividers
+and SMs start together using `pio_enable_sm_multi_mask_in_sync` (PIO2 and its
+next block PIO0). Recovery stops and resets both lanes, clears FIFOs and DMA
+state, then restarts them together. Keep input synchronizers enabled.
 
-The 30-bit word is shifted left and autopushed: bits 0-15 address, 16-23 data,
-24 RWB, 25 /DEVSEL, 26 /IOSEL, 27 /IOSTRB. Bit 28 is PHI0 and bit 29 is /RES, preserving reset order with the stream.
-Select bits are active low. Capture
-every PHI0 CPU cycle, not only slot-selected traffic. Read-cycle data is not
-guaranteed valid at this sample instant; writes and read-side soft-switch
-addresses are sufficient for the initial shadow model.
+The low word is GPIO0-31; the high word is GPIO16-47. Decode address from low
+bits 2-17, RWB/selects from 18-21, /RES from 24, and data from high bits 10-17.
+Compare low bits 16-31 with high bits 0-15 before publishing a cycle. KEY and
+LED occur in this overlap but are excluded from bus decoding. The overlap is
+a consistency check, not a unique cycle tag: equal static bus values can repeat.
+Alignment comes from synchronized hardware sampling and treating every FIFO
+stall/drop as loss of BOTH streams, never silently dropping one lane's word.
 
-At a design budget of 1.1 million cycles/s, DMA traffic is 4.4 MB/s. Reserve
-two 1024-word blocks (8 KiB), allowing about 0.93 ms per block. Joined RX FIFO
-holds 8 words, only about 7.3 us at that rate: block DMA must chain without a
-CPU rearm gap. FIFO stalls and unconsumed block reuse must both invalidate
-shadow state; neither is recoverable by silently continuing the old stream.
+Four DMA channels fill two 1024-word blocks per lane (16 KiB). A block becomes
+readable only when both lanes finish; duplicate, skipped or overwritten block
+completion is a fault. At 1.1 million cycles/s, capture writes 8.8 MB/s and each
+block spans about 0.93 ms. Each joined RX FIFO holds eight samples (~7.3 us).
+DMA chains without CPU rearm gaps. Overlap mismatch, either RXSTALL or unread
+buffer reuse advances the epoch, discards both streams and invalidates shadow
+knowledge. Read-cycle data remains observational, not a guaranteed CPU value.
 
-Use a 126 MHz capture SM clock: divider 1 for 126 MHz demo/VGA and divider 2
-for a 252 MHz DVI system clock. DVI's 252 MHz clock is above the RP2350's
-150 MHz rating and remains an explicit experimental configuration requiring
-physical qualification; do not raise the core voltage without a separate
-documented rating review. If the clock cannot be established, remain passive
-and report failure rather than changing timing silently.
+Active mode runs the same 27-word tagged observer/response program on both
+blocks plus the 3-word delayed capture, fitting 30/32 words per block. Early
+24-bit tags and overlapping snapshots must match across lanes. Only the upper
+SM gets replies; the lower SM observes. CPU service combines early address and
+data, then paired delayed write samples. Either lane's FIFO loss or mismatched
+early/late address stops responses. Existing selected-read/C800 policy and
+stale-tag rejection remain. Final-enable/reset races and unacknowledged callback
+side effects still need bench observation; this is an experimental hobby feature.
 
-## Memory envelope and remaining timing gate
+## Memory and clocks
 
-Reserve 128 KiB for main/auxiliary shadow memory, 16 KiB for byte-validity maps,
-8 KiB for capture blocks, and at most 32 KiB for video scanline/TMDS buffers.
-Keep code, stacks, queues, and other data within the remaining SRAM verified
-by linker maps; do not allocate a full 640x480 RGB framebuffer. Firmware
-builds must report actual RAM usage rather than treating this budget as proof.
+Reserve 128 KiB shadow RAM, 16 KiB validity maps, 16 KiB capture blocks and up to
+32 KiB video/TMDS buffers. Renderer frame copies add 48 KiB. Do not allocate a
+full 640x480 RGB framebuffer. Use 126 MHz SM clocks for both capture lanes:
+divider 1 at a 126 MHz system clock or divider 2 at 252 MHz. DVI and the active
+demo retain experimental above-rated clocking with no voltage override.
 
-The delayed passive capture cannot serve slot reads on its own. PIO2 needs an
-earlier request path, an explicit deadline, and a cycle identity so late CPU
-responses cannot drive the following cycle. Gate outputs with read/selection,
-PHI0, reset, and C800 ownership. There is no physical response-timing claim
-until step 14's implementation and the hardware procedure pass.
-
-Sources: bundled `ref/AppleII-VGA-rallepalaveev/pico/vga.pio`,
-`ref/A2DVI-Firmware/libraries/libdvi/dvi_serialiser.pio` and `dvi.c`, and the
-[RP2350 datasheet](https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf).
+Sources: bundled VGA/DVI references and the
+[RP2350 SDK PIO documentation](https://www.raspberrypi.com/documentation/pico-sdk/hardware.html).
 
 ## Implemented clocks and scheduling
 
@@ -101,13 +96,13 @@ No video output is synchronized to optional slot-7 SYNC.
 
 `tools/memory_report.py BUILD --size-tool /path/to/arm-none-eabi-size` checks
 allocated SRAM sections and a separate DVI runtime-allocation allowance.
-Release build at step 18 (bytes, including minimum heap and both stacks):
+P3 default IIe release build (bytes, including minimum heap and both stacks):
 
 | Target | Allocated SRAM | Additional runtime allowance | Remaining of 520 KiB |
 |---|---:|---:|---:|
-| Passive demo | 17,688 | 0 | 514,792 |
-| VGA | 232,332 | 0 | 300,148 |
-| DVI | 256,316 | 31,744 | 244,420 |
+| Passive demo | 26,208 | 0 | 506,272 |
+| VGA | 240,908 | 0 | 291,572 |
+| DVI | 264,896 | 31,744 | 235,840 |
 
 The DVI allowance covers 30,720 bytes of TMDS data plus 1 KiB for queues and
 allocation overhead; minimum heap already counted above makes this conservative.

@@ -1,100 +1,77 @@
-# a2ext-carrier schematic prototype
+# a2ext-carrier — stock-module revision
 
-Open `a2ext-carrier.kicad_pro` in KiCad 10. Symbols are project-local and embedded
-in the schematic. `BOM.csv` lists component values and assigned physical
-footprints, retained during schematic regeneration. `connections.json` is the
-generated connectivity contract, checked against KiCad's exported netlist.
+Revision **1.0-stock / PCB-P3-STOCK** uses an unmodified WeAct RP2350B V1.0
+module and through-hole components. Open the KiCad 10 project; symbols and
+footprints are local. `BOM.csv` and `connections.json` describe the implemented
+parts and wiring. No compatibility mode for the former pin map is provided.
 
-Revision 0.6 uses A4 landscape with 1.524 mm pin names, wire labels, and values;
-pin numbers are 1.27 mm and references/notes are 1.778 mm. Symbols and notes
-are rearranged for printing at actual size; electrical connections are unchanged.
-PCB-P2-THT uses axial resistors, a 1N5819 DO-41 diode, Bourns MF-R050/MF-R010
-radial resettable fuses and nonpolar leaded ceramic capacitors. All component
-leads on the carrier are through-hole; M1 is still a preassembled SMD module
-plugged into sockets. There are no separate DIP ICs in the schematic.
+The two-layer carrier is 99.695 x 78.74 mm including the Apple II insertion tab.
+M1 uses two 2x15 female sockets. J2 is a top-mounted shrouded IDC20 header; the
+45 x 45 mm daughterboard mates directly using its bottom-mounted female socket
+and M2.5 spacers. PCB holes H1/H2 are unrelated to module header names H1/H2.
+See [fabrication/assembly notes](../PCB-FABRICATION.md),
+[Gerbers/drills](a2ext-carrier-gerbers.zip), [top](previews/top.svg),
+[bottom](previews/bottom.svg), and [assembly](previews/assembly-top.svg).
 
-**Status: schematic draft, not electrically qualified.** ERC checks connectivity,
-not bus timing, power sequencing, module thermals, or Apple II compatibility.
+## Choose and install the module
 
-The two-layer prototype board uses the Tebl compact envelope: 99.695 x 78.74 mm
-including the insertion tab. The 60-pad module footprint follows the vendor top
-view; use two 2x15 female sockets. J2 is a top-mounted shrouded male IDC20 header.
-H1/H2 are 2.7 mm daughterboard spacer holes; their references differ from module
-headers. See [Gerbers and drills](a2ext-carrier-gerbers.zip),
-[top](previews/top.svg), [bottom](previews/bottom.svg),
-[assembly](previews/assembly-top.svg), and [fabrication notes](../PCB-FABRICATION.md).
-DRC, ERC, and schematic parity reports in `validation/` have zero findings.
+Use the stock V1.0 module with primary firmware flash **U6 fitted** and the
+optional secondary flash/PSRAM footprint **U7 empty**. U6 is not PSRAM.
+Choose this configuration when buying the board; do not desolder a memory chip.
+Keep **R16, R19, R14, U2 and every other factory-fitted part intact**. An R13
+pull-up, if supplied with U7 absent, is compatible with the 3.3 V UART TX use.
+The module needs no SMD work. Its two 2x15 headers are not Pico-compatible.
 
-## Module and connections
+With all power disconnected, solder the carrier's through-hole parts and
+sockets, check supply/ground continuity and diode orientation, then insert the
+module in the vendor top-view orientation. Leave JP1 open unless your Apple II
+has verified composite SYNC on slot 7 pin 19. Do not hot-plug the card.
 
-M1 represents both WeAct V1.0 headers. Pin numbers `H1.n` and `H2.n` refer to
-the vendor schematic, not arbitrary carrier header numbering. Do not substitute
-a Pico 2 or Clintech module. See the module drawing for orientation.
+## Pins and firmware
 
-Prepare the module with power disconnected: remove R16 (KEY/GPIO23), R19
-(LED/GPIO25), R14 (secondary chip select), and **on-module U2** (the vendor's
-unidentified VBUS-to-5V power-path device). Leave secondary memory U7/R13/C23
-unpopulated. Removing U2 disconnects USB VBUS from the module supply; do not
-bridge its vacated input/output pads. Carrier D2 is removed and M1 H1.1 (VBUS)
-is unconnected. Inspect and continuity-test these modifications. USB is for
-data only and cannot power the prepared card.
+The shared [pin contract](../pinout.json) assigns address GPIO2-17, data
+GPIO26-33, controls GPIO18-22/24, and IRQ/NMI/SYNC GPIO34-36. All Apple II lines
+are direct connections to non-ADC pads. /INT and /DMA chains pass through;
+unused supplies and auxiliary bus signals are NC. Firmware only asserts
+IRQ/NMI low or releases them. Apple /RES is observed separately from module RUN.
 
-J1 follows the PRD's counter-clockwise slot numbering. /INT and /DMA chains
-pass through. Unused negative supplies, +12V, /RDY, /DMA, /INH, and auxiliary
-clocks are not connected. JP1 defaults open: close it only when motherboard
-documentation confirms composite SYNC on slot 7 pin 19. UART0 and all 13 general
-daughterboard GPIOs are on J2. /RES is sensed separately from module RUN.
+GPIO23/KEY is an active-low input, on IDC14. GPIO25/LED is an output with its
+factory LED load, on IDC15. Never externally drive KEY high or use either pin
+as a video output. The passive/active demo lights LED while KEY is pressed.
+UART0 is GPIO0/1 (IDC1/2), 115200 8N1 at 3.3 V. Eleven video/general signals
+GPIO37-47 occupy IDC3-13. GPIO40-47 are not 5 V-tolerant.
 
-## Direct bus and power
+PIO0/base0 and PIO2/base16 capture paired windows; PIO1 handles VGA or DVI.
+Use the current firmware with this board. `a2ext_key_pressed()` and
+`a2ext_led(bool)` expose the onboard peripherals to other applications.
 
-Revision 0.5 retains direct connections for all 33 bus signals to GPIO2-34,
-with JP1 in the optional SYNC path. Wire labels use Apple II signal names
-(`A0`, `D0`, `IOSEL_N`, etc.), `UART_TX`/`UART_RX`, and daughterboard names
-such as `IDC03_GPIO35`. `_N` means active low; UART direction is from the
-carrier's perspective. M1 shows the physical GPIO names and WeAct header
-contacts; J2 shows pin functions alongside its contact numbers. Matching
-wire labels identify the same electrical net. No bus switches, supervisors,
-or BUS_GOOD/BUS_OE_N control circuit remain. GPIO40-47 stay on the 3.3 V
-daughterboard interface. Firmware
-must drive IRQ/NMI low or release them; the host supplies their pull-ups.
+## Power and flashing
 
-RP2350 fault-tolerant digital inputs support 5 V with IOVDD powered at 3.3 V.
-The direct connection provides no protection against a live 5 V bus with an
-unpowered module. All operating power comes from the slot supply. Flash with
-the card removed from the host, using a 5 V fixture at J1 pins 25/26 and USB
-for data only; do not hot-plug the card. Measure startup/shutdown
-and brownout behavior using the [power-validation procedure](POWER-VALIDATION.md).
+Installed operation uses slot power with USB disconnected:
+`J1.25 -> F1 -> D1 -> VSYS -> M1 H1.2 (5V)`.
+D1 is a 1N5819; its band/cathode is pad 1 toward VSYS. H1.1/VBUS is NC on the
+carrier, but the module's stock U2 still supplies its 5V input from USB.
+F2 feeds +5V_DB/HDMI from the fused slot rail before D1. R4 pulls RUN up;
+C8/C9/C10 provide local decoupling. No bus-isolation or supply-supervisor ICs
+are added for this hobby design.
 
-R4 retains the module RUN pull-up. RUN resets M1 but does not disconnect bus
-pins; Apple /RES remains a separate input.
+To flash: turn off the host, remove the card, hold BOOTSEL and connect USB.
+Release BOOTSEL and copy the UF2 to the boot drive. USB powers the module;
+no slot-power fixture or modified cable is needed. Disconnect USB before
+reinstalling the card. Do not connect USB while the card is installed: U2's
+reverse-current behavior is not established. USB-only flashing does not power
+HDMI +5 V; video bench tests use 5 V at slot pins 25/26 with USB disconnected.
 
-The power path is `J1.25 (+5V_SLOT) -> F1 -> D1 -> VSYS -> M1 H1.2`.
-The WeAct module labels H1.2 **5V**; it feeds the regulator input and serves the
-same function as Pico's VSYS. H1.1 is **VBUS**, and stays unconnected on the
-carrier. D1 is retained as reverse-current protection, with its anode toward
-F1 and cathode toward VSYS. C9 decouples VSYS. F2 feeds +5V_DB from the fused
-slot rail before D1. J2 power pins are outputs, not auxiliary inputs.
+Direct bus inputs require powered IOVDD at 3.3 V; the card has no power-off bus
+isolation. Reserve at most 400 mA for module/carrier and 100 mA for daughterboard,
+subject to your host's available current. The regulator type/current rating is
+not specified by the vendor drawing; reserve the IDC 3.3 V output for light loads.
 
-Initial allocation: at most 400 mA for carrier/module plus 100 mA for the
-daughterboard from the slot branch, subject to the actual host's available
-budget and PTC derating. This is a design ceiling, not a measured consumption
-or a fuse trip-current guarantee. The module regulator's part number/current
-rating is unspecified in the vendor drawing; reserve the 3.3 V daughterboard
-pin for light loads until that rating and module temperature are established.
+## Checks
 
-## Checks and outstanding work
-
-```sh
-python3 tools/pinout.py
-python3 tools/check_schematics.py a2ext-carrier
-```
-
-Run from the repository root. Regenerate explicitly with
-`python3 tools/schematics.py carrier`; review changes before replacing manual
-edits. Export the PDF with `kicad-cli sch export pdf`.
-
-Physical release requires power-transition, supply/thermal, and bus timing
-measurements. ERC does not establish the WeAct module's supply ramp behavior.
-
-Sources: vendor module files in `ref/WeActStudio.RP2350BCoreBoard/HDK/`,
-[RP2350 datasheet](https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf).
+Run `python3 tools/pinout.py` and
+`python3 tools/check_schematics.py a2ext-carrier` from the repository root.
+PCB checks and fabrication exports use `tools/check_pcbs.py`. Automated results
+are recorded in `validation/`; actual power, bus timing and video have not been
+tested on assembled hardware. Use the [basic power checks](POWER-VALIDATION.md)
+and [bring-up guide](../../docs/HARDWARE-VALIDATION.md) when building a prototype.

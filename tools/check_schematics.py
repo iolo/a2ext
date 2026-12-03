@@ -30,7 +30,7 @@ def check(board):
             gpio_nets = {p["gpio"]: p["signal"] for p in pins["bus"]}
             for p in pins["idc"]:
                 net = (f'IDC{p["pin"]:02d}_GPIO{p["gpio"]}'
-                       if p.get("gpio") in pins["daughter_gpios"] else p["signal"])
+                       if p.get("gpio") in pins["daughter_gpios"] and p.get("gpio") not in pins["onboard"].values() else p["signal"])
                 if "gpio" in p:
                     gpio_nets[p["gpio"]] = net
                 assert ("J2", str(p["pin"])) in nets[net]
@@ -52,7 +52,7 @@ def check(board):
                 assert nets[gpio_nets[gpio]] == {host, ("M1", contact)}, p
             assert nets["SLOT19_OPTIONAL"] == {("J1", "19"), ("JP1", "1")}
             assert "BUS_GOOD" not in nets and "BUS_OE_N" not in nets
-            # Slot-only power: D1 anode is pin 2, cathode is pin 1.
+            # Slot power through reverse-current diode; stock U2 supports off-host USB: D1 anode is pin 2, cathode is pin 1.
             assert nets["+5V_SLOT"] == {("J1", "25"), ("F1", "1"), ("C8", "1")}
             assert nets["+5V_FUSED"] == {("F1", "2"), ("D1", "2"), ("F2", "1")}
             assert nets["VSYS"] == {("D1", "1"), ("M1", "H1.2"), ("C9", "1")}

@@ -33,7 +33,7 @@ def check(name, export=False):
     assert board.GetDesignSettings().GetBoardThickness()==p.FromMM(1.6)
     footprints={f.GetReference():f for f in board.GetFootprints()}
     # All user-assembled components must have plated leads. The card-edge
-    # contacts are the only intentional surface copper pads in PCB-P2.
+    # contacts are the only intentional surface copper pads on the carrier.
     leaded_pads=0
     for ref,f in footprints.items():
         if name=='a2ext-carrier' and ref=='J1': continue
@@ -57,11 +57,14 @@ def check(name, export=False):
             assert pads[str(51-i)].IsOnLayer(p.B_Cu) and not pads[str(51-i)].IsOnLayer(p.F_Cu)
             assert not pads[str(i)].IsOnLayer(p.F_Paste)
         assert len(list(footprints['M1'].Pads()))==60
+        assert {z.GetLayer() for z in board.Zones() if z.GetIsRuleArea()}=={p.F_Cu,p.B_Cu}
+        assert all(max(t.GetStart().y,t.GetEnd().y)+t.GetWidth()/2 <= p.FromMM(120.5)
+                   for t in board.GetTracks()), 'routing in slot-contact wiping area'
     else:
         assert footprints['J1'].GetLayer()==p.B_Cu
         assert footprints['J2'].GetLayer()==p.F_Cu
-    stats={'board':name,'revision':'PCB-P2-THT',
-           'assembly':'through-hole; socketed prepared module' if name=='a2ext-carrier' else 'through-hole',
+    stats={'board':name,'revision':'PCB-P3-STOCK',
+           'assembly':'through-hole; socketed stock module' if name=='a2ext-carrier' else 'through-hole',
            'through_hole_component_pads':leaded_pads,'smd_component_pads':0,
            'copper_layers':2,'thickness_mm':1.6,
            'drc_violations':0,'unconnected_items':0,'schematic_parity_issues':0,
