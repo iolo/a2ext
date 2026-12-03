@@ -34,10 +34,11 @@ def validate(pins):
     assert [p["gpio"] for p in idc if "gpio" in p] == [0, 1] + list(range(37, 48)) + [23, 25]
     assert {p["pin"]: p["signal"] for p in idc if "gpio" not in p} == {
         16: "GND", 17: "+3V3", 18: "RUN_N", 19: "+5V_DB", 20: "GND"}
-    for mode in ("vga", "dvi"):
+    for mode in ("vga", "dvi", "mb"):
         signals = pins[mode]
         assert len(set(signals.values())) == len(signals), f"duplicate {mode} GPIO"
         assert set(signals.values()) <= set(range(37, 48)), "video on KEY/LED"
+    assert pins["mb"] == {"BCK": 37, "LCK": 38, "DIN": 39, "VIN_SENSE": 40}
     assert list(pins["vga"].values()) == list(range(37, 48))
     for name in ("D0", "D1", "D2", "CLK"):
         assert pins["dvi"][name + "_P"] % 2 == 0
@@ -53,7 +54,7 @@ def header(pins):
     lines.append("#define A2EXT_BUS_GPIO_MASK " + hex(sum(1 << p["gpio"] for p in pins["bus"])) + "ull")
     for name, gpio in pins["uart"].items():
         lines.append(f"#define A2EXT_GPIO_UART_{name} {gpio}u")
-    for mode in ("vga", "dvi"):
+    for mode in ("vga", "dvi", "mb"):
         for name, gpio in pins[mode].items():
             lines.append(f"#define A2EXT_GPIO_{mode.upper()}_{name} {gpio}u")
     lines += ["#define A2EXT_GPIO_ADDR_BASE A2EXT_GPIO_A0",

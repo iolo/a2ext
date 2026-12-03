@@ -81,3 +81,6 @@ target_sources(a2ext-dvi PRIVATE
     fw/a2ext-dvi/dvi/tmds.c fw/a2ext-dvi/dvi/tmds_lores.c
     fw/a2ext-dvi/dvi/tmds_hires.c fw/a2ext-dvi/dvi/tmds_dhgr.c
     fw/a2ext-dvi/fonts/iie_us_enhanced.c fw/a2ext-dvi/fonts/iiplus_us.c)
+
+# Dedicated, experimental Mockingboard personality for the wired PCM5102A.
+add_subdirectory(fw/a2ext-mb)

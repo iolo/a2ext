@@ -25,9 +25,15 @@ with tempfile.TemporaryDirectory(prefix='a2ext-check-') as tmp:
         cmd=['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-fsanitize=undefined,bounds','-Ifw/a2ext-lib/include','-Ifw/a2ext-lib',f'tests/test_{name}.c']
         if name.startswith('shadow'): cmd+=['fw/a2ext-lib/shadow.c','-pthread']
         run(cmd+['-o',exe]);run([exe])
+    mb = ROOT / 'fw/a2ext-mb/upstream'
+    run(['cc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-fsanitize=undefined,bounds',
+         '-Itests/host', '-Ifw/a2ext-mb', '-Ifw/a2ext-lib/include', '-I'+str(mb/'include'), 'tests/test_mb_model.c',
+         *sorted((mb/'src').glob('*.c')), '-lm', '-o', Path(tmp)/'mb'])
+    run([Path(tmp)/'mb'])
+run(['python3','tests/test_mb_pio.py'])
 run(['python3','tests/test_response.py'])
 run(['python3','tools/test_render.py'])
-if a.erc: run(['python3','tools/check_schematics.py','a2ext-carrier','a2ext-vga','a2ext-dvi'])
+if a.erc: run(['python3','tools/check_schematics.py','a2ext-carrier','a2ext-vga','a2ext-dvi','a2ext-mb'])
 if a.firmware_from:
     cache={}
     for line in (a.firmware_from/'CMakeCache.txt').read_text().splitlines():
@@ -46,6 +52,8 @@ if a.firmware_from:
         for target in ('demo','vga','dvi'):
             for suffix in ('elf','uf2','elf.map'):
                 assert (dest/f'a2ext-{target}.{suffix}').stat().st_size>0
+        for suffix in ('elf','uf2','elf.map'):
+            assert (dest/'fw/a2ext-mb'/f'a2ext-mb.{suffix}').stat().st_size > 0
         print(f'{name}: clean build and ELF/UF2/map checks passed',flush=True)
     (ROOT/'build/last-verification.json').write_text(json.dumps({'build_root':str(root),'variants':['iie','iiplus-active','pattern']},indent=2)+'\n')
 run(['git','diff','--check'])

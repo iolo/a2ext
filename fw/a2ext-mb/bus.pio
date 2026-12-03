@@ -1,0 +1,53 @@
+; P3 Apple II bus, stock ~1 MHz hosts, both SMs at 126 MHz.
+.pio_version 1
+.program mb_address
+.wrap_target
+    wait 0 gpio 22
+    wait 1 gpio 22
+    in pins, 32             ; autopush GPIO0..31 once per PHI0 rising edge
+.wrap
+
+.program mb_data
+; IN base GPIO18: R/W, /DEVSEL, /IOSEL, /IOSTRB, PHI0, KEY, /RES, LED, D0..D7.
+; OUT base GPIO26. CPU speculates from the early address. Only this SM can
+; enable data drivers. A nonzero descending tag expires after exactly one cycle.
+seed:
+    mov osr, ~null
+    out y, 24
+.wrap_target
+    wait 0 gpio 22
+    wait 1 gpio 22 [29]
+    mov osr, pins
+    out x, 5
+    mov isr, y
+    set y, 27              ; high phase, IOSEL only, read
+    jmp x!=y ignore
+    out null, 1
+    out x, 1
+    jmp !x ignore          ; reset asserted
+    mov y, isr
+    set x, 0
+    pull noblock           ; an empty FIFO copies zero from X
+    out x, 24
+    jmp x!=y no_drive
+    jmp pin drive
+ignore:
+    mov y, isr
+    pull noblock           ; discard speculative reply for another slot
+no_drive:
+    set x, 0
+    jmp sample
+drive:
+    out pins, 8
+    mov pindirs, ~null
+    set x, 1
+sample:
+    mov isr, x [3]
+    in pins, 16           ; bit 16 = drove; low 16 = controls and late data
+    wait 0 gpio 22
+    mov pindirs, null
+    push block            ; report after release; never stall with drivers on
+    jmp y-- rollover
+rollover:
+    jmp !y seed
+.wrap

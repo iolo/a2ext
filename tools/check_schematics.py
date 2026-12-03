@@ -68,6 +68,6 @@ def check(board):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("boards", nargs="+", choices=["a2ext-carrier", "a2ext-vga", "a2ext-dvi"])
+    parser.add_argument("boards", nargs="+", choices=["a2ext-carrier", "a2ext-vga", "a2ext-dvi", "a2ext-mb"])
     for board in parser.parse_args().boards:
         check(board)

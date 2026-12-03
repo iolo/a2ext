@@ -1,0 +1,17 @@
+.pio_version 1
+.program mb_i2s
+.side_set 2
+; Side-set bit 0 BCK, bit 1 LCK. MSB first, 16-bit slots. Word select
+; changes one bit before the next MSB. FIFO words are left_bits:16 | right_bits:16.
+.wrap_target
+    set x, 14     side 1
+left_bits:
+    out pins, 1   side 0
+    jmp x-- left_bits  side 1
+    out pins, 1   side 2
+    set x, 14     side 3
+right_bits:
+    out pins, 1   side 2
+    jmp x-- right_bits side 3
+    out pins, 1   side 0
+.wrap

@@ -30,6 +30,7 @@ def effects(size=1.778, extra=""):
 class Board:
     def __init__(self, name, paper="A4"):
         self.name, self.paper = name, paper
+        self.date = "2026-10-19"
         self.revision = "0.1-draft"
         self.outward_labels = True
         self.root = uid(name)
@@ -120,7 +121,7 @@ class Board:
                     for n, s in self.symbols.items()]
         sch = (f'(kicad_sch (version 20250114) (generator "eeschema") '
                f'(uuid "{self.root}") (paper "{self.paper}") '
-               f'(title_block (title {q(self.name)}) (date "2026-10-19") (rev {q(self.revision)}) '
+               f'(title_block (title {q(self.name)}) (date {q(self.date)}) (rev {q(self.revision)}) '
                f'(comment 1 "Hobby prototype: physical bring-up not yet tested")) '
                f'(lib_symbols {" ".join(embedded)}) {" ".join(self.items)})\n')
         (folder / (self.name + ".kicad_sch")).write_text(sch)
@@ -168,7 +169,7 @@ def idc_nets(mode=None):
             result[str(p["pin"])] = names.get(p["gpio"]) if mode else carrier_gpio_nets()[p["gpio"]]
         else:
             result[str(p["pin"])] = p["signal"] if mode is None else (
-                p["signal"] if p["signal"] == "GND" or (mode == "dvi" and p["pin"] == 19) else None)
+                p["signal"] if p["signal"] == "GND" or (mode in ("dvi", "mb") and p["pin"] == 19) else None)
     return result
 
 
@@ -280,9 +281,29 @@ def dvi():
     b.save()
 
 
+def mockingboard():
+    b = base("a2ext-mb")
+    b.date = "2026-12-03"
+    b.revision = "P1-wire"
+    b.part("J1", "IDC20", "P3 carrier IDC20", 60.96, 76.2, idc_nets("mb"))
+    # Use breakout silkscreen labels as terminal identifiers.
+    labels = ("SCK", "BCK", "DIN", "LCK", "GND", "VIN")
+    b.symbol("HiLetgo_PCM5102A", [(pin, pin, "passive") for pin in labels], [], 35.56)
+    b.part("M1", "HiLetgo_PCM5102A", "HiLetgo PCM5102A breakout", 205.74, 76.2,
+           dict(SCK="GND", BCK="BCK", DIN="DIN", LCK="LCK", GND="GND", VIN="+5V_DB"),
+           note="Use the six labelled terminals and onboard stereo line jack")
+    b.two("R1", "2.2k 1%", "+5V_DB", "VIN_SENSE", 66.04, 132.08)
+    b.two("R2", "3.3k 1%", "VIN_SENSE", "GND", 152.4, 132.08)
+    b.text("Mockingboard stereo line output", 17.78, 17.78, 2.54)
+    b.text("Connect by printed terminal name. Use the onboard jack for powered speakers or line input.", 17.78, 27.94)
+    b.text("I2S mode: FMT low, XSMT high, DEMP low, FLT low. SCK is grounded.", 17.78, 35.56)
+    b.text("Power sense at J1 pin 6 measures about 3.0 V with 5.0 V on VIN.", 17.78, 154.94)
+    b.save()
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("board",choices=["carrier", "vga", "dvi"])
+    parser.add_argument("board",choices=["carrier", "vga", "dvi", "mb"])
     args=parser.parse_args()
     if args.board == "carrier":
         carrier()
@@ -290,6 +311,8 @@ def main():
         vga()
     elif args.board == "dvi":
         dvi()
+    elif args.board == "mb":
+        mockingboard()
 
 
 if __name__ == "__main__":

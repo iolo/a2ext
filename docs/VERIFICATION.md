@@ -13,13 +13,18 @@ python3 tools/render_pcbs.py --gerbv /path/to/gerbv
 ```
 
 The build matrix reads dependency paths from `build/stock`, creates fresh
-build folders and builds demo/VGA/DVI in default IIe, II/II+ active-demo and
+build folders and builds demo/VGA/DVI/Mockingboard in default IIe, II/II+ active-demo and
 video-test-pattern configurations. `build/last-verification.json` identifies
-the latest matrix and its saved configure/build logs. All nine ELF/UF2/map
+the latest matrix and its saved configure/build logs. All twelve ELF/UF2/map
 sets and SRAM budgets are checked. Host tests use undefined-behavior/bounds
 sanitizers. References are not modified and tests do not flash hardware.
 
-## Results
+The wired Mockingboard prototype was added on 2026-12-03. Its six schematic nets,
+PIO stereo framing, slot selection, timer IRQ and VIA read side effects have
+software checks. The physical checkout covers VIN, both analog channels and
+Apple II bus timing. [Mockingboard checkout](../fw/a2ext-mb/README.md)
+
+## Original P3 results (2026-10-19)
 
 | Check | Result | Evidence and scope |
 |---|---|---|

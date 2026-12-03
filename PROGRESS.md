@@ -9,8 +9,8 @@ automated, and physical validation.
 - Adopted the no-module-rework requirement, with no old-pinout compatibility.
 - Current pin contract reserves KEY/LED, uses data GPIO26-33 and video GPIO37-47.
 - Paired PIO0/PIO2 capture and active response implemented; demo exercises KEY/LED.
-- All three current firmware targets build in the three clean configurations;
-  capture/response, shadow/load and renderer tests pass.
+- All four firmware targets build across three clean configurations. Host tests
+  cover capture/response, shadow/load, renderer replay and Mockingboard audio.
 - Schematics, carrier routing, daughterboard revision, BOMs, fabrication
   packages and documentation updated. ERC/DRC/netlist/mating checks pass.
 - Simple slot power retained; stock U2 supports USB-powered off-host flashing.
@@ -22,6 +22,13 @@ The dated entries below preserve implementation history; older module-removal
 and pin-map descriptions are superseded by the current PRD and P3 files.
 
 ## Work log
+
+### Mockingboard breakout prototype — 2026-12-03
+
+- Added the P3 IDC20 wiring schematic and BOM for the HiLetgo PCM5102A module. A two-resistor VIN divider lets the firmware release its three I²S outputs when slot power is absent.
+- Review tightened slot write qualification and made a falling VIN edge restart the 10 ms delay before enabling I²S. The clean build matrix checks the Mockingboard SRAM budget as well as its ELF, UF2 and map.
+- Added the 150 MHz RP2350B firmware with 44.1 kHz stereo DMA output, the upstream two-VIA/two-AY and SSI-263 models, a tagged slot responder, and a standalone KEY-at-startup tone test. The linked Arduino wiki supplied the breakout pinout. The firmware drives PIO and DMA with the Pico SDK.
+- Built the UF2, checked the wiring netlist and ERC, tokenized the AppleSoft checkout, and exercised stereo synthesis, timer IRQs, read side effects and PIO framing on the host. Physical slot timing, audio and current measurements remain NOT_RUN. See the [breakout wiring](hw/a2ext-mb/README.md) and [firmware checkout](fw/a2ext-mb/README.md).
 
 ### Carrier schematic and fabrication review — 2026-12-03
 

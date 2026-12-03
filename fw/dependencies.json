@@ -22,5 +22,10 @@
   },
   "a2pico": {
     "commit": "1489515fa95091c8d6fff0e2a0deaff2defe093e"
+  },
+  "a2picoMb": {
+    "commit": "7e514040f546f5ec0573e4e7fc8c6800c52609c4",
+    "url": "https://github.com/shunkita/a2picoMb",
+    "vendored": "fw/a2ext-mb/upstream"
   }
 }

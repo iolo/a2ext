@@ -1,0 +1,5 @@
+Reference,Value,Footprint,Assembly note
+J1,P3 carrier IDC20,,
+M1,HiLetgo PCM5102A breakout,,Use the six labelled terminals and onboard stereo line jack
+R1,2.2k 1%,,
+R2,3.3k 1%,,

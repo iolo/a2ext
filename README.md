@@ -1,12 +1,12 @@
 # a2ext
 
 Apple II extension-card prototype built around the **WeAct Studio RP2350B Core
-Board V1.0**, with interchangeable VGA and DVI daughterboards. It captures the
+Board V1.0**, with interchangeable VGA, DVI and Mockingboard daughterboards. It captures the
 full 16-bit address bus, shares a main/auxiliary RAM shadow between firmware
 backends, and provides UART and an optional active slot-ROM demo.
 
 **Status: implemented schematic and firmware prototypes; hardware acceptance is
-open.** Software tests and all three schematic ERC checks pass. Power sequencing,
+open.** Software tests and all four schematic ERC checks pass. Power sequencing,
 bus timing, live capture throughput and monitor operation have not been measured.
 DVI and the active demo use experimental 252 MHz clocking, above the RP2350
 rating. Two-layer through-hole prototype PCB layouts (PCB-P3-STOCK) and Gerber/drill packages are available;
@@ -19,19 +19,20 @@ assembled-board qualification remains open.
 | Carrier with direct Apple II bus connections | [KiCad project, PDF, BOM and assembly notes](hw/a2ext-carrier/) |
 | RGB333 VGA daughterboard | [KiCad project, PDF, BOM and DAC calculations](hw/a2ext-vga/) |
 | DVI over HDMI connector | [KiCad project, PDF, BOM and wiring](hw/a2ext-dvi/) |
+| Mockingboard with HiLetgo PCM5102A | [Breakout wiring](hw/a2ext-mb/README.md) and [prototype firmware](fw/a2ext-mb/README.md) |
 | Common capture, API and shadow library | [a2ext-lib](fw/a2ext-lib/README.md) |
 | Passive/active demonstration | [a2ext-demo](fw/a2ext-demo/README.md) |
+| AppleII-VGA renderer port | [a2ext-vga](fw/a2ext-vga/README.md) |
+| A2DVI renderer/libdvi port | [a2ext-dvi](fw/a2ext-dvi/README.md) |
 
 The carrier uses the **99.695 x 78.74 mm compact prototyping-card envelope**;
-both daughterboards are 45 x 45 mm. Download the
+the two video daughterboards are 45 x 45 mm. The Mockingboard prototype is hand-wired. Download the
 [carrier Gerbers](hw/a2ext-carrier/a2ext-carrier-gerbers.zip),
 [VGA Gerbers](hw/a2ext-vga/a2ext-vga-gerbers.zip), and
 [DVI Gerbers](hw/a2ext-dvi/a2ext-dvi-gerbers.zip). Editable boards, layer previews,
 and validation reports are alongside each schematic. Read the
 [fabrication and assembly notes](hw/PCB-FABRICATION.md) for finishes, connector
 selection, socket orientation, and remaining physical tests.
-| AppleII-VGA renderer port | [a2ext-vga](fw/a2ext-vga/README.md) |
-| A2DVI renderer/libdvi port | [a2ext-dvi](fw/a2ext-dvi/README.md) |
 
 [PRD](PRD.md), [implementation plan](PLAN.md), and [progress record](PROGRESS.md)
 describe the scope and per-step commits. [GPIO/IDC assignments](hw/pinout.json)
@@ -51,7 +52,7 @@ python3 tools/smoke.py
 python3 tools/smoke.py --erc --firmware-from build/local
 ```
 
-Builds produce `a2ext-demo`, `a2ext-vga` and `a2ext-dvi` ELF/UF2/map files.
+Builds produce `a2ext-demo`, `a2ext-vga` and `a2ext-dvi` ELF/UF2/map files, plus `a2ext-mb` under the build folder’s `fw/a2ext-mb/` directory.
 The default demo is passive; video targets render host shadow memory at nominal
 640x480/60 Hz. `A2EXT_APPLE_MODEL=IIPLUS` selects II/II+ behavior;
 `A2EXT_VIDEO_TEST_PATTERN=ON` selects video test patterns;
@@ -105,10 +106,11 @@ late replies and reset races, are documented in the library and demo guides.
 | VGA | RGB333, 640x480/60, 126 MHz system clock | Replay/build/ERC; DAC/sync/monitor not run |
 | DVI | TMDS via PIO1/PWM, 640x480/60, experimental 252 MHz | Replay/build/ERC; signal/clock/monitor not run |
 | Active demo | Slot registers/ROM, C800 ownership, UART, IRQ/NMI | Policy/PIO logic/build; physical timing not run |
+| Mockingboard | Two VIAs, two AYs, SSI-263 model, stereo I²S to PCM5102A | Model/PIO/build/ERC pass. Slot timing and analog output await bring-up |
 
 US enhanced IIe and US II/II+ fonts are bundled. Unenhanced IIe-specific font,
 PAL color emulation, Videx/Video7 interfaces, IIc/IIgs, language-card/RamWorks
-shadowing, audio, CEC and EDID negotiation are outside the validated scope.
+shadowing, HDMI audio, CEC and EDID negotiation are outside the validated scope.
 The two video renderers retain their upstream artifact-color palettes.
 
 ## Upstream work

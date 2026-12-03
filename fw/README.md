@@ -1,6 +1,7 @@
 # Firmware build and flashing
 
-Three targets share `a2ext-lib`: passive/optional active demo, VGA, and DVI.
+Four targets share `a2ext-lib`, covering the passive/optional active demo, VGA,
+DVI and the [Mockingboard I²S prototype](a2ext-mb/README.md).
 These are software-checked prototypes; see [verification](../docs/VERIFICATION.md)
 and the open [physical gate](../docs/HARDWARE-VALIDATION.md).
 
@@ -29,7 +30,9 @@ cmake --build build/local -j4
 Run at repository root. The toolchain directory contains `bin/arm-none-eabi-gcc`
 and its newlib installation. If the compiler is already on PATH, the explicit
 toolchain argument can be omitted. Choose a fresh build directory when changing
-SDK/toolchain paths. Outputs are `a2ext-{demo,vga,dvi}.elf`, `.uf2`, and `.elf.map`.
+SDK/toolchain paths. The demo, VGA and DVI targets write ELF, UF2 and map files
+at the build root. The Mockingboard target writes its files under `fw/a2ext-mb/`
+in the build directory.
 
 For this workspace's restored toolchain, the verified configuration is:
 

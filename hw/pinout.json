@@ -343,5 +343,11 @@
   "onboard": {
     "KEY_N": 23,
     "LED": 25
+  },
+  "mb": {
+    "BCK": 37,
+    "LCK": 38,
+    "DIN": 39,
+    "VIN_SENSE": 40
   }
 }
