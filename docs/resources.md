@@ -86,6 +86,11 @@ full 640x480 RGB framebuffer. Use 126 MHz SM clocks for both capture lanes:
 divider 1 at a 126 MHz system clock or divider 2 at 252 MHz. DVI and the active
 demo retain experimental above-rated clocking with no voltage override.
 
+The passive debugger uses the SDK system clock and the capture library's
+fractional divider for nominal 126 MHz sampling. It adds an 8 KiB private
+block copy and a 96 KiB history (8192 entries of 12 bytes) to the paired
+DMA and shadow allocations. The program runs from SRAM.
+
 Sources: bundled VGA/DVI references and the
 [RP2350 SDK PIO documentation](https://www.raspberrypi.com/documentation/pico-sdk/hardware.html).
 
@@ -113,6 +118,7 @@ P3 default IIe release build with SDK 2.3.1 (bytes, including minimum heap and b
 
 | Target | Allocated SRAM | Additional runtime allowance | Remaining of 520 KiB |
 |---|---:|---:|---:|
+| Passive debugger | 304,816 | 0 | 227,664 |
 | USB slot ROM demo | 50,852 | 0 | 481,628 |
 | VGA | 240,540 | 0 | 291,940 |
 | DVI | 264,504 | 31,744 | 236,232 |

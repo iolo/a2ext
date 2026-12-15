@@ -25,6 +25,12 @@ with tempfile.TemporaryDirectory(prefix='a2ext-check-') as tmp:
         cmd=['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-fsanitize=undefined,bounds','-Ifw/a2ext-lib/include','-Ifw/a2ext-lib',f'tests/test_{name}.c']
         if name.startswith('shadow'): cmd+=['fw/a2ext-lib/shadow.c','-pthread']
         run(cmd+['-o',exe]);run([exe])
+    debug = Path(tmp)/'debug'
+    run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-fsanitize=undefined,bounds',
+         '-Ifw/a2ext-lib/include','-Ifw/a2ext-lib','-Ifw/a2ext-debug','tests/test_debug.c',
+         'fw/a2ext-debug/monitor.c','fw/a2ext-debug/console.c','fw/a2ext-lib/shadow.c','-o',debug])
+    run([debug])
+    run(['python3','tests/test_debug.py',debug])
     mb = ROOT / 'fw/a2ext-mb/upstream'
     run(['cc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-fsanitize=undefined,bounds',
          '-Itests/host', '-Ifw/a2ext-mb', '-Ifw/a2ext-lib/include', '-I'+str(mb/'include'), 'tests/test_mb_model.c',
@@ -60,7 +66,7 @@ if a.firmware_from:
         compiler=cache.get('PICO_TOOLCHAIN_PATH','')
         size=Path(compiler)/'bin/arm-none-eabi-size'
         run(['python3','tools/memory_report.py',dest,'--size-tool',size if size.exists() else 'arm-none-eabi-size'])
-        for target in ('demo','vga','dvi'):
+        for target in ('demo','debug','vga','dvi'):
             for suffix in ('elf','uf2','elf.map'):
                 assert (dest/f'a2ext-{target}.{suffix}').stat().st_size>0
         for suffix in ('elf','uf2','elf.map'):

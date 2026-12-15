@@ -21,6 +21,7 @@ assembled-board qualification remains open.
 | DVI over HDMI connector | [KiCad project, PDF, BOM and wiring](hw/a2ext-dvi/) |
 | Mockingboard with HiLetgo PCM5102A | [Breakout wiring](hw/a2ext-mb/README.md) and [prototype firmware](fw/a2ext-mb/README.md) |
 | Common capture, API and shadow library | [a2ext-lib](fw/a2ext-lib/README.md) |
+| Passive live debugger | [a2ext-debug](fw/a2ext-debug/README.md) and [serial CLI](tools/a2ext_debug.py) |
 | USB and slot ROM demo | [a2ext-demo](fw/a2ext-demo/README.md) |
 | AppleII-VGA renderer port | [a2ext-vga](fw/a2ext-vga/README.md) |
 | A2DVI renderer/libdvi port | [a2ext-dvi](fw/a2ext-dvi/README.md) |
@@ -42,7 +43,8 @@ are the shared hardware/firmware pin contract.
 
 Use Pico SDK 2.2.0 or newer, picotool 2.3.1, ARM GCC/newlib and CMake. The demo requires
 ca65, ld65, Python 3 and the SDK TinyUSB submodule. See [firmware build instructions](fw/README.md) for dependency
-revisions, configuration options and flashing.
+revisions, configuration options and flashing. The debugger CLI and serial replay
+tests require pyserial.
 
 ```sh
 cmake -S . -B build/local -DPICO_SDK_PATH=/path/to/pico-sdk \
@@ -52,7 +54,7 @@ python3 tools/smoke.py
 python3 tools/smoke.py --erc --firmware-from build/local
 ```
 
-Builds produce `a2ext-demo`, `a2ext-vga` and `a2ext-dvi` ELF/UF2/map files, plus `a2ext-mb` under the build folder’s `fw/a2ext-mb/` directory.
+Builds produce `a2ext-demo`, `a2ext-debug`, `a2ext-vga` and `a2ext-dvi` ELF/UF2/map files, plus `a2ext-mb` under the build folder’s `fw/a2ext-mb/` directory.
 The demo always enables USB stdio and slot ROM emulation. Video targets render host shadow memory at nominal
 640x480/60 Hz. `A2EXT_APPLE_MODEL=IIPLUS` selects II/II+ behavior;
 `A2EXT_VIDEO_TEST_PATTERN=ON` selects video test patterns.

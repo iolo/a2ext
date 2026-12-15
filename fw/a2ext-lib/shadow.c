@@ -23,13 +23,17 @@ void a2ext_shadow_reset(a2ext_shadow_t *s) {
     atomic_store_explicit(&s->known, s->iie ? 0 : (A2EXT_SHADOW_FLAGS & ~15u), RELAXED);
 }
 
-void a2ext_shadow_epoch(a2ext_shadow_t *s, uint32_t epoch) {
-    if (s->epoch == epoch) return;
-    s->epoch = epoch;
+void a2ext_shadow_invalidate(a2ext_shadow_t *s) {
     for (unsigned bank=0; bank<2; ++bank)
         for (unsigned i=0; i<A2EXT_BANK_BYTES/8; ++i)
             atomic_store_explicit(&s->valid[bank][i], 0, RELAXED);
     atomic_store_explicit(&s->known, s->iie ? 0 : (A2EXT_SHADOW_FLAGS & ~15u), RELAXED);
+}
+
+void a2ext_shadow_epoch(a2ext_shadow_t *s, uint32_t epoch) {
+    if (s->epoch == epoch) return;
+    s->epoch = epoch;
+    a2ext_shadow_invalidate(s);
     atomic_fetch_add_explicit(&s->losses, 1, RELAXED);
 }
 

@@ -21,6 +21,7 @@ typedef struct {
 } a2ext_shadow_t;
 void a2ext_shadow_init(a2ext_shadow_t *s, bool iie);
 void a2ext_shadow_reset(a2ext_shadow_t *s);
+void a2ext_shadow_invalidate(a2ext_shadow_t *s);
 void a2ext_shadow_epoch(a2ext_shadow_t *s, uint32_t epoch);
 void a2ext_shadow_apply(a2ext_shadow_t *s, const a2ext_cycle_t *c);
 bool a2ext_shadow_byte(const a2ext_shadow_t *s, bool aux, uint16_t address, uint8_t *value);

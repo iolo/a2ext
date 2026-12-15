@@ -15,6 +15,14 @@ establish a counter delta for the expansion reads.
 The [handoff](../HANDOFF.md) records the image hash and test procedure.
 Electrical margins, bus timing, IRQ/NMI and other slots remain unverified.
 
+## Passive debugger coverage
+
+[Debugger replay](../tests/test_debug.c) feeds paired samples through the
+firmware trace and shadow logic. [Serial tests](../tests/test_debug.py)
+exercise the same C command handler and Python client over a POSIX
+pseudo-terminal using pyserial. The slot 7 bench report above applies only
+to the demo. The debugger still needs installed UART and DMA checks.
+
 ## Reproduce
 
 ```sh
@@ -24,9 +32,9 @@ python3 tools/render_pcbs.py --gerbv /path/to/gerbv
 ```
 
 The build matrix reads dependency paths from `build/local`, creates fresh
-build folders and builds demo/VGA/DVI/Mockingboard in default IIe, II/II+ and
+build folders and builds demo/debug/VGA/DVI/Mockingboard in default IIe, II/II+ and
 video-test-pattern configurations. `build/last-verification.json` identifies
-the latest matrix and its saved configure/build logs. All twelve ELF/UF2/map
+the latest matrix and its saved configure/build logs. All fifteen ELF/UF2/map
 sets and SRAM budgets are checked. Host tests use undefined-behavior/bounds
 sanitizers. References are not modified and tests do not flash hardware.
 

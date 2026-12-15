@@ -14,6 +14,12 @@ both DMA lanes complete, and their GPIO16-31 overlap must match. `a2ext_next_cyc
 select sample. Select booleans mean asserted. Read-cycle data is observational
 only; the current sampling window guarantees no claim about CPU read values.
 
+The debugger uses `a2ext_next_block` from `capture_block.h` as an alternative
+consumer. It copies both complete halves with IRQs enabled, checks for
+overwrite or pending completion and validates all overlapping samples.
+Use one consumer for the entire stream. Block reads leave the single-cycle
+getters untouched.
+
 `getaddr/getdata` return fields of the last successfully returned cycle; they
 do not consume or read live GPIOs. `has_cycle` is false before the first sample.
 Prefer the atomic cycle interface. Getters belong to the capture owner, not

@@ -2,12 +2,12 @@
 
 ## Where to resume
 
-The user got the P3 demo working on a real Apple IIe and suggested a useful
-firmware for **live debugging** with Codex. We discussed a separate
-`fw/a2ext-debug` target and a host serial CLI. Neither has been implemented.
-Keep the working demo as a baseline. The commit adding this handoff
-(parent `f8fa112`) contains the reviewed sources and tests. Check
-`git status --short` before resuming. Keep the private `putty.log` untracked.
+The working slot ROM demo baseline is commit `41d95d3`. The separate
+[passive debugger](fw/a2ext-debug/README.md) and
+[serial CLI](tools/a2ext_debug.py) are implemented. The next bench check is
+to compare two status replies, arm a C700 read watch and inspect the trace
+after `C700.C707`. The debugger has no slot ROM. The execution commands
+below apply **only to the demo**. Keep any private PuTTY logs untracked.
 
 ## Known working hardware and image
 
@@ -79,19 +79,9 @@ verified post-probe counter delta. Avoid the older stack-loop probe.
 - Software checks included `tests/test_rom_pio.py` and local sim65 checks
   of all seven slot pages. Real hardware confirmation is for slot 7 only.
 
-## Proposed next work, pending user direction
+## Debugger handoff
 
-1. Keep the working demo unchanged. Start a separate passive debugger using
-   `fw/a2ext-lib/capture.c`, `a2ext.pio`, `a2ext.h` and the generated pin map.
-   Keep Apple bus pins as inputs. Use the paired PIO/DMA capture path,
-   track overflow epochs and invalidate discontinuous traces.
-2. Put filtering and a bounded circular buffer on the capture core.
-   Freeze on address/read/write triggers, then transfer the trace on
-   demand. Continuous full-speed bus output exceeds 115200 baud. Label
-   sampled read data as observational. Flag unknown shadow RAM after startup
-   or loss. Do not promise single-stepping or breakpoints.
-3. Suggested commands include status, pins, trace, watch and dump. Add a
-   Python CLI under `tools/` for machine-readable output, timeouts and
-   replay tests. Check which serial port is actually accessible to this
-   workspace. PuTTY may already own it. Direct Codex serial access has
-   not been established. No automatic flashing or host reset was set up.
+Build `a2ext-debug` in Release and use the IDC UART with PuTTY closed for
+CLI access. Native replay exercises the C console and Python client. Physical
+capture throughput and direct serial access to an installed card remain
+unverified. No automatic flashing or reset is performed.

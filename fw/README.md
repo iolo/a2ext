@@ -1,6 +1,7 @@
 # Firmware build and flashing
 
-Four targets share `a2ext-lib`, covering the USB slot ROM demo, VGA,
+Five targets share `a2ext-lib`, covering the USB slot ROM demo,
+[passive debugger](a2ext-debug/README.md), VGA,
 DVI and the [Mockingboard I²S prototype](a2ext-mb/README.md).
 These are software-checked prototypes; see [verification](../docs/VERIFICATION.md)
 and the open [physical gate](../docs/HARDWARE-VALIDATION.md).
@@ -11,7 +12,7 @@ and the open [physical gate](../docs/HARDWARE-VALIDATION.md).
 - picotool 2.3.1 for UF2 generation; the verified binary hash is in `dependencies.json`.
 - CMake >=3.20, Make or Ninja, ARM GCC/newlib. Validation used GCC 14.2.1.
 - ca65/ld65 and the SDK TinyUSB submodule for the demo, Python 3 for ROM embedding and checks.
-- Host C11 compiler/pthreads for tests; KiCad CLI 10 for schematic checks.
+- Host C11 compiler/pthreads and Python 3 with pyserial (POSIX pseudo-terminal) for tests; KiCad CLI 10 for schematic checks.
 
 Use the dependency revisions and verified tool versions
 in [dependencies.json](dependencies.json) for reproduction. PIO assembly
@@ -30,7 +31,7 @@ cmake --build build/local -j4
 Run at repository root. The toolchain directory contains `bin/arm-none-eabi-gcc`
 and its newlib installation. If the compiler is already on PATH, the explicit
 toolchain argument can be omitted. Choose a fresh build directory when changing
-SDK/toolchain paths. The demo, VGA and DVI targets write ELF, UF2 and map files
+SDK/toolchain paths. The demo, debug, VGA and DVI targets write ELF, UF2 and map files
 at the build root. The Mockingboard target writes its files under `fw/a2ext-mb/`
 in the build directory.
 

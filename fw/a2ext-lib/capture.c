@@ -5,6 +5,8 @@
 #include "hardware/irq.h"
 #include "hardware/sync.h"
 #include "capture_queue.h"
+#include "capture_block.h"
+#include <string.h>
 #include "a2ext_internal.h"
 #include "a2ext.pio.h"
 
@@ -187,4 +189,33 @@ a2ext_capture_stats_t __not_in_flash_func(a2ext_capture_stats)(void) {
     a2ext_capture_stats_t snapshot = stats;
     restore_interrupts(saved);
     return snapshot;
+}
+
+// Amortize interrupt masking over a whole block. Leave the DMA IRQ enabled
+// during the copy so either lane wrapping onto this block latches a fault.
+bool a2ext_next_block(a2ext_block_t *block) {
+    if (!running || !block) return false;
+    unsigned index = queue.read_block;
+    if (!fault && !capture_stalled()) {
+        if (!queue.ready[index] || queue.read_position) return false;
+        __dmb();
+        memcpy(block->low, blocks[0][index], sizeof block->low);
+        memcpy(block->high, blocks[1][index], sizeof block->high);
+        __dmb();
+        uint32_t saved = save_and_disable_interrupts();
+        // A completion still awaiting IRQ service also makes the copy suspect.
+        bool valid = !fault && !capture_stalled() && !(dma_hw->ints1 & channel_mask);
+        if (valid) {
+            queue.ready[index] = false;
+            queue.read_block ^= 1u;
+        }
+        restore_interrupts(saved);
+        if (valid && a2ext_block_valid(block)) return true;
+    }
+    uint32_t saved = save_and_disable_interrupts();
+    ++stats.overflows;
+    ++stats.epoch;
+    capture_reset_stream();
+    restore_interrupts(saved);
+    return false;
 }

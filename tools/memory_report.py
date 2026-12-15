@@ -7,7 +7,7 @@ p=argparse.ArgumentParser()
 p.add_argument('build',type=Path)
 p.add_argument('--size-tool',default='arm-none-eabi-size')
 a=p.parse_args()
-targets = ['demo', 'vga', 'dvi']
+targets = ['demo', 'debug', 'vga', 'dvi']
 if (a.build/'fw/a2ext-mb').is_dir():
     targets.append('mb')
 for name in targets:
