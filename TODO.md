@@ -6,16 +6,15 @@ exposes KEY/LED on IDC20, and supports USB-powered flashing outside the host.
 Hardware, firmware and fabrication checks are recorded in
 [VERIFICATION.md](docs/VERIFICATION.md) and [PROGRESS.md](PROGRESS.md).
 
-No assembled card is available in this workspace. These are follow-up bench
-checks, not outstanding software deliverables or product-certification gates:
+- [x] Confirm P3 demo cold start, slot ROM, expansion probe and IDC UART on an enhanced IIe in slot 7.
 
 - [ ] Assemble the through-hole boards; verify sockets, diode orientation and continuity.
-- [ ] Flash the passive demo using USB/BOOTSEL outside the Apple II, with no fixture; try KEY/LED and UART.
+- [ ] Check Ctrl-T over USB with the card outside the Apple II.
 - [ ] Test slot-powered operation with USB disconnected; record actual current, rails and temperature.
 - [ ] Compare paired capture with real host traffic, including D6/D7 on GPIO32/33 and induced overflow recovery.
 - [ ] Try both video test patterns, then II/II+ and IIe screen modes, reset and redraw.
 - [ ] Run capture/video/UART together and record losses or clock/monitor instability.
-- [ ] If using active mode, inspect read/release timing and the documented late-enable/reset races.
+- [ ] For the demo, inspect read/release timing and the documented late-enable/reset races.
 - [ ] Record observations in `docs/hardware-results.csv`; leave unperformed checks NOT_RUN.
 
 Known practical limits: USB must be disconnected while installed, USB-only

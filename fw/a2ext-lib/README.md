@@ -41,17 +41,21 @@ from the capture/response core.
 Enable the experimental responder with `a2ext_slot_enable(handler)` on the
 bus core, then call `a2ext_slot_poll()` continuously there. It owns SM0/SM1 in both PIO0/base0 and PIO2/base16
 (27 response words plus 3 delayed-capture words per block). PIO0 only observes;
-PIO2 alone drives the complete data byte on GPIO26-33. Early tags and both
-early/late sample pairs must match. Active and passive capture are mutually
+PIO2 alone drives the complete data byte on GPIO26-33. Early tags must agree. Generic polling compares the full overlap. Active and passive capture are mutually
 exclusive; PIO1 remains free for video. The handler sees
 selected reads early and writes after the delayed sample. Return true with
-`*reply` set to answer a read; false leaves the data bus released. The default
-remains passive. Disable releases the data pads before stopping either SM.
+`*reply` set to answer a read; false leaves the data bus released. Disable releases the data pads before stopping either SM.
+
+The [demo](../a2ext-demo/README.md) has its own PIO programs and dedicated
+core 1 loop in `fw/a2ext-demo/bus.c`. It shares the slot latch helpers, but
+uses different FIFO formats and timing from the generic responder.
 
 `try_putdata` accepts requests only inside an eligible read callback, with
 PHI0 and reset high. Acceptance means queued, not acknowledged by the 6502.
 PIO matches a 24-bit cycle tag and rejects stale replies. C800 requires prior
-local Cnxx selection; CFFF or another slot's Cnxx access releases ownership.
+local Cnxx selection; CFFF, reset or shutdown clears the latch.
+Other slots' Cnxx accesses leave it unchanged. Expansion reads also require
+the physical /IOSTRB signal.
 Either FIFO overflow, cross-lane tag/overlap mismatch, or early/late address mismatch disables responses and latches
 `slot_faulted`; re-enable explicitly to recover. Do not stop a core or PIO with
 a debugger while connected to a running host.

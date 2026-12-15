@@ -4,7 +4,7 @@ This dedicated P3 firmware emulates two 6522 VIAs, two AY-3-8913 sound chips and
 
 ## Build and flash
 
-Use the repository's Pico SDK 2.2.0 configuration and RP2350B WeAct board definition. With the repository's cached toolchain and an installed picotool CMake package:
+Use Pico SDK 2.2.0 or newer and the repository's RP2350B WeAct board definition. With the repository's cached toolchain and an installed picotool CMake package:
 
 ```sh
 cmake -S . -B build/mb-prototype -DCMAKE_BUILD_TYPE=Release \

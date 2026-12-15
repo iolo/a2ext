@@ -3,7 +3,7 @@
 Apple II extension-card prototype built around the **WeAct Studio RP2350B Core
 Board V1.0**, with interchangeable VGA, DVI and Mockingboard daughterboards. It captures the
 full 16-bit address bus, shares a main/auxiliary RAM shadow between firmware
-backends, and provides UART and an optional active slot-ROM demo.
+backends, and provides UART and a USB stdio slot-ROM demo.
 
 **Status: implemented schematic and firmware prototypes; hardware acceptance is
 open.** Software tests and all four schematic ERC checks pass. Power sequencing,
@@ -21,7 +21,7 @@ assembled-board qualification remains open.
 | DVI over HDMI connector | [KiCad project, PDF, BOM and wiring](hw/a2ext-dvi/) |
 | Mockingboard with HiLetgo PCM5102A | [Breakout wiring](hw/a2ext-mb/README.md) and [prototype firmware](fw/a2ext-mb/README.md) |
 | Common capture, API and shadow library | [a2ext-lib](fw/a2ext-lib/README.md) |
-| Passive/active demonstration | [a2ext-demo](fw/a2ext-demo/README.md) |
+| USB and slot ROM demo | [a2ext-demo](fw/a2ext-demo/README.md) |
 | AppleII-VGA renderer port | [a2ext-vga](fw/a2ext-vga/README.md) |
 | A2DVI renderer/libdvi port | [a2ext-dvi](fw/a2ext-dvi/README.md) |
 
@@ -40,8 +40,8 @@ are the shared hardware/firmware pin contract.
 
 ## Build and verify
 
-Use Pico SDK 2.2.0 and picotool 2.3.1, ARM GCC/newlib and CMake. The active demo additionally
-requires ca65/ld65. See [firmware build instructions](fw/README.md) for dependency
+Use Pico SDK 2.2.0 or newer, picotool 2.3.1, ARM GCC/newlib and CMake. The demo requires
+ca65, ld65, Python 3 and the SDK TinyUSB submodule. See [firmware build instructions](fw/README.md) for dependency
 revisions, configuration options and flashing.
 
 ```sh
@@ -53,10 +53,9 @@ python3 tools/smoke.py --erc --firmware-from build/local
 ```
 
 Builds produce `a2ext-demo`, `a2ext-vga` and `a2ext-dvi` ELF/UF2/map files, plus `a2ext-mb` under the build folder’s `fw/a2ext-mb/` directory.
-The default demo is passive; video targets render host shadow memory at nominal
+The demo always enables USB stdio and slot ROM emulation. Video targets render host shadow memory at nominal
 640x480/60 Hz. `A2EXT_APPLE_MODEL=IIPLUS` selects II/II+ behavior;
-`A2EXT_VIDEO_TEST_PATTERN=ON` selects video test patterns;
-`A2EXT_DEMO_ACTIVE=ON` opts into the experimental slot responder.
+`A2EXT_VIDEO_TEST_PATTERN=ON` selects video test patterns.
 
 The [verification record](docs/VERIFICATION.md) separates host replay, clean
 builds and ERC from unperformed physical tests. Renderer replay writes images
@@ -86,11 +85,11 @@ No slot-power fixture is needed to flash. Do not hot-plug the card.
 
 Use direct daughterboard mating first. HDMI +5 V comes from the fused slot
 branch, so USB-only flashing does not power that rail. See the
-[hobby bring-up checks](docs/HARDWARE-VALIDATION.md) for first use. Physical
-operation has not been tested in this workspace.
+[hobby bring-up checks](docs/HARDWARE-VALIDATION.md) for first use. See the
+[slot 7 bench report](docs/VERIFICATION.md) for the tested setup.
 
 UART0 is 115200 8N1, 3.3 V, on IDC pins 1 (TX) and 2 (RX), with ground on 16/20.
-Send `?` for passive/video diagnostics. Missing slot-7 SYNC does not gate video.
+Send `?` for video diagnostics. Missing slot-7 SYNC does not gate video.
 Capture begins before renderer initialization, but it cannot reconstruct earlier
 RAM writes. Unknown bank state requires explicit switch initialization and a host
 redraw; warm RESET preserves RAM and reacquires switches. The bench guide gives
@@ -105,7 +104,7 @@ late replies and reset races, are documented in the library and demo guides.
 | Apple IIe | Above plus main/aux banking, 80-column, alternate charset, double lores/hires, 80STORE and IOUDIS | Host replay and builds; physical not run |
 | VGA | RGB333, 640x480/60, 126 MHz system clock | Replay/build/ERC; DAC/sync/monitor not run |
 | DVI | TMDS via PIO1/PWM, 640x480/60, experimental 252 MHz | Replay/build/ERC; signal/clock/monitor not run |
-| Active demo | Slot registers/ROM, C800 ownership, UART, IRQ/NMI | Policy/PIO logic/build; physical timing not run |
+| Active demo | Slot registers/ROM, C800 ownership, USB CDC, UART, IRQ/NMI | IIe slot 7 cold start, ROM and UART confirmed by user. Timing and interrupts unverified |
 | Mockingboard | Two VIAs, two AYs, SSI-263 model, stereo I²S to PCM5102A | Model/PIO/build/ERC pass. Slot timing and analog output await bring-up |
 
 US enhanced IIe and US II/II+ fonts are bundled. Unenhanced IIe-specific font,

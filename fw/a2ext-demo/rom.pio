@@ -1,0 +1,55 @@
+; Demo only. PIO0 and PIO2 start together at 126 MHz. Tick 0 is the
+; completion of WAIT 1. PIO0 samples address at tick 1, then again at 45.
+.pio_version 1
+.program rom_address
+.wrap_target
+    wait 0 gpio 22
+    wait 1 gpio 22
+    in pins, 32 [31]
+    nop [11]
+    in pins, 32
+.wrap
+
+; PIO2 IN starts at GPIO18, OUT at GPIO26. A CPU candidate contains
+; [byte:8 | tag:18 | /RES:1 | PHI0:1 | /IOSTRB:1 | /IOSEL:1 | /DEVSEL:1 | R/W:1].
+; Only an exact match may enable outputs. No blocking FIFO instructions.
+.program rom_data
+seed:
+    mov osr, ~null
+    out y, 18
+.wrap_target
+    wait 0 gpio 22
+    wait 1 gpio 22 [25]
+    mov osr, pins          ; 26: sample reset without including KEY or LED
+    out null, 6
+    out x, 1
+    mov isr, y
+    in x, 1
+    in pins, 5             ; 31: select, R/W and PHI0
+    mov y, isr
+    set x, 0
+    pull noblock           ; 34: empty FIFO substitutes zero, never a match
+    out x, 24
+    jmp x!=y miss
+    out pins, 8
+    jmp pin drive
+miss:
+    set x, 0 [2]
+    jmp sample
+drive:
+    mov pindirs, ~null     ; 39
+    set x, 1
+sample:
+    mov isr, y [2]         ; retain low 9 tag bits and six control bits
+    in x, 1                ; 44: drive result belongs to this exact sample
+    in pins, 16            ; 45: controls + data
+    push noblock
+    wait 0 gpio 22
+    mov pindirs, null
+    mov osr, y
+    out null, 6
+    mov y, osr
+    jmp y-- rollover
+rollover:
+    jmp !y seed
+.wrap

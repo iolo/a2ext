@@ -4,8 +4,8 @@ from pathlib import Path
 SOURCE = Path(__file__).resolve().parents[1] / "fw/a2ext-mb"
 
 
-def program(filename, name):
-    source = (SOURCE / filename).read_text().split(".program " + name + "\n")[1]
+def program(filename, name, root=SOURCE):
+    source = (root / filename).read_text().split(".program " + name + "\n")[1]
     instructions, labels = [], {}
     for line in source.split(".program")[0].splitlines():
         line = line.partition(";")[0].strip()
@@ -53,8 +53,8 @@ def test_audio():
 
 
 class Bus:
-    def __init__(self):
-        self.code, self.labels = program("bus.pio", "mb_data")
+    def __init__(self, source=SOURCE, file="bus.pio", name="mb_data"):
+        self.code, self.labels = program(file, name, source)
         self.pc = self.delay = 0
         self.reg = dict(x=0, y=0, osr=0, isr=0, pindirs=0, pins=0, null=0)
         self.rx, self.tx = [], []
@@ -85,7 +85,9 @@ class Bus:
                 r[dst] = r["osr"] & ((1 << n) - 1)
             r["osr"] >>= n
         elif op == "in":
-            r["isr"] = (r["isr"] << int(args[1]) | inputs) & 0xffffffff
+            n = int(args[1])
+            bits = inputs if args[0] == "pins" else r[args[0]]
+            r["isr"] = ((r["isr"] << n) | (bits & ((1 << n) - 1))) & 0xffffffff
         elif op == "set":
             r[args[0]] = int(args[1])
         elif op == "pull":

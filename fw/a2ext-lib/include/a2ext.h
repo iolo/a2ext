@@ -74,3 +74,5 @@ bool a2ext_slot_enable(a2ext_slot_handler_t handler);
 void a2ext_slot_disable(void);
 void a2ext_slot_poll(void);
 bool a2ext_slot_faulted(void);
+/* Cross-core status for the active responder. Selection does not prove delivery. */
+bool a2ext_slot_c800_owned(void);

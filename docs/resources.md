@@ -11,7 +11,8 @@ to check the generated firmware header. Use Pico SDK 2.2.0 (commit
 | Passive paired capture | PIO0 / 0 and PIO2 / 16 | SM0 in each | 3 of 32 | 4 (two alternating blocks per lane) |
 | VGA (exclusive with DVI) | PIO1 / 16 | SM0-2 | 28 of 32 | 1 |
 | DVI (exclusive with VGA) | PIO1 / 16 | SM0-2 | 2 shared words | 6 |
-| Active response/observer | PIO0 / 0 and PIO2 / 16 | SM0 in each | 27 | CPU FIFO service |
+| Demo | PIO0 / 0 and PIO2 / 16 | SM0 in each | 5 and 32 respectively | CPU FIFO service |
+| Generic response/observer | PIO0 / 0 and PIO2 / 16 | SM0 in each | 27 | CPU FIFO service |
 | Active delayed paired sample | Same two blocks | SM1 in each | 3 additional | CPU FIFO service |
 
 Passive and active bus modes are mutually exclusive. PIO1 is independent of
@@ -56,9 +57,21 @@ DMA chains without CPU rearm gaps. Overlap mismatch, either RXSTALL or unread
 buffer reuse advances the epoch, discards both streams and invalidates shadow
 knowledge. Read-cycle data remains observational, not a guaranteed CPU value.
 
-Active mode runs the same 27-word tagged observer/response program on both
+The demo runs the address observer on PIO0 and the only output driver on
+PIO2. At 126 MHz PIO clock, relative to observing rising PHI0, the address
+is sampled at tick 1. Core 1 submits a candidate with an 18-bit tag and
+expected control levels. PIO2 samples /RES at tick 26 and selects, PHI0 and
+R/W at tick 31. At tick 34 it takes one candidate without waiting. Only an
+exact match with PHI0 still high can drive at tick 39. Both PIO blocks
+sample at tick 45. The PIO2 report contains nine tag bits, sampled control
+levels, a drive bit and late data. Core 1 checks the tag, address, R/W
+and relevant overlapping pins. The PIO releases at the falling edge plus
+synchronizer and instruction latency. A drive report cannot prove setup
+or hold time at the CPU.
+
+The generic responder runs the same 27-word tagged observer/response program on both
 blocks plus the 3-word delayed capture, fitting 30/32 words per block. Early
-24-bit tags and overlapping snapshots must match across lanes. Only the upper
+24-bit tags and the full overlap must match across lanes. Only the upper
 SM gets replies; the lower SM observes. CPU service combines early address and
 data, then paired delayed write samples. Either lane's FIFO loss or mismatched
 early/late address stops responses. Existing selected-read/C800 policy and
@@ -83,7 +96,7 @@ Both backends use a 25.2 MHz pixel clock, 800 pixels/line and 525 lines/frame:
 clock is 126 MHz; RGB PIO runs at 50.4 MHz and sync PIO at 3.15 MHz. DVI system
 and serializer run at 252 MHz, PWM divides by 10, and capture SM divides by 2.
 All clock changes happen before UART/capture initialization. No voltage override
-is used. DVI and the opt-in active demo exceed the rated 150 MHz; their actual
+is used. DVI and the slot ROM demo exceed the rated 150 MHz; their actual
 operating margin is unmeasured. PLL lock/build success is not qualification.
 
 Capture DMA uses high-priority channels and IRQ1 at highest priority on core 1.
@@ -96,13 +109,13 @@ No video output is synchronized to optional slot-7 SYNC.
 
 `tools/memory_report.py BUILD --size-tool /path/to/arm-none-eabi-size` checks
 allocated SRAM sections and a separate DVI runtime-allocation allowance.
-P3 default IIe release build (bytes, including minimum heap and both stacks):
+P3 default IIe release build with SDK 2.3.1 (bytes, including minimum heap and both stacks):
 
 | Target | Allocated SRAM | Additional runtime allowance | Remaining of 520 KiB |
 |---|---:|---:|---:|
-| Passive demo | 26,208 | 0 | 506,272 |
-| VGA | 240,908 | 0 | 291,572 |
-| DVI | 264,896 | 31,744 | 235,840 |
+| USB slot ROM demo | 50,852 | 0 | 481,628 |
+| VGA | 240,540 | 0 | 291,940 |
+| DVI | 264,504 | 31,744 | 236,232 |
 
 The DVI allowance covers 30,720 bytes of TMDS data plus 1 KiB for queues and
 allocation overhead; minimum heap already counted above makes this conservative.

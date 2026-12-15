@@ -27,12 +27,24 @@ SOFTWARE.
 */
 
 
+.segment "io_strb"
+
+copyright:
+    .byte "A2EXT DEMO - BASED ON A2PICO", $0D
+    .byte $0D, $0D
+    .byte "COPYRIGHT (C) 2022", $0D
+    .byte "OLIVER SCHMIDT (HTTPS://A2RETRO.DE/)", $0D
+    .byte $0D, $00
+copyright_len = * - copyright - 1
+.assert copyright_len < 256, error, "Banner must fit an 8-bit index"
+
 .repeat 7, count
 .scope
 slot  = count + 1
 
 .segment .sprintf("io_sel%d",slot)
 
+slot_start:
     ; Restore char output switch
     lda #<$FDF0
     ldx #>$FDF0
@@ -100,27 +112,18 @@ interrupt:
     lda $45
     rti
 
-.endscope
-.endrep
-
-
-.segment "io_strb"
-
-copyright:
-    .byte "A2EXT DEMO - BASED ON A2PICO", $0D
-    .byte $0D, $0D
-    .byte "COPYRIGHT (C) 2022", $0D
-    .byte "OLIVER SCHMIDT (HTTPS://A2RETRO.DE/)", $0D
-    .byte $0D, $00
-
 banner:
     ldx #$00
-@1: lda copyright,x
+    ; IIe COUT can change the C800 mapping. Return to Cnxx, release the
+    ; previous expansion ROM, then fetch LDA from Cnxx to select us again.
+@1: bit $CFFF
+    lda copyright,x
     beq @2
     ora #$80
     jsr $FDED   ; COUT
     inx
-    jmp @1
+    cpx #copyright_len
+    bcc @1
 @2: rts
 
 getkey:
@@ -135,3 +138,20 @@ getkey:
     rts
 @2: clc
     rts
+
+; Monitor entry CnA0G. Reselect before each byte. No loop branch or
+; manually balanced stack: a missed iteration must never pop caller data.
+    .res $a0 - (* - slot_start), $00
+probe:
+    lda #$C0 + slot
+    sta $07F8
+    .repeat 8, offset
+        bit $CFFF
+        lda copyright + offset
+        jsr $FDDA   ; PRBYTE
+    .endrepeat
+    rts
+
+.assert * - slot_start <= $100, error, "Slot code exceeds one page"
+.endscope
+.endrep

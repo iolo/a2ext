@@ -1,19 +1,30 @@
 # P3 stock-module verification
 
-Revision **PCB-P3-STOCK**, 2026-10-19. No physical card was flashed or tested.
-This record distinguishes implementation checks from hobby bench observations;
-there is no product-certification claim.
+Revision **PCB-P3-STOCK**. The original October checks were software-only.
+
+## P3 slot 7 bench report (2026-12-15)
+
+The user tested the v2 demo on an enhanced Apple IIe in 40-column mode
+with a stock WeAct RP2350B (R16 and R19 intact). The card started without
+pressing Pico RST. Slot reads were stable. A read-only check reported
+`rom_reads=15 queued=15 driven=15`, `missed=0` and `fault=none`.
+`C7A0G` printed `4132455854204445` and `C700G` displayed the banner and
+started the IDC UART terminal. The repeated status snapshot does not
+establish a counter delta for the expansion reads.
+
+The [handoff](../HANDOFF.md) records the image hash and test procedure.
+Electrical margins, bus timing, IRQ/NMI and other slots remain unverified.
 
 ## Reproduce
 
 ```sh
-python3 tools/smoke.py --erc --firmware-from build/stock
+python3 tools/smoke.py --erc --firmware-from build/local
 /usr/bin/python3 tools/check_pcbs.py --export
 python3 tools/render_pcbs.py --gerbv /path/to/gerbv
 ```
 
-The build matrix reads dependency paths from `build/stock`, creates fresh
-build folders and builds demo/VGA/DVI/Mockingboard in default IIe, II/II+ active-demo and
+The build matrix reads dependency paths from `build/local`, creates fresh
+build folders and builds demo/VGA/DVI/Mockingboard in default IIe, II/II+ and
 video-test-pattern configurations. `build/last-verification.json` identifies
 the latest matrix and its saved configure/build logs. All twelve ELF/UF2/map
 sets and SRAM budgets are checked. Host tests use undefined-behavior/bounds
@@ -65,11 +76,12 @@ explicit initialization sequence in the hardware validation guide.
 
 ## Tools and artifacts
 
-Pico SDK 2.2.0 is checked out at the recorded commit in
-`.cache/pico-sdk-2.2.0`; the independently updated `/home/iolo/pico-sdk` is not
-used by the current verification build. ARM GCC 14.2.1/newlib and ca65/ld65
+The original checks used Pico SDK 2.2.0. The December matrix used SDK
+2.3.1 with TinyUSB. Its Release IIe demo matched the archived UF2 byte for
+byte. SDK 2.2.0 also built the demo with TinyUSB supplied separately and
+the other three targets without TinyUSB. ARM GCC 14.2.1/newlib and ca65/ld65
 build the firmware; installed picotool 2.3.1 generates UF2 files (binary hash
-recorded in `fw/dependencies.json`). TinyUSB is unnecessary with runtime USB stdio disabled;
+recorded in `fw/dependencies.json`). The current demo requires TinyUSB for its USB console.
 BOOTSEL USB support is in ROM. Dependency revisions remain in
 `fw/dependencies.json`.
 

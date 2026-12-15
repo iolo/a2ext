@@ -1,23 +1,23 @@
 # Firmware build and flashing
 
-Four targets share `a2ext-lib`, covering the passive/optional active demo, VGA,
+Four targets share `a2ext-lib`, covering the USB slot ROM demo, VGA,
 DVI and the [Mockingboard I²S prototype](a2ext-mb/README.md).
 These are software-checked prototypes; see [verification](../docs/VERIFICATION.md)
 and the open [physical gate](../docs/HARDWARE-VALIDATION.md).
 
 ## Dependencies
 
-- Pico SDK **2.2.0**, commit `a1438dff1d38bd9c65dbd693f0e5db4b9ae91779`.
+- Pico SDK **2.2.0 or newer**. The reference build uses 2.2.0 at commit `a1438dff1d38bd9c65dbd693f0e5db4b9ae91779`.
 - picotool 2.3.1 for UF2 generation; the verified binary hash is in `dependencies.json`.
 - CMake >=3.20, Make or Ninja, ARM GCC/newlib. Validation used GCC 14.2.1.
-- ca65/ld65 for `A2EXT_DEMO_ACTIVE=ON`; Python 3 for ROM embedding and checks.
+- ca65/ld65 and the SDK TinyUSB submodule for the demo, Python 3 for ROM embedding and checks.
 - Host C11 compiler/pthreads for tests; KiCad CLI 10 for schematic checks.
 
-The CMake build rejects a different Pico SDK version. Use the dependency revisions and verified tool versions
+Use the dependency revisions and verified tool versions
 in [dependencies.json](dependencies.json) for reproduction. PIO assembly
 uses the matching SDK tool. Supply an installed picotool CMake package via
 `-Dpicotool_DIR=/path/to/picotool`; otherwise the SDK may download/build its
-matching tool. USB stdio is disabled, and UART0 belongs to the a2ext library.
+matching tool. UART0 belongs to the a2ext library. Only the demo enables USB stdio.
 The firmware ports are self-contained and do not build source from `ref/`.
 
 ```sh
@@ -48,10 +48,9 @@ cmake --build build/resumed -j4
 | CMake option | Default | Meaning |
 |---|---|---|
 | `A2EXT_APPLE_MODEL` | `IIE` | `IIE` or `IIPLUS` (also original Apple II); selects banking/font behavior |
-| `A2EXT_DEMO_ACTIVE` | `OFF` | Compile 6502 ROM and enable experimental active slot responses; 252 MHz, SRAM execution |
 | `A2EXT_VIDEO_TEST_PATTERN` | `OFF` | VGA test chart / DVI color bars while passive capture continues |
 
-VGA/passive demo use 126 MHz. DVI uses 252 MHz to serialize 25.2 MHz pixels;
+VGA uses 126 MHz. The demo runs from SRAM at 252 MHz. DVI uses 252 MHz to serialize 25.2 MHz pixels;
 this exceeds the RP2350 rating and remains unqualified. Firmware does not alter
 core voltage. Both video outputs default to 640x480/60 Hz with centered Apple
 content. Models are selected explicitly, not auto-detected. See each target's
@@ -65,8 +64,11 @@ header against `hw/pinout.json`. Old board/firmware combinations are unsupported
 
 The workspace SDK at `/home/iolo/pico-sdk` may change independently. For the P3
 verification, the pinned 2.2.0 checkout is `.cache/pico-sdk-2.2.0` and the build
-folder is `build/stock`. TinyUSB is not needed: runtime USB stdio is disabled,
-and BOOTSEL USB flashing is provided by the chip's boot ROM.
+folder is `build/stock`. Initialize TinyUSB for the demo with
+`git -C "$PICO_SDK_PATH" submodule update --init lib/tinyusb`.
+CMake warns and skips the demo if its tools or TinyUSB are missing.
+The other targets remain available. The full verification matrix requires
+the demo dependencies. The chip's boot ROM provides BOOTSEL flashing independently.
 
 ## Verification
 
@@ -82,17 +84,15 @@ never flash the module. UF2 generation is not evidence of hardware operation.
 
 ## Flashing procedure
 
-No physical flashing has been performed in this workspace.
-
 1. Turn off the Apple II and remove the card. Leave the module components intact.
 2. Hold BOOTSEL while connecting an ordinary USB cable to the module, then release
    BOOTSEL. USB supplies power through the stock on-module U2; no fixture is needed.
-3. Copy the selected `.uf2` to the RP2350 boot drive. Start with the passive demo.
+3. Copy the selected `.uf2` to the RP2350 boot drive.
 4. Disconnect USB before inserting the card in the powered-off Apple II. Keep USB
    disconnected during installed operation, then turn on the host.
 
 USB-only flashing does not power HDMI +5V_DB, which comes from the slot branch.
 For an off-host video test, disconnect USB and supply 5 V/GND at slot pins 25/26.
-Runtime diagnostics use IDC 1/2 at 3.3 V, 115200 8N1; there is no USB console.
+Use the [demo USB console](a2ext-demo/README.md) off-host. Installed diagnostics use IDC 1/2 at 3.3 V, 115200 8N1.
 To recover an unsuitable firmware image, repeat the off-host BOOTSEL procedure.
 Apple /RES does not reset the RP2350; module RUN does.

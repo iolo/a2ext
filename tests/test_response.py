@@ -20,6 +20,7 @@ class Machine:
         self.r = dict(x=0, y=0xffffff, isr=0, osr=0, pins=0, pindirs=0, null=0)
         self.tx, self.rx = [], []
         self.phi = 0
+        self.completed = 0
         self.snapshot, self.out_count = snapshot, out_count
 
     def tick(self, phi):
@@ -32,6 +33,8 @@ class Machine:
                 next_pc = self.pc
         elif op == 'mov':
             value = args[1]
+            if args[0] == 'pindirs' and value == 'null' and self.r['pindirs']:
+                self.completed += 1
             self.r[args[0]] = ((~self.r[value[1:]]) if value.startswith('~') else self.r[value]) & 0xffffffff
         elif op == 'set':
             self.r[args[0]] = int(args[1])
@@ -70,6 +73,7 @@ for request in (None, 0xab000000, 0xabfffffe):
     if request is not None: m.tx.append(request)
     assert not any(m.tick(1) for _ in range(60))
     m.low()
+    assert m.completed == 0
 
 # Sweep enqueue times; a current reply may drive only the corresponding cycle.
 for delay in range(70):
@@ -83,7 +87,9 @@ for delay in range(70):
         if t == delay: m.tx.append(0xa5ffffff)
         m.tick(0)
         if t >= 64: assert not m.r['pindirs']
-    if driven: assert m.r['pins'] == 0xa5
+    if driven:
+        assert m.r['pins'] == 0xa5 and m.completed == 1
+    if delay >= 60: assert m.completed == 0
     assert not any(m.tick(1) for _ in range(60)), delay
     m.low()
 
@@ -111,6 +117,10 @@ for cycle in range(1024):
         assert not low.tick(1)
         high.tick(1)
     low.low(); high.low()
+    assert low.completed == 0
+    if cycle % 70 < 40: assert high.completed == 1
+    if cycle % 70 >= 60: assert high.completed == 0
+    high.completed = 0
     assert len(low.rx) == len(high.rx) == 2
     assert low.rx[0] == high.rx[0] == tag
     assert (low.rx[1] >> 16) == (high.rx[1] & 0xffff)

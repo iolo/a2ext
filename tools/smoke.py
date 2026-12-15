@@ -32,6 +32,7 @@ with tempfile.TemporaryDirectory(prefix='a2ext-check-') as tmp:
     run([Path(tmp)/'mb'])
 run(['python3','tests/test_mb_pio.py'])
 run(['python3','tests/test_response.py'])
+run(['python3','-B','tests/test_rom_pio.py'])
 run(['python3','tools/test_render.py'])
 if a.erc: run(['python3','tools/check_schematics.py','a2ext-carrier','a2ext-vga','a2ext-dvi','a2ext-mb'])
 if a.firmware_from:
@@ -39,13 +40,23 @@ if a.firmware_from:
     for line in (a.firmware_from/'CMakeCache.txt').read_text().splitlines():
         if '=' in line and ':' in line and not line.startswith(('#','//')):
             key,value=line.split('=',1);cache[key.split(':')[0]]=value
-    deps=[f'-D{k}={cache[k]}' for k in ('PICO_SDK_PATH','PICO_TOOLCHAIN_PATH','picotool_DIR') if k in cache]
+    deps=[f'-D{k}={cache[k]}' for k in ('PICO_SDK_PATH','PICO_TINYUSB_PATH','PICO_TOOLCHAIN_PATH','picotool_DIR') if k in cache]
     root=Path(tempfile.mkdtemp(prefix='verify-',dir=ROOT/'build'))
     print(f'Clean build logs/artifacts: {root}',flush=True)
-    for name,opts in [('iie',[]),('iiplus-active',['-DA2EXT_APPLE_MODEL=IIPLUS','-DA2EXT_DEMO_ACTIVE=ON']),('pattern',['-DA2EXT_VIDEO_TEST_PATTERN=ON'])]:
+    for name,opts in [('iie',[]),('iiplus',['-DA2EXT_APPLE_MODEL=IIPLUS']),('pattern',['-DA2EXT_VIDEO_TEST_PATTERN=ON'])]:
         dest=root/name
         run(['cmake','-S',ROOT,'-B',dest,'-DCMAKE_BUILD_TYPE=Release',*deps,*opts],root/f'{name}-configure.log')
         run(['cmake','--build',dest,'-j4'],root/f'{name}-build.log')
+        rom = (dest/'firmware.rom').read_bytes()
+        image = (dest/'a2ext-demo.bin').read_bytes()
+        assert len(rom) == 4096 and rom in image
+        for slot in range(1, 8):
+            probe = slot * 256 + 0xa0
+            assert rom[probe:probe+5] == bytes([0xa9, 0xc0+slot, 0x8d, 0xf8, 7])
+            for i in range(8):
+                start = probe + 5 + 9*i
+                assert rom[start:start+9] == bytes([0x2c,0xff,0xcf,0xad,i,0xc8,0x20,0xda,0xfd])
+            assert rom[probe+77] == 0x60
         compiler=cache.get('PICO_TOOLCHAIN_PATH','')
         size=Path(compiler)/'bin/arm-none-eabi-size'
         run(['python3','tools/memory_report.py',dest,'--size-tool',size if size.exists() else 'arm-none-eabi-size'])
@@ -55,6 +66,6 @@ if a.firmware_from:
         for suffix in ('elf','uf2','elf.map'):
             assert (dest/'fw/a2ext-mb'/f'a2ext-mb.{suffix}').stat().st_size > 0
         print(f'{name}: clean build and ELF/UF2/map checks passed',flush=True)
-    (ROOT/'build/last-verification.json').write_text(json.dumps({'build_root':str(root),'variants':['iie','iiplus-active','pattern']},indent=2)+'\n')
+    (ROOT/'build/last-verification.json').write_text(json.dumps({'build_root':str(root),'variants':['iie','iiplus','pattern']},indent=2)+'\n')
 run(['git','diff','--check'])
 print('Software checks passed. Physical power, bus timing, DMA throughput and monitors remain untested.')

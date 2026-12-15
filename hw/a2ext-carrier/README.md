@@ -37,7 +37,7 @@ IRQ/NMI low or releases them. Apple /RES is observed separately from module RUN.
 
 GPIO23/KEY is an active-low input, on IDC14. GPIO25/LED is an output with its
 factory LED load, on IDC15. Never externally drive KEY high or use either pin
-as a video output. The passive/active demo lights LED while KEY is pressed.
+as a video output. The demo lights the LED during C800 ownership and blinks it on a responder fault.
 UART0 is GPIO0/1 (IDC1/2), 115200 8N1 at 3.3 V. Eleven video/general signals
 GPIO37-47 occupy IDC3-13. GPIO40-47 are not 5 V-tolerant.
 

@@ -1,7 +1,7 @@
 # Hobby prototype bring-up
 
-**Physical results: NOT RUN.** No assembled card, Apple II or monitor is
-available in this workspace. Record observations in `hardware-results.csv`.
+The [slot 7 bench report](VERIFICATION.md) covers demo operation on an
+enhanced IIe. The measurements in `hardware-results.csv` remain open.
 The steps below are practical first-use/debugging guidance, not a product
 certification program or a prerequisite for downloading/building the project.
 
@@ -13,10 +13,9 @@ certification program or a prerequisite for downloading/building the project.
 2. With power off, check diode band/pad 1, module/socket orientation, supply
    shorts, ground continuity and IDC pin 1. Leave JP1 open for normal use.
 3. Keep the card outside the host. Hold BOOTSEL, attach USB, release BOOTSEL,
-   and copy the passive-demo UF2. USB supplies power; no fixture is needed.
-4. Press KEY: the demo should light the user LED while it is held. KEY must
-   not connect to D5 or any other Apple II bus signal. Check UART diagnostics
-   with a 3.3 V adapter if available.
+   and copy the `a2ext-demo.uf2`. USB supplies power; no fixture is needed.
+4. Check the USB CDC console for the slot ROM banner. Press Ctrl-T to
+   request a status line. The demo leaves KEY unused.
 5. Unplug USB, insert the card into the powered-off Apple II, then power on.
    Do not hot-plug or attach USB while installed. For a video test outside
    the host, use 5 V/GND at slot pins 25/26 with USB disconnected; USB alone
@@ -28,8 +27,7 @@ regulator and actual load are not characterized by the software tests.
 
 ## Passive capture and video
 
-Start with passive diagnostics. UART0 is 115200 8N1 on IDC1/2; `?` reports
-capture status. Press KEY during capture and verify that the Apple II keeps
+With VGA or DVI firmware, send `?` on IDC1/2 at 115200 8N1 for capture status. Press KEY during capture and verify that the Apple II keeps
 running. Load a video test-pattern build to check connector/color/sync wiring,
 then the normal VGA or DVI image. Both outputs default to 640x480/60 Hz.
 DVI uses experimental 252 MHz clocking; record monitor lock or sparkles/resets
@@ -51,9 +49,9 @@ switching, and IIe 80-column/double modes with different main/aux content.
 Verify that reset and induced capture loss recover after setup/redraw. Missing
 optional slot-7 SYNC must not stop either video backend.
 
-## Optional active demo
+## Slot ROM demo
 
-Enable `A2EXT_DEMO_ACTIVE=ON` only when ready to experiment with slot responses.
+The [demo](../fw/a2ext-demo/README.md) always drives selected read responses.
 It runs from SRAM at 252 MHz. Exercise ROM/register reads, writes, C800 ownership
 and CFFF release; verify that unrelated slots and ordinary RAM keep working.
 UART ESC asserts IRQ and Ctrl-N asserts NMI; register offset 1 releases them.

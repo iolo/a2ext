@@ -59,7 +59,7 @@ bool a2ext_slot_enable(a2ext_slot_handler_t handler) {
     pio_sm_set_consecutive_pindirs(pio2, RESPONSE_SM, A2EXT_GPIO_DATA_BASE, 8, false);
     for (unsigned pin = A2EXT_GPIO_D0; pin <= A2EXT_GPIO_D7; ++pin) pio_gpio_init(pio2, pin);
     pending = decided = reply_context = failed = false;
-    policy = (a2ext_slot_policy_t){0};
+    a2ext_slot_set_owned(&policy, false);
     slot_handler = handler;
     active = true;
     pio_enable_sm_multi_mask_in_sync(pio2, 0, RESPONSE_STALL, RESPONSE_STALL);
@@ -82,9 +82,11 @@ void a2ext_slot_disable(void) {
         pio_sm_unclaim(pio, RESPONSE_SM);
         pio_sm_unclaim(pio, LATE_SM);
     }
-    policy.c800_owned = false;
+    a2ext_slot_set_owned(&policy, false);
     active = pending = reply_context = false;
 }
+
+bool a2ext_slot_c800_owned(void) { return a2ext_slot_owned(&policy); }
 
 bool a2ext_slot_faulted(void) { return failed; }
 
@@ -119,7 +121,7 @@ static void __not_in_flash_func(try_read)(void) {
 void __not_in_flash_func(a2ext_slot_poll)(void) {
     if (!active) return;
     if (!gpio_get(A2EXT_GPIO_RES_N)) {
-        policy.c800_owned = false;
+        a2ext_slot_set_owned(&policy, false);
         /* Continue draining without responding until reset releases. */
     }
     if ((pio0->fdebug | pio2->fdebug) & (RESPONSE_STALL << PIO_FDEBUG_RXSTALL_LSB)) {
