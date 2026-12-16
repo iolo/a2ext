@@ -1,13 +1,14 @@
 #pragma once
 
 #include <stdbool.h>
+#include "a2ext_shadow.h"
 
 
 // Uncomment to enable test pattern generator
 // #define RENDER_TEST_PATTERN
 
 extern void render_init();
-extern void render_frame();
+extern void render_frame(const a2ext_shadow_t *shadow);
 
 extern void render_vga_testpattern();
 

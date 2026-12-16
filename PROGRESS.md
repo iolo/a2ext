@@ -490,3 +490,15 @@ and pin-map descriptions are superseded by the current PRD and P3 files.
   clearance, socket/header stack, prepared-module modifications, fuse voltage
   drop/trip behavior, power transitions, thermals, bus timing and live video.
   No fabricated or assembled hardware measurements are claimed.
+
+## 2026-12-16 — Apple IIe VGA and diskless setup
+
+- Stabilized VGA scheduling, reduced frame copies and fixed IIe bank and
+  double-graphics startup handling. Added a standalone VGA chart and an
+  optional active setup ROM.
+- Verified 19 firmware builds and ran the 6502 menu in emulation for both
+  models across slots 1–7. The clean IIe setup image matches the tested v2.
+- [Bench results](docs/VERIFICATION.md#apple-iie-vga-bench-results) cover
+  native text, double graphics, fast HGR page flipping, setup in slots 1
+  and 7, and saving and loading settings. Power-cycle retention, original
+  disk operation and electrical timing margins remain open.

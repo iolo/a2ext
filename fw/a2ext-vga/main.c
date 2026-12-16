@@ -6,14 +6,6 @@
 #include "vga.h"
 #include "textfont/textfont.h"
 #include <string.h>
-static void snapshot(void) {
-    uint32_t f=atomic_load(&video_shadow.flags);
-    soft_switches=f&15;
-    soft_80col=f&A2EXT_80COL; soft_80store=f&A2EXT_80STORE;
-    soft_altcharset=f&A2EXT_ALTCHAR; soft_dhires=f&A2EXT_DHIRES;
-    soft_video7_mode=VIDEO7_MODE_140x192;
-    video_snapshot(main_memory,aux_memory);
-}
 int main(void) {
     set_sys_clock_khz(126000,true);
     video_capture_start();
@@ -23,5 +15,18 @@ int main(void) {
     memcpy(character_rom,textfont_iie_us_enhanced,sizeof character_rom);
 #endif
     render_init(); vga_init();
-    for (;;) { snapshot(); render_frame(); video_poll(); }
+    uint32_t last_losses = 0, last_loss_time = 0;
+    for (;;) {
+        render_frame(&video_shadow);
+        video_poll();
+        uint32_t losses = atomic_load_explicit(&video_shadow.losses, memory_order_relaxed);
+        uint32_t now = time_us_32();
+        if (losses != last_losses) {
+            last_losses = losses;
+            last_loss_time = now;
+            a2ext_led(true);
+        } else if (now - last_loss_time >= 500000u) {
+            a2ext_led(false);
+        }
+    }
 }

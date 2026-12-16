@@ -193,7 +193,7 @@ a2ext_capture_stats_t __not_in_flash_func(a2ext_capture_stats)(void) {
 
 // Amortize interrupt masking over a whole block. Leave the DMA IRQ enabled
 // during the copy so either lane wrapping onto this block latches a fault.
-bool a2ext_next_block(a2ext_block_t *block) {
+bool __not_in_flash_func(a2ext_next_block)(a2ext_block_t *block) {
     if (!running || !block) return false;
     unsigned index = queue.read_block;
     if (!fault && !capture_stalled()) {

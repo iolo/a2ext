@@ -1,4 +1,5 @@
 #include "runtime.h"
+#include "shadow_block.h"
 #include "pico/multicore.h"
 #include "pico/stdlib.h"
 #include <stdio.h>
@@ -10,18 +11,23 @@ static unsigned diagnostic_position;
 static uint32_t output_errors;
 static void __not_in_flash_func(bus_core)(void) {
     if (!a2ext_capture_start()) panic("capture resources unavailable");
+    // Start with empty validity maps. Only subsequent epochs indicate loss.
+    video_shadow.epoch = a2ext_capture_stats().epoch;
     atomic_store(&ready, true);
-    a2ext_cycle_t c;
+    static a2ext_block_t block;
+    uint32_t total = 0;
     while (true) {
-        bool available = a2ext_next_cycle(&c);
-        a2ext_capture_stats_t stats = a2ext_capture_stats();
-        a2ext_shadow_epoch(&video_shadow, stats.epoch);
-        atomic_store_explicit(&overflows, stats.overflows, memory_order_relaxed);
-        if (available) {
-            a2ext_shadow_apply(&video_shadow, &c);
-            /* Single writer: avoid an expensive atomic RMW each bus cycle. */
-            uint32_t n = atomic_load_explicit(&cycles, memory_order_relaxed);
-            atomic_store_explicit(&cycles, n+1, memory_order_relaxed);
+        if (a2ext_next_block(&block)) {
+            video_apply_block(&video_shadow, &block);
+            total += A2EXT_CAPTURE_BLOCK_WORDS;
+            atomic_store_explicit(&cycles, total, memory_order_relaxed);
+        } else {
+            // Recovery is reported by a false return before the next valid block.
+            a2ext_capture_stats_t stats = a2ext_capture_stats();
+            if (stats.epoch != video_shadow.epoch) {
+                a2ext_shadow_epoch(&video_shadow, stats.epoch);
+                atomic_store_explicit(&overflows, stats.overflows, memory_order_relaxed);
+            }
         }
     }
 }
@@ -40,6 +46,7 @@ void video_capture_start(void) {
 #else
     a2ext_shadow_init(&video_shadow, true);
 #endif
+    video_bank_defaults(&video_shadow);
     a2ext_init();
     a2ext_on_receive(diagnostic);
     multicore_launch_core1(bus_core);

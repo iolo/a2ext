@@ -52,10 +52,6 @@ void generate_hires_tables() {
 
 
 void render_hires(bool mixed) {
-    vga_prepare_frame();
-    // Skip 48 lines to center vertically
-    vga_skip_lines(48);
-
     void (*render_hgr_line)(uint) = render_hires_line;
 #ifdef APPLE_MODEL_IIE
     if(soft_80col && soft_dhires) {

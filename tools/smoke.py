@@ -2,6 +2,7 @@
 """Software checks; optional ERC and clean firmware matrix. Never flashes hardware."""
 import argparse
 import json
+import importlib.util
 import os
 import subprocess
 import tempfile
@@ -20,11 +21,17 @@ def run(args,log=None):
     else: subprocess.run(list(map(str,args)),cwd=ROOT,check=True)
 run(['python3','tools/pinout.py'])
 with tempfile.TemporaryDirectory(prefix='a2ext-check-') as tmp:
-    for name in ('capture','slot','shadow','shadow_load'):
+    for name in ('capture','slot','shadow','shadow_load','shadow_block'):
         exe=Path(tmp)/name
         cmd=['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-fsanitize=undefined,bounds','-Ifw/a2ext-lib/include','-Ifw/a2ext-lib',f'tests/test_{name}.c']
         if name.startswith('shadow'): cmd+=['fw/a2ext-lib/shadow.c','-pthread']
         run(cmd+['-o',exe]);run([exe])
+    config = Path(tmp)/'vga_config'
+    run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-fsanitize=undefined,bounds',
+         '-Ifw/a2ext-lib/include','-Ifw/a2ext-demo','-Ifw/a2ext-vga','-Ifw/a2ext-vga/rom',
+         '-Itests/host','tests/test_vga_config.c','fw/a2ext-lib/shadow.c','fw/a2ext-vga/buffers.c','fw/a2ext-vga/colors.c',
+         'fw/a2ext-vga/textfont/iiplus_us.c','fw/a2ext-vga/textfont/iie_us_enhanced.c','-o',config])
+    run([config])
     debug = Path(tmp)/'debug'
     run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-fsanitize=undefined,bounds',
          '-Ifw/a2ext-lib/include','-Ifw/a2ext-lib','-Ifw/a2ext-debug','tests/test_debug.c',
@@ -63,10 +70,29 @@ if a.firmware_from:
                 start = probe + 5 + 9*i
                 assert rom[start:start+9] == bytes([0x2c,0xff,0xcf,0xad,i,0xc8,0x20,0xda,0xfd])
             assert rom[probe+77] == 0x60
+        targets = ['demo','debug','vga','dvi']
+        if name != 'pattern':
+            optional = ['vga-check']
+            if (ROOT/'ref/AppleII-VGA/pico/textfont/textfont.c').is_file():
+                optional.append('vga-rom')
+            else:
+                print('Skipping VGA setup ROM: ref/AppleII-VGA submodule missing')
+            run(['cmake','--build',dest,'--target',*['a2ext-'+t for t in optional],'-j4'],
+                root/f'{name}-optional.log')
+            targets.extend(optional)
+            if 'vga-rom' in optional:
+                menu = dest/'fw/a2ext-vga/rom'/f'vga-{name.upper()}.rom'
+                data = menu.read_bytes()
+                assert len(data) == 4096 and data in (dest/'a2ext-vga-rom.bin').read_bytes()
+                assert all(data[slot*256+0xf0] == sum(data[0x800:0xe00]) % 256 for slot in range(1,8))
+                if importlib.util.find_spec('py65'):
+                    run(['python3','tests/test_vga_rom.py',menu])
+                else:
+                    print('Skipping 6502 VGA menu execution: install py65 to enable')
         compiler=cache.get('PICO_TOOLCHAIN_PATH','')
         size=Path(compiler)/'bin/arm-none-eabi-size'
         run(['python3','tools/memory_report.py',dest,'--size-tool',size if size.exists() else 'arm-none-eabi-size'])
-        for target in ('demo','debug','vga','dvi'):
+        for target in targets:
             for suffix in ('elf','uf2','elf.map'):
                 assert (dest/f'a2ext-{target}.{suffix}').stat().st_size>0
         for suffix in ('elf','uf2','elf.map'):
@@ -74,4 +100,4 @@ if a.firmware_from:
         print(f'{name}: clean build and ELF/UF2/map checks passed',flush=True)
     (ROOT/'build/last-verification.json').write_text(json.dumps({'build_root':str(root),'variants':['iie','iiplus','pattern']},indent=2)+'\n')
 run(['git','diff','--check'])
-print('Software checks passed. Physical power, bus timing, DMA throughput and monitors remain untested.')
+print('Software checks passed. See docs/VERIFICATION.md for separate hardware results.')

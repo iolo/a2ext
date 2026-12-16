@@ -19,7 +19,7 @@ if(PICO_SDK_VERSION_STRING VERSION_LESS "2.2.0")
 endif()
 
 add_subdirectory(fw/a2ext-lib)
-# The ROM toolchain and TinyUSB are specific to the demo.
+# Both slot ROMs use cc65. Only the demo requires TinyUSB.
 find_program(CA65 ca65)
 find_program(LD65 ld65)
 find_package(Python3 QUIET COMPONENTS Interpreter)
@@ -87,6 +87,20 @@ target_sources(a2ext-vga PRIVATE
     fw/a2ext-vga/render_testpat.c fw/a2ext-vga/vga.c
     fw/a2ext-vga/textfont/iie_us_enhanced.c fw/a2ext-vga/textfont/iiplus_us.c)
 pico_generate_pio_header(a2ext-vga ${CMAKE_CURRENT_LIST_DIR}/fw/a2ext-vga/vga.pio)
+
+# Standalone bench check, independent of the video capture options.
+add_executable(a2ext-vga-check EXCLUDE_FROM_ALL
+    fw/a2ext-vga/check.c fw/a2ext-vga/render_testpat.c fw/a2ext-vga/vga.c)
+target_include_directories(a2ext-vga-check PRIVATE fw/a2ext-lib/include)
+target_link_libraries(a2ext-vga-check PRIVATE pico_stdlib hardware_pio hardware_dma)
+target_compile_options(a2ext-vga-check PRIVATE -Wall -Wextra -Werror)
+set_target_properties(a2ext-vga-check PROPERTIES LINKER_LANGUAGE C)
+pico_enable_stdio_uart(a2ext-vga-check 0)
+pico_enable_stdio_usb(a2ext-vga-check 0)
+pico_generate_pio_header(a2ext-vga-check ${CMAKE_CURRENT_LIST_DIR}/fw/a2ext-vga/vga.pio
+    OUTPUT_DIR ${CMAKE_CURRENT_BINARY_DIR}/vga-check)
+pico_add_extra_outputs(a2ext-vga-check)
+add_subdirectory(fw/a2ext-vga/rom)
 
 add_subdirectory(fw/a2ext-dvi/libdvi)
 target_link_libraries(a2ext-dvi PRIVATE libdvi)

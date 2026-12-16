@@ -11,7 +11,7 @@ to check the generated firmware header. Use Pico SDK 2.2.0 (commit
 | Passive paired capture | PIO0 / 0 and PIO2 / 16 | SM0 in each | 3 of 32 | 4 (two alternating blocks per lane) |
 | VGA (exclusive with DVI) | PIO1 / 16 | SM0-2 | 28 of 32 | 1 |
 | DVI (exclusive with VGA) | PIO1 / 16 | SM0-2 | 2 shared words | 6 |
-| Demo | PIO0 / 0 and PIO2 / 16 | SM0 in each | 5 and 32 respectively | CPU FIFO service |
+| Demo and VGA ROM responder | PIO0 / 0 and PIO2 / 16 | SM0 in each | 5 and 32 respectively | CPU FIFO service |
 | Generic response/observer | PIO0 / 0 and PIO2 / 16 | SM0 in each | 27 | CPU FIFO service |
 | Active delayed paired sample | Same two blocks | SM1 in each | 3 additional | CPU FIFO service |
 
@@ -19,7 +19,9 @@ Passive and active bus modes are mutually exclusive. PIO1 is independent of
 both; the largest DMA budget is 10 of the RP2350's 16 channels (capture plus
 DVI). Claim channels through the SDK. Video uses DMA IRQ0 on core 0; capture
 uses DMA IRQ1 on core 1. Renderer work, UART and deferred callbacks run on
-core 0; bus consumption/shadow updates run on core 1.
+core 0; passive capture and shadow updates run on core 1. The VGA ROM
+uses core 1 for slot replies and queues video events for core 0 to apply
+before rendering. It does not use paired capture DMA.
 
 Set GPIO bases before adding programs. The SDK relocates the program's physical
 `wait gpio 22` for base 16; pass physical pin numbers to the SDK configuration
@@ -57,7 +59,7 @@ DMA chains without CPU rearm gaps. Overlap mismatch, either RXSTALL or unread
 buffer reuse advances the epoch, discards both streams and invalidates shadow
 knowledge. Read-cycle data remains observational, not a guaranteed CPU value.
 
-The demo runs the address observer on PIO0 and the only output driver on
+The demo and VGA ROM run the address observer on PIO0 and the only output driver on
 PIO2. At 126 MHz PIO clock, relative to observing rising PHI0, the address
 is sampled at tick 1. Core 1 submits a candidate with an 18-bit tag and
 expected control levels. PIO2 samples /RES at tick 26 and selects, PHI0 and
@@ -81,9 +83,10 @@ side effects still need bench observation; this is an experimental hobby feature
 ## Memory and clocks
 
 Reserve 128 KiB shadow RAM, 16 KiB validity maps, 16 KiB capture blocks and up to
-32 KiB video/TMDS buffers. Renderer frame copies add 48 KiB. Do not allocate a
+32 KiB video/TMDS buffers. Passive video adds an 8 KiB block copy. Frame snapshots reserve
+48 KiB, with VGA copying only the pages needed for the selected mode. Do not allocate a
 full 640x480 RGB framebuffer. Use 126 MHz SM clocks for both capture lanes:
-divider 1 at a 126 MHz system clock or divider 2 at 252 MHz. DVI and the active
+divider 1 at a 126 MHz system clock or divider 2 at 252 MHz. DVI, the VGA ROM and the active
 demo retain experimental above-rated clocking with no voltage override.
 
 The passive debugger uses the SDK system clock and the capture library's
@@ -97,11 +100,11 @@ Sources: bundled VGA/DVI references and the
 ## Implemented clocks and scheduling
 
 Both backends use a 25.2 MHz pixel clock, 800 pixels/line and 525 lines/frame:
-31.5 kHz horizontal and exactly 60 Hz nominal vertical. VGA system/capture
-clock is 126 MHz; RGB PIO runs at 50.4 MHz and sync PIO at 3.15 MHz. DVI system
+31.5 kHz horizontal and exactly 60 Hz nominal vertical. Passive VGA uses a 126 MHz system and capture
+clock. The VGA ROM runs at 252 MHz with 126 MHz bus PIO. RGB PIO runs at 50.4 MHz and sync PIO at 3.15 MHz. DVI system
 and serializer run at 252 MHz, PWM divides by 10, and capture SM divides by 2.
 All clock changes happen before UART/capture initialization. No voltage override
-is used. DVI and the slot ROM demo exceed the rated 150 MHz; their actual
+is used. DVI and both slot ROMs exceed the rated 150 MHz; their actual
 operating margin is unmeasured. PLL lock/build success is not qualification.
 
 Capture DMA uses high-priority channels and IRQ1 at highest priority on core 1.
@@ -118,10 +121,13 @@ P3 default IIe release build with SDK 2.3.1 (bytes, including minimum heap and b
 
 | Target | Allocated SRAM | Additional runtime allowance | Remaining of 520 KiB |
 |---|---:|---:|---:|
-| Passive debugger | 304,816 | 0 | 227,664 |
+| Passive debugger | 304,844 | 0 | 227,636 |
 | USB slot ROM demo | 50,852 | 0 | 481,628 |
-| VGA | 240,540 | 0 | 291,940 |
-| DVI | 264,504 | 31,744 | 236,232 |
+| Passive VGA | 248,968 | 0 | 283,512 |
+| VGA chart | 15,904 | 0 | 516,576 |
+| VGA setup ROM | 352,144 | 0 | 180,336 |
+| DVI | 272,924 | 31,744 | 227,812 |
+| Mockingboard | 70,532 | 0 | 461,948 |
 
 The DVI allowance covers 30,720 bytes of TMDS data plus 1 KiB for queues and
 allocation overhead; minimum heap already counted above makes this conservative.

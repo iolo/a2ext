@@ -1,9 +1,9 @@
 # Firmware build and flashing
 
-Five targets share `a2ext-lib`, covering the USB slot ROM demo,
+Five default targets share `a2ext-lib`, covering the USB slot ROM demo,
 [passive debugger](a2ext-debug/README.md), VGA,
 DVI and the [Mockingboard I²S prototype](a2ext-mb/README.md).
-These are software-checked prototypes; see [verification](../docs/VERIFICATION.md)
+See [verification](../docs/VERIFICATION.md)
 and the open [physical gate](../docs/HARDWARE-VALIDATION.md).
 
 ## Dependencies
@@ -19,7 +19,9 @@ in [dependencies.json](dependencies.json) for reproduction. PIO assembly
 uses the matching SDK tool. Supply an installed picotool CMake package via
 `-Dpicotool_DIR=/path/to/picotool`; otherwise the SDK may download/build its
 matching tool. UART0 belongs to the a2ext library. Only the demo enables USB stdio.
-The firmware ports are self-contained and do not build source from `ref/`.
+The default builds are self-contained. For the optional active VGA ROM, install
+ca65/ld65 and Python 3, then run `git submodule update --init ref/AppleII-VGA`
+before configuring CMake. The ROM compiles fonts from that checkout.
 
 ```sh
 cmake -S . -B build/local -DPICO_SDK_PATH=/path/to/pico-sdk \
@@ -27,6 +29,17 @@ cmake -S . -B build/local -DPICO_SDK_PATH=/path/to/pico-sdk \
   -Dpicotool_DIR=/path/to/picotool -DCMAKE_BUILD_TYPE=Release
 cmake --build build/local -j4
 ```
+
+Build either optional image separately from the repository root.
+
+```sh
+cmake --build build/local --target a2ext-vga-check -j4
+cmake --build build/local --target a2ext-vga-rom -j4
+```
+
+The check image displays a standalone chart without bus capture. The
+[setup ROM](a2ext-vga/rom/README.md) responds to slot reads and provides
+a diskless menu. Both UF2 files appear at the build root.
 
 Run at repository root. The toolchain directory contains `bin/arm-none-eabi-gcc`
 and its newlib installation. If the compiler is already on PATH, the explicit
@@ -51,7 +64,7 @@ cmake --build build/resumed -j4
 | `A2EXT_APPLE_MODEL` | `IIE` | `IIE` or `IIPLUS` (also original Apple II); selects banking/font behavior |
 | `A2EXT_VIDEO_TEST_PATTERN` | `OFF` | VGA test chart / DVI color bars while passive capture continues |
 
-VGA uses 126 MHz. The demo runs from SRAM at 252 MHz. DVI uses 252 MHz to serialize 25.2 MHz pixels;
+Passive VGA uses 126 MHz. The optional [VGA setup ROM](a2ext-vga/rom/README.md) uses 252 MHz. The demo runs from SRAM at 252 MHz. DVI uses 252 MHz to serialize 25.2 MHz pixels;
 this exceeds the RP2350 rating and remains unqualified. Firmware does not alter
 core voltage. Both video outputs default to 640x480/60 Hz with centered Apple
 content. Models are selected explicitly, not auto-detected. See each target's
@@ -79,7 +92,9 @@ python3 tools/smoke.py --erc --firmware-from build/local
 python3 tools/memory_report.py build/local --size-tool /path/to/arm-none-eabi-size
 ```
 
-The matrix uses fresh build directories and saves logs. It also exercises the
+The matrix uses fresh build directories and saves logs. Both Apple models
+include the standalone chart and, when fonts are present, the setup ROM.
+Install `py65` to execute the menu tests in the matrix. It also exercises the
 actual renderers on desktop traces, with PPM output under `build/replay`. Tests
 never flash the module. UF2 generation is not evidence of hardware operation.
 

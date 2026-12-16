@@ -58,10 +58,6 @@ static inline uint_fast8_t char_text_bits(uint_fast8_t ch, uint_fast8_t glyph_li
 
 
 void render_text() {
-    vga_prepare_frame();
-    // Skip 48 lines to center vertically
-    vga_skip_lines(48);
-
     for(int line = 0; line < 24; line++) {
         render_text_line(line, soft_force_alt_textcolor);
     }

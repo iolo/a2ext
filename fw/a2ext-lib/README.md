@@ -89,7 +89,9 @@ RAM writes below C000 are tracked. ALTZP controls 0000-01FF; AUXWRITE controls
 0200-BFFF except 80STORE's page-1 text and HIRES-dependent graphics overrides.
 80STORE suppresses displayed page 2. IIe 80COL/ALTCHAR/IOUDIS/AN3 are tracked; II/II+
 ignore these. Language-card RAM, RamWorks, IIc/IIgs extensions, and Videx are
-not modeled. IOUDIS must be observed on before AN3 changes DHIRES.
+not modeled. The strict shadow requires observed IOUDIS before AN3 changes
+DHIRES. IIe video assumes IOUDIS on at startup and observed reset. Writes
+to $C07E/$C07F override this assumption. Capture loss removes the default.
 `shadow_byte` reports unknown bytes; `shadow_copy` substitutes zero.
 Atomic readers can take a frame copy while capture continues, with possible
 tearing. No API claims a coherent host framebuffer snapshot.

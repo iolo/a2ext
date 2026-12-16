@@ -17,6 +17,7 @@ typedef struct {
     _Atomic uint8_t valid[2][A2EXT_BANK_BYTES/8];
     _Atomic uint32_t flags, known, losses, resets;
     uint32_t epoch;
+    uint32_t assumed_mask; /* Writer-only video startup defaults, separate from known. */
     bool iie, reset_held;
 } a2ext_shadow_t;
 void a2ext_shadow_init(a2ext_shadow_t *s, bool iie);

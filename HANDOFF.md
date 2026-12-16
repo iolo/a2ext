@@ -1,4 +1,11 @@
-# a2ext handoff — 2026-12-15
+# a2ext handoff — 2026-12-16
+
+## VGA on the Apple IIe
+
+[Bench results](docs/VERIFICATION.md#apple-iie-vga-bench-results) cover native
+text and graphics, fast page flipping and the [setup ROM](fw/a2ext-vga/rom/README.md)
+in slots 1 and 7. Save and reload worked. Power-cycle persistence and the
+original configuration disk still need confirmation.
 
 ## Where to resume
 

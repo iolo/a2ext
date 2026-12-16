@@ -34,8 +34,11 @@ python3 tools/render_pcbs.py --gerbv /path/to/gerbv
 The build matrix reads dependency paths from `build/local`, creates fresh
 build folders and builds demo/debug/VGA/DVI/Mockingboard in default IIe, II/II+ and
 video-test-pattern configurations. `build/last-verification.json` identifies
-the latest matrix and its saved configure/build logs. All fifteen ELF/UF2/map
-sets and SRAM budgets are checked. Host tests use undefined-behavior/bounds
+the latest matrix and its saved configure/build logs. The 2026-12-16 run checked 19 ELF/UF2/map
+sets and SRAM budgets, including the standalone VGA chart and setup ROM for
+both Apple models. The ROM build requires the AppleII-VGA fonts. With py65
+installed, both menu builds passed emulated entry, expansion ROM selection
+and release, previews, save and return in slots 1–7. Host tests use undefined-behavior/bounds
 sanitizers. References are not modified and tests do not flash hardware.
 
 The wired Mockingboard prototype was added on 2026-12-03. Its six schematic nets,
@@ -77,10 +80,59 @@ There is no emulation of PIO synchronization, DMA arbitration or analog video.
 
 Replay exposed and fixed unsigned-shift requirements in DVI double-hires and
 II/II+ character-ROM flash semantics. Manual review added IIe IOUDIS gating for
-AN3/DHIRES (Apple IIe Technical Reference Manual, table 2-10, p.29). Reset remains
-conservative: RAM is retained and switches are reacquired from observed accesses.
-A host redraw alone is insufficient if bank switches are still unknown; see the
-explicit initialization sequence in the hardware validation guide.
+AN3/DHIRES (Apple IIe Technical Reference Manual, table 2-10, p.29). The default
+shadow policy retains RAM on reset and reacquires switches from bus accesses.
+IIe video assumes 80STORE and RAMWRT off and IOUDIS on at startup and reset.
+After capture loss, initialize switches explicitly before redrawing.
+
+## Apple IIe VGA bench results
+
+On 2026-12-16 the user confirmed stable VGA output across the firmware
+bring-up sequence, culminating in `a2ext-vga-double.uf2`. The assembled
+board displayed 40-column text, native IIe 80-column text, both HGR pages,
+mixed HGR, double lores and double hires.
+
+Rapid HGR page flipping passed with the Applesoft program below and again
+with lines 70 and 90 deleted. The two pages contain opposite diagonals.
+Lines 60 and 80 select page 1 ($C054) and page 2 ($C055), respectively.
+
+```basic
+10 HGR
+20 HCOLOR=3
+30 HPLOT 0,0 TO 279,191
+40 HGR2
+50 HPLOT 279,0 TO 0,191
+60 POKE 49236,0
+70 FOR I=0 TO 100:NEXT I
+80 POKE 49237,0
+90 FOR I=0 TO 100:NEXT I
+100 GOTO 60
+```
+
+This was a visual check. The maximum switching rate and number of page
+changes displayed per second were not measured.
+
+Videx 80-column hardware was untested and the current
+VGA firmware does not enable Videx support. These observations cover VGA only.
+
+## Apple IIe VGA setup ROM v2
+
+On 2026-12-16 the user confirmed that the setup menu worked in both
+slot 1 and slot 7 with `a2ext-vga-rom-v2.uf2`. The first ROM build had
+halted before showing the menu in both slots. The exact cause was not isolated.
+
+The IIe build output `build/a2ext-vga-rom.uf2` matched the v2 test image
+byte for byte. Its SHA-256 is
+`428521b605bd7bdb7e3ad404530ad97984c01aa1f41787ed7b314205d2d5c6fc`.
+
+The user confirmed that saving and loading settings worked. With two monitors
+connected, the triangle preview appeared on VGA while built-in composite
+continued to show the text menu, as designed. The preview uses card-local RAM.
+The user also confirmed that COLOR BARS and VIEW CHARACTERS appeared on
+both monitors. These previews use host screen memory.
+
+Persistence across a full power cycle, original configuration disk operation
+and bus timing margins have not been separately confirmed.
 
 ## Tools and artifacts
 

@@ -18,10 +18,6 @@ static inline uint lores_line_to_mem_offset(uint line) {
 
 
 void render_lores() {
-    vga_prepare_frame();
-    // Skip 48 lines to center vertically
-    vga_skip_lines(48);
-
 #ifdef APPLE_MODEL_IIE
     if(soft_80col && soft_dhires) {
         for(uint line = 0; line < 24; line++) {
@@ -38,10 +34,6 @@ void render_lores() {
 
 
 void render_mixed_lores() {
-    vga_prepare_frame();
-    // Skip 48 lines to center vertically
-    vga_skip_lines(48);
-
 #ifdef APPLE_MODEL_IIE
     if(soft_80col && soft_dhires) {
         for(uint line = 0; line < 20; line++) {

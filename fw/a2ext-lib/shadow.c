@@ -17,6 +17,7 @@ void a2ext_shadow_init(a2ext_shadow_t *s, bool iie) {
 }
 
 void a2ext_shadow_reset(a2ext_shadow_t *s) {
+    s->assumed_mask = 0;
     atomic_fetch_add_explicit(&s->resets, 1, RELAXED);
     /* Conservatively reacquire switches from observed accesses. Never invent
        a cleared framebuffer or treat a warm reset as a power-on RAM reset. */
@@ -24,6 +25,7 @@ void a2ext_shadow_reset(a2ext_shadow_t *s) {
 }
 
 void a2ext_shadow_invalidate(a2ext_shadow_t *s) {
+    s->assumed_mask = 0;
     for (unsigned bank=0; bank<2; ++bank)
         for (unsigned i=0; i<A2EXT_BANK_BYTES/8; ++i)
             atomic_store_explicit(&s->valid[bank][i], 0, RELAXED);
@@ -55,11 +57,12 @@ void SHADOW_HOT(a2ext_shadow_apply)(a2ext_shadow_t *s, const a2ext_cycle_t *c) {
             bit = bits[(a-0xc000)/2];
         } else if (s->iie && !c->read && (a == 0xc07e || a == 0xc07f)) {
             bit = A2EXT_IOUDIS; on = !(a & 1);
-        } else if (s->iie && (known & flags & A2EXT_IOUDIS) &&
+        } else if (s->iie && ((known | s->assumed_mask) & flags & A2EXT_IOUDIS) &&
                    (a == 0xc05e || a == 0xc05f)) {
             bit = A2EXT_DHIRES; on = !(a & 1);
         }
         if (bit) {
+            s->assumed_mask &= ~bit;
             atomic_store_explicit(&s->flags, (flags & ~bit) | (on ? bit : 0), RELAXED);
             atomic_store_explicit(&s->known, known | bit, RELAXED);
         }
@@ -89,7 +92,7 @@ void SHADOW_HOT(a2ext_shadow_apply)(a2ext_shadow_t *s, const a2ext_cycle_t *c) {
                 }
             }
         }
-        if ((known & needed) != needed) return;
+        if (((known | s->assumed_mask) & needed) != needed) return;
     }
     atomic_store_explicit(&s->ram[aux][a], c->data, RELAXED);
     /* One writer. Release pairs with validity reads before loading the byte. */
