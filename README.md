@@ -111,7 +111,7 @@ late replies and reset races, are documented in the library and demo guides.
 | Apple II / II+ | 40-column normal/inverse/flashing text, lores, hires, mixed, pages 1/2 | Host replay and builds; physical not run |
 | Apple IIe | Above plus main/aux banking, 80-column, alternate charset, double lores/hires, 80STORE and IOUDIS | [VGA bench results](docs/VERIFICATION.md#apple-iie-vga-bench-results) confirm native 40/80-column text, rapid flipping between HGR pages 1 and 2, mixed HGR, double lores and double hires |
 | VGA | RGB333, 640x480/60, 126 MHz system clock | Stable monitor output reported on IIe. DAC levels remain unverified |
-| VGA setup ROM v2 | Optional active slot ROM, 252 MHz system clock | [Menu confirmed on IIe in slots 1 and 7](docs/VERIFICATION.md#apple-iie-vga-setup-rom-v2) |
+| VGA setup ROM | Optional active slot ROM, 252 MHz system clock | [Menu confirmed on IIe in slots 1 and 7](docs/VERIFICATION.md#apple-iie-vga-setup-rom-v2) and [repeat saves confirmed with v3](docs/VERIFICATION.md#apple-iie-vga-setup-rom-v3) |
 | DVI | TMDS via PIO1/PWM, 640x480/60, experimental 252 MHz | Replay/build/ERC; signal/clock/monitor not run |
 | Active demo | Slot registers/ROM, C800 ownership, USB CDC, UART, IRQ/NMI | IIe slot 7 cold start, ROM and UART confirmed by user. Timing and interrupts unverified |
 | Mockingboard | Two VIAs, two AYs, SSI-263 model, stereo I²S to PCM5102A | Model/PIO/build/ERC pass. Slot timing and analog output await bring-up |

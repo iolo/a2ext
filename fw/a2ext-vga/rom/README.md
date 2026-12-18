@@ -24,6 +24,7 @@ before each frame and renders VGA. The system clock is **252 MHz**
 (experimental overclock), with a 126 MHz responder clock and 25.2 MHz pixel
 clock. This image actively drives selected reads. The [v2 menu passed on an
 Apple IIe in slots 1 and 7](../../../docs/VERIFICATION.md#apple-iie-vga-setup-rom-v2).
+[Repeat saves passed with v3](../../../docs/VERIFICATION.md#apple-iie-vga-setup-rom-v3).
 Bus timing during saves remains unverified. The normal `a2ext-vga`
 image remains passive at 126 MHz.
 
@@ -98,14 +99,31 @@ The original utility also writes $C021 and $C02A directly.
 | +1 | Foreground 1/2/3, background $10/$20/$30, text tint $40 always or $80 mono only |
 | +2, +3 | Set character index, then write successive font bytes with wrap |
 | +4 | 0 defaults, 1 load, 2 save, $10–$1F built-in font |
-| +5 | Read save status, $80 pending, 1 verified, 2 failed, 0 idle |
+| +5 | Read save status, $80 pending, 1 verified, 2 no space, 3 verify failed, 4 command lost, 0 idle |
 | +6, +7 | Bit 7 controls monochrome and HGR smoothing, aliases for $C021 and $C02A |
 | +8 | Local triangle preview on/off |
 
 Core 0 consumes queued writes between frames. A save can briefly interrupt
-video. The stock 16 MiB module reserves its last two 4 KiB sectors
-($FFE000 and $FFF000 offsets) for alternating checksummed records including
-the 2 KiB font. Existing foreign or other-model records block overwrites.
+video. On the stock 16 MiB module, v3 first tries the v2 settings sectors
+at $FFE000 and $FFF000, then $FFD000 and $FFC000. It skips the current
+record and sectors occupied by unknown data or another model. Startup
+selects the newest valid checksummed record, including its 2 KiB font.
+Downgrading to v2 can load older settings because v2 only sees the first pair.
+
+If a save fails, note the message and press any key to return.
+
+- **NO SAVE SPACE** means no safe alternate sector was available. The
+  current save is preserved. Avoid erasing the module to troubleshoot.
+- **VERIFY FAILED** means flash readback differed from the requested data.
+- **COMMAND LOST** means the command queue overflowed. Press **L** to
+  reload the last save before reapplying changes.
+- **SAVE TIMEOUT** means no final status arrived before the menu stopped
+  polling. Check UART `?` for the latest `save` value.
+
+To test repeat saves, turn scanlines on with **1**, save with **S Y**,
+reopen setup and save again with **2 S Y**. Reopen setup, press **1**
+then **L** and check that scanlines turn off again.
+
 The original disk sends save directly and cannot check the new status byte.
 These records are specific to a2ext. Do not use this layout on smaller flash.
 

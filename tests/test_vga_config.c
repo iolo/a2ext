@@ -95,9 +95,49 @@ int main(void) {
     storage[1][25] ^= 1;
     config_init();
     assert(soft_scanline_emulation);
+    storage[2][0] = storage[3][0] = 0;
     storage[1][0] = 0;
     write_bus(0xc0f4,2);
     config_poll();
-    assert(save_status==2 && storage[1][0]==0);
+    assert(save_status == NO_SPACE && storage[1][0] == 0);
+    config_init();
+    assert(sequence == 1 && soft_scanline_emulation);
+    // A foreign byte at the very end of flash must not block the next save.
+    memset(storage, 0xff, sizeof storage);
+    storage[1][4095] = 0x42;
+    config_init();
+    for (int i=0; i<6; ++i) {
+        write_bus(0xc0f0, (i & 1) ? 2 : 1);
+        write_bus(0xc0f4, 2);
+        config_poll();
+        assert(save_status == 1);
+        config_init();
+        assert(sequence == (unsigned)i+1 && soft_scanline_emulation == !(i & 1));
+        assert(storage[1][4095] == 0x42);
+    }
+    // The last spare is still usable if the first spare belongs to another model.
+    memset(storage[2], 0xff, sizeof storage[2]);
+    uint32_t foreign[] = {MAGIC, VERSION ^ 1u};
+    memcpy(storage[2], foreign, sizeof foreign);
+    config_init();
+    assert(current == 0 && sequence == 5);
+    write_bus(0xc0f0, 2);
+    write_bus(0xc0f4, 2);
+    config_poll();
+    config_init();
+    assert(save_status == SAVED && current == 3 && sequence == 6);
+    assert(!memcmp(storage[2], foreign, sizeof foreign));
+
+    fail_program = true;
+    write_bus(0xc0f4, 2);
+    config_poll();
+    assert(save_status == VERIFY_FAILED);
+    config_init();
+    assert(sequence == 6 && !soft_scanline_emulation);
+    fail_program = false;
+    atomic_store(&dropped, true);
+    write_bus(0xc0f4, 2);
+    config_poll();
+    assert(save_status == COMMAND_LOSS);
     puts("VGA: bus qualification, disk commands, glyph wrap, save/reload and corruption fallback passed");
 }

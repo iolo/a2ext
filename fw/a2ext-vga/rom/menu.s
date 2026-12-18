@@ -234,7 +234,7 @@ saveconfig:
     ldx slotx
     lda #2
     sta $c084,x
-    ; +5 returns busy ($80), verified ($01) or failed ($02).
+    ; +5 returns busy ($80), verified (1), or an error (2-4).
     lda #0
     sta row
     lda #8
@@ -245,16 +245,31 @@ poll:
     cmp #1
     beq quit
     cmp #2
-    beq failed
+    bcc pending
+    cmp #5
+    bcc failed
+pending:
     dey
     bne poll
     dec row
     bne poll
     dec key
     bne poll
+    lda #5
 failed:
-    lda #<failure
+    ; Fixed-width messages, including the terminator.
+    sec
+    sbc #2
+    asl
+    asl
+    asl
+    asl
+    clc
+    adc #<failure
     ldx #>failure
+    bcc :+
+    inx
+:
     jsr show
     jsr getkey
 cancel:
@@ -412,7 +427,7 @@ screen:
     .byte " P COLOR BARS        I ABOUT",13,13
     .byte " D LOAD DEFAULTS     L RELOAD SAVED",13,13
     .byte " S SAVE AND EXIT     Q EXIT UNSAVED",13,13
-    .byte " CHANGES TAKE EFFECT IMMEDIATELY.",13
+    .byte " CHANGES ARE LIVE.",13
     .byte " ANY KEY RETURNS FROM A PREVIEW.",0
 fonts:
     .byte " CHARACTER SET   /   PRESS 0-F",13,13
@@ -437,6 +452,12 @@ confirm:
     .byte " SAVE SETTINGS TO FLASH AND EXIT?",13,13
     .byte " Y SAVE    ANY OTHER KEY CANCELS",0
 failure:
-    .byte " SAVE FAILED OR TIMED OUT.",13
-    .byte " PRESS ANY KEY TO RETURN.",0
+    .byte " NO SAVE SPACE ",0
+.assert * - failure = 1 * 16, error, "save messages must be 16 bytes each"
+    .byte " VERIFY FAILED ",0
+.assert * - failure = 2 * 16, error, "save messages must be 16 bytes each"
+    .byte " COMMAND LOST  ",0
+.assert * - failure = 3 * 16, error, "save messages must be 16 bytes each"
+    .byte " SAVE TIMEOUT  ",0
+.assert * - failure = 4 * 16, error, "save messages must be 16 bytes each"
 .assert * - menu <= $600, error, "menu exceeds six checksummed pages"

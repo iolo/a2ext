@@ -24,7 +24,7 @@ static void status(uint32_t ch) {
     if (ch != '?' || report[position]) return;
     position = 0;
     snprintf(report, sizeof report,
-        "VGA ROM v2 bus=%s slot=%u expansion=%u missed=%u first=$%04X save=%u\r\n",
+        "VGA ROM v3 bus=%s slot=%u expansion=%u missed=%u first=$%04X save=%u\r\n",
         names[atomic_load(&state)], atomic_load(&slot_reads), atomic_load(&expansion_reads),
         atomic_load(&missed), atomic_load(&first_miss), (unsigned)atomic_load(&save_status));
 }

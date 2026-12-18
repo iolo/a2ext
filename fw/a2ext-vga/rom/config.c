@@ -10,7 +10,9 @@
 #include "hardware/sync.h"
 #endif
 
-// Two alternating records. Never erase an unrecognized nonempty sector.
+// Prefer the original v2 pair, then two spare sectors below it.
+// Never erase the current record or an unrecognized nonempty sector.
+enum { SECTORS = 4, SAVED = 1, NO_SPACE, VERIFY_FAILED, COMMAND_LOSS };
 #ifdef APPLE_MODEL_IIPLUS
 #define MODEL 2
 #else
@@ -33,18 +35,25 @@ static uint32_t sequence;
 _Atomic uint8_t save_status;
 
 #ifdef CONFIG_HOST_TEST
-static uint8_t storage[2][4096];
+static uint8_t storage[SECTORS][4096];
 static const uint8_t *sector(unsigned n) { return storage[n]; }
-static void commit(unsigned n) { memcpy(storage[n], image.bytes, sizeof image); }
+static bool fail_program;
+static void commit(unsigned n) {
+    memset(storage[n], 0xff, sizeof storage[n]);
+    if (!fail_program) memcpy(storage[n], image.bytes, sizeof image);
+}
 #else
-#define BASE (PICO_FLASH_SIZE_BYTES - 2u * FLASH_SECTOR_SIZE)
+static uint32_t sector_offset(unsigned n) {
+    // Keep logical slots 0 and 1 at $FFE000 and $FFF000.
+    return PICO_FLASH_SIZE_BYTES - (n < 2 ? 2u - n : n + 1u) * FLASH_SECTOR_SIZE;
+}
 static const uint8_t *sector(unsigned n) {
-    return (const uint8_t *)(XIP_BASE + BASE + n * FLASH_SECTOR_SIZE);
+    return (const uint8_t *)(XIP_BASE + sector_offset(n));
 }
 static void commit(unsigned n) {
     // This target is copy_to_ram. The other core services the bus exclusively
     // from SRAM (including its ROM bytes) and must never be locked out.
-    uint32_t addr = BASE + n * FLASH_SECTOR_SIZE;
+    uint32_t addr = sector_offset(n);
     uint32_t irq = save_and_disable_interrupts();
     flash_range_erase(addr, FLASH_SECTOR_SIZE);
     flash_range_program(addr, image.bytes, sizeof image);
@@ -90,7 +99,7 @@ static void load(void) {
 void config_init(void) {
     current = -1;
     sequence = 0;
-    for (int i=0; i<2; ++i) {
+    for (int i=0; i<SECTORS; ++i) {
         memcpy(image.bytes, sector(i), sizeof image);
         if (valid(&image.s) && (current < 0 || (int32_t)(image.s.sequence - sequence) > 0)) {
             current = i;
@@ -99,21 +108,26 @@ void config_init(void) {
     }
     load();
 }
-static bool save(void) {
-    unsigned n = current == 0 ? 1 : 0;
+static bool available(unsigned n) {
     const uint8_t *p = sector(n);
     uint32_t header[2];
     memcpy(header, p, sizeof header);
-    if (header[0] != MAGIC || header[1] != VERSION) {
-        for (unsigned i=0; i<4096; ++i) if (p[i] != 0xff) return false;
-    }
+    if (header[0] == MAGIC && header[1] == VERSION) return true;
+    for (unsigned i=0; i<4096; ++i) if (p[i] != 0xff) return false;
+    return true;
+}
+static uint8_t save(void) {
+    unsigned n;
+    for (n=0; n<SECTORS; ++n)
+        if ((int)n != current && available(n)) break;
+    if (n == SECTORS) return NO_SPACE;
     image.s.sequence = sequence + 1;
     image.s.checksum = checksum(&image.s);
     commit(n);
-    if (memcmp(p, image.bytes, sizeof image)) return false;
+    if (memcmp(sector(n), image.bytes, sizeof image)) return VERIFY_FAILED;
     current = n;
     sequence = image.s.sequence;
-    return true;
+    return SAVED;
 }
 
 typedef struct { uint8_t reg, value; } command_t;
@@ -126,7 +140,7 @@ void config_write(uint8_t reg, uint8_t value) {
     unsigned next = (h+1) % COUNT;
     if (next == atomic_load_explicit(&tail, memory_order_acquire)) {
         atomic_store(&dropped, true);
-        atomic_store(&save_status, 2);
+        atomic_store(&save_status, COMMAND_LOSS);
         return;
     }
     if (reg == 4 && value == 2) atomic_store(&save_status, 0x80);
@@ -162,7 +176,7 @@ void config_poll(void) {
                 if (v) load(); else defaults();
                 atomic_store(&dropped, false);
             } else if (v == 2) {
-                atomic_store(&save_status, !atomic_load(&dropped) && save() ? 1 : 2);
+                atomic_store(&save_status, atomic_load(&dropped) ? COMMAND_LOSS : save());
             } else if (v >= 16 && v < 32) {
                 memcpy(s->font, character_roms[v & 15], CHARACTER_ROM_SIZE);
             }

@@ -134,6 +134,23 @@ both monitors. These previews use host screen memory.
 Persistence across a full power cycle, original configuration disk operation
 and bus timing margins have not been separately confirmed.
 
+## Apple IIe VGA setup ROM v3
+
+On 2026-12-18 the user confirmed that repeat saves worked with
+`a2ext-vga-rom-v3.uf2`. The rebuilt IIe image matched the tested UF2
+byte for byte. Its SHA-256 is
+`2f5b147b32f838db4259ca43664492cc1406878e8008e64adce7ade3199f6010`.
+
+With v2, a later save failed almost immediately. A host test reproduced
+this with one unrelated byte in the second sector. The physical flash
+contents were not inspected. The [v3 storage policy](../fw/a2ext-vga/rom/README.md)
+keeps the current save and tries two additional sectors when necessary.
+
+Host tests cover six successive saves with a blocked sector, selection of
+the last spare, protection of another model's settings, exhausted space
+and failed programming. The 6502 tests check each error message and timeout.
+Power-cycle retention still needs a separate hardware check.
+
 ## Tools and artifacts
 
 The original checks used Pico SDK 2.2.0. The December matrix used SDK

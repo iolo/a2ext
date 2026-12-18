@@ -57,7 +57,7 @@ def run(slot, keys, status=1):
     cpu = MPU(memory=bus, pc=bus.base)
     cpu.a, cpu.x, cpu.y = 42, 55, 66
     cpu.stPushWord(0x2ff)
-    for _ in range(300000):
+    for _ in range(6000000 if status == 0x80 else 300000):
         cpu.step()
         if cpu.pc == 0x300:
             break
@@ -99,6 +99,11 @@ for slot in range(1, 8):
     assert any(s[:32] == bytes((x//2)*17 for x in range(32)) for s in b.screens)
     assert run(slot, 'THR Q').writes == [(8,1), (7,128), (7,0), (8,0)]
     assert run(slot, 'SY').writes == [(4,2)]
-    assert run(slot, 'SY Q', 2).writes == [(4,2)]
+    for status, message in enumerate((b'NO SAVE SPACE', b'VERIFY FAILED', b'COMMAND LOST'), 2):
+        error = run(slot, 'SY Q', status)
+        assert error.writes == [(4,2)]
+        assert message in bytes(c & 127 for c in error.screens[2][:40])
     assert run(slot, '\x1b').writes == []
+timeout = run(7, 'SY Q', 0x80)
+assert b'SAVE TIMEOUT' in bytes(c & 127 for c in timeout.screens[2][:40])
 print('6502 VGA ROM: seven slots, C800 selection/release, menu, previews, save and return passed')
