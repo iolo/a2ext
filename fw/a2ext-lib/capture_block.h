@@ -15,3 +15,5 @@ static inline bool a2ext_block_valid(const a2ext_block_t *block) {
 // Alternative to next_cycle for a dedicated consumer. Do not mix the two.
 // The caller owns the copy. Check capture_stats after false for a new epoch.
 bool a2ext_next_block(a2ext_block_t *block);
+// Capture core only. Subset of overflows caused by unequal GPIO samples.
+uint32_t a2ext_block_mismatches(void);

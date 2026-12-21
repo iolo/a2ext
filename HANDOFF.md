@@ -1,4 +1,11 @@
-# a2ext handoff — 2026-12-16
+# a2ext handoff — 2026-12-21
+
+## DVI
+
+The user confirmed working output with the revised IIe build. The
+[bench retest](docs/VERIFICATION.md#dvi-bench-retest) records the baseline
+UF2 hash and the limits of the result. If symptoms recur, compare UART
+`?` replies before and after the failure.
 
 ## VGA on the Apple IIe
 

@@ -85,6 +85,28 @@ shadow policy retains RAM on reset and reacquires switches from bus accesses.
 IIe video assumes 80STORE and RAMWRT off and IOUDIS on at startup and reset.
 After capture loss, initialize switches explicitly before redrawing.
 
+## DVI bench retest
+
+On 2026-12-21 the user reported inverse `@` characters in text mode and
+black HGR output. Reset sometimes restored text for a few seconds. Mode
+switching still appeared to work. After trying the revised DVI firmware,
+the user reported working output with no issues observed so far.
+
+The local Release build of `build/a2ext-dvi.uf2` (IIE, test pattern off)
+matched a clean build byte for byte. Its SHA-256 is
+`42d7dabd531821aa186c9fd4aebc5e9de58f165091f786905538b77cc1a2a434`.
+
+The revision moves the bus sample later, copies only the selected display
+pages and keeps the last observed bytes and bank selection across capture
+gaps. [Host replay](../tests/test_render_dvi.c) verifies that text and HGR
+writes resume after a simulated gap. Missed writes or bank switches can
+still leave stale content. Reinitialize the switches and redraw if needed.
+
+No UART counters or timing measurements accompanied the retest. The
+original cause, individual mode coverage and sustained stability remain
+open. See the [DVI checks](../fw/a2ext-dvi/README.md#checking-capture-on-the-iie)
+for the diagnostic procedure.
+
 ## Apple IIe VGA bench results
 
 On 2026-12-16 the user confirmed stable VGA output across the firmware

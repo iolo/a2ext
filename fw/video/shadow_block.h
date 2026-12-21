@@ -3,13 +3,23 @@
 #include "../a2ext-lib/capture_block.h"
 
 // Capture can start after IIe initialization. Allow AN3 double graphics
-// until an explicit IOUDIS write. Never reseed on a stream gap.
+// until an explicit IOUDIS write. Only startup and reset imply defaults.
 static inline void video_bank_defaults(a2ext_shadow_t *shadow) {
     if (!shadow->iie) return;
     shadow->assumed_mask = A2EXT_80STORE | A2EXT_AUXWRITE | A2EXT_IOUDIS;
     uint32_t flags = atomic_load_explicit(&shadow->flags, memory_order_relaxed);
     flags &= ~(A2EXT_80STORE | A2EXT_AUXWRITE | A2EXT_DHIRES);
     atomic_store_explicit(&shadow->flags, flags | A2EXT_IOUDIS, memory_order_relaxed);
+}
+
+// DVI keeps displaying the last captured bytes during recovery. Carry the
+// last bank selection forward as an assumption until explicit switch accesses.
+// The validity maps and known flags still report the discontinuity.
+static inline void dvi_recover_shadow(a2ext_shadow_t *shadow, uint32_t epoch) {
+    a2ext_shadow_epoch(shadow, epoch);
+    if (shadow->iie)
+        shadow->assumed_mask = A2EXT_80STORE | A2EXT_AUXWRITE | A2EXT_PAGE2 |
+                               A2EXT_HIRES | A2EXT_IOUDIS;
 }
 
 // The paired DMA samples have already passed a2ext_next_block's validation.

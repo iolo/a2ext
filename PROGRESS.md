@@ -502,3 +502,12 @@ and pin-map descriptions are superseded by the current PRD and P3 files.
   native text, double graphics, fast HGR page flipping, setup in slots 1
   and 7, and saving and loading settings. Power-cycle retention, original
   disk operation and electrical timing margins remain open.
+
+## 2026-12-21 — DVI capture and recovery
+
+- Changed DVI capture from 126 MHz to 84 MHz to sample later in PHI0.
+  DVI now copies only the displayed pages and resumes writes after a
+  gap using the previous bank selection. Video UART status includes
+  paired-sample mismatches and switch flags.
+- Simulated capture loss in renderer replay. Clean IIe, II/II+ and
+  test-pattern builds passed. The user [confirmed working DVI output](docs/VERIFICATION.md#dvi-bench-retest).

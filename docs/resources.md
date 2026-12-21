@@ -38,7 +38,9 @@ U7-absent module; retained R14 does not select a populated memory device.
 
 Both capture SMs wait for PHI0 low then high and execute `in pins, 32` after
 29 delay cycles. With a 126 MHz SM clock, the sample remains approximately
-254 ns after the external edge, including input synchronization. Both dividers
+254 ns after the external edge, including input synchronization. DVI uses
+84 MHz instead, placing the sample 357 ns after the observed rising edge,
+before accounting for synchronization and clock phase. Both dividers
 and SMs start together using `pio_enable_sm_multi_mask_in_sync` (PIO2 and its
 next block PIO0). Recovery stops and resets both lanes, clears FIFOs and DMA
 state, then restarts them together. Keep input synchronizers enabled.
@@ -84,9 +86,8 @@ side effects still need bench observation; this is an experimental hobby feature
 
 Reserve 128 KiB shadow RAM, 16 KiB validity maps, 16 KiB capture blocks and up to
 32 KiB video/TMDS buffers. Passive video adds an 8 KiB block copy. Frame snapshots reserve
-48 KiB, with VGA copying only the pages needed for the selected mode. Do not allocate a
-full 640x480 RGB framebuffer. Use 126 MHz SM clocks for both capture lanes:
-divider 1 at a 126 MHz system clock or divider 2 at 252 MHz. DVI, the VGA ROM and the active
+48 KiB, with both backends copying only the pages needed for the selected mode. Do not allocate a
+full 640x480 RGB framebuffer. Keep the two capture lanes at the same rate. DVI, the VGA ROM and the active
 demo retain experimental above-rated clocking with no voltage override.
 
 The passive debugger uses the SDK system clock and the capture library's
@@ -102,7 +103,7 @@ Sources: bundled VGA/DVI references and the
 Both backends use a 25.2 MHz pixel clock, 800 pixels/line and 525 lines/frame:
 31.5 kHz horizontal and exactly 60 Hz nominal vertical. Passive VGA uses a 126 MHz system and capture
 clock. The VGA ROM runs at 252 MHz with 126 MHz bus PIO. RGB PIO runs at 50.4 MHz and sync PIO at 3.15 MHz. DVI system
-and serializer run at 252 MHz, PWM divides by 10, and capture SM divides by 2.
+and serializer run at 252 MHz, PWM divides by 10, and each capture SM divides by 3.
 All clock changes happen before UART/capture initialization. No voltage override
 is used. DVI and both slot ROMs exceed the rated 150 MHz; their actual
 operating margin is unmeasured. PLL lock/build success is not qualification.

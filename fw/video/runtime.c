@@ -5,8 +5,8 @@
 #include <stdio.h>
 a2ext_shadow_t video_shadow;
 static _Atomic bool ready;
-static _Atomic uint32_t overflows, cycles;
-static char diagnostic_line[160];
+static _Atomic uint32_t overflows, cycles, mismatches;
+static char diagnostic_line[192];
 static unsigned diagnostic_position;
 static uint32_t output_errors;
 static void __not_in_flash_func(bus_core)(void) {
@@ -25,7 +25,12 @@ static void __not_in_flash_func(bus_core)(void) {
             // Recovery is reported by a false return before the next valid block.
             a2ext_capture_stats_t stats = a2ext_capture_stats();
             if (stats.epoch != video_shadow.epoch) {
+#ifdef A2EXT_DVI
+                dvi_recover_shadow(&video_shadow, stats.epoch);
+#else
                 a2ext_shadow_epoch(&video_shadow, stats.epoch);
+#endif
+                atomic_store_explicit(&mismatches, a2ext_block_mismatches(), memory_order_relaxed);
                 atomic_store_explicit(&overflows, stats.overflows, memory_order_relaxed);
             }
         }
@@ -34,8 +39,9 @@ static void __not_in_flash_func(bus_core)(void) {
 static void diagnostic(uint32_t byte) {
     if (byte != '?' || diagnostic_line[diagnostic_position]) return;
     diagnostic_position=0;
-    snprintf(diagnostic_line,sizeof diagnostic_line,"\r\ncycles=%lu overflow=%lu known=%08lx resets=%lu drops=%lu video_errors=%lu\r\n",
+    snprintf(diagnostic_line,sizeof diagnostic_line,"\r\ncycles=%lu overflow=%lu mismatch=%lu flags=%08lx known=%08lx resets=%lu drops=%lu video_errors=%lu\r\n",
         (unsigned long)atomic_load(&cycles), (unsigned long)atomic_load(&overflows),
+        (unsigned long)atomic_load(&mismatches), (unsigned long)atomic_load(&video_shadow.flags),
         (unsigned long)atomic_load(&video_shadow.known), (unsigned long)atomic_load(&video_shadow.resets),
         (unsigned long)a2ext_callback_drops(), (unsigned long)output_errors);
 
@@ -51,10 +57,6 @@ void video_capture_start(void) {
     a2ext_on_receive(diagnostic);
     multicore_launch_core1(bus_core);
     while (!atomic_load(&ready)) tight_loop_contents();
-}
-void video_snapshot(uint8_t *main_ram, uint8_t *aux_ram) {
-    a2ext_shadow_copy(&video_shadow,false,main_ram,0x6000);
-    a2ext_shadow_copy(&video_shadow,true,aux_ram,0x6000);
 }
 void video_output_errors(uint32_t errors) { output_errors=errors; }
 void video_poll(void) {

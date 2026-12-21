@@ -27,3 +27,30 @@ Pico SDK RAM sections instead of the upstream custom linker-copy scheme,
 384-line content window, fixed configuration, common capture/shadow, and
 finite-frame entry point. TMDS patterns retain the upstream color choices;
 VGA and DVI artifact colors need not be numerically identical.
+
+## Checking capture on the IIe
+
+DVI samples both lanes 30 ticks after observing PHI0 high at 84 MHz
+(about 357 ns). This later sample is experimental. A mismatch anywhere
+in the shared pins still discards the block and restarts both lanes.
+
+A gap clears shadow validity and switch knowledge. DVI keeps the last
+observed bytes on screen and assumes the previous bank settings until
+the host selects them again. This lets ordinary writes resume without
+Reset. A missed write can leave stale pixels, and a missed bank switch
+can misroute writes. Reinitialize banking and redraw to resynchronize.
+The card cannot read back RAM that was written before capture started.
+
+Send `?` over IDC UART (115200 8N1) at startup and after the following
+Applesoft checks. Leave the text and graphics visible for at least 30
+seconds each. Expect stable text and a white diagonal in mixed HGR.
+
+```basic
+TEXT:HOME:PRINT "DVI TEST"
+HGR:HCOLOR=3:HPLOT 0,0 TO 279,159
+```
+
+Compare the replies. `overflow` counts all stream recoveries, including
+the subset `mismatch` caused by inconsistent paired samples. `flags`
+shows the active switch values and `known` marks observed switches.
+`video_errors` counts missed scanlines independently of bus capture.

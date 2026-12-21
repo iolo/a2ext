@@ -2,6 +2,7 @@
 #include "render/render.h"
 #include "fonts/textfont.h"
 #include "render_fixture.h"
+#include "../fw/video/shadow_block.h"
 #include "render_output.h"
 uint64_t host_time;
 struct dvi_inst dvi0;
@@ -39,25 +40,67 @@ void queue_add_blocking_u32(queue_t *q,const void *in) {
         ++row;
     }
 }
+static void test_recovery(void) {
+    a2ext_shadow_init(&shadow,true);
+    video_bank_defaults(&shadow);
+    access_bus(0x400,0xc1,false);
+    access_bus(0x2000,0x7f,false);
+    dvi_recover_shadow(&shadow,1);
+    uint8_t v;
+    assert(!atomic_load(&shadow.known));
+    assert(!a2ext_shadow_byte(&shadow,false,0x400,&v));
+    access_bus(0x401,0xc2,false);
+    dvi_snapshot(&shadow);
+    assert(apple_memory[0x400]==0xc1 && apple_memory[0x401]==0xc2);
+    access_bus(0xc050,0,true);
+    access_bus(0xc057,0,true);
+    access_bus(0x2001,0x55,false);
+    dvi_snapshot(&shadow);
+    assert(apple_memory[0x2000]==0x7f && apple_memory[0x2001]==0x55);
+    access_bus(0xc001,0,false);
+    access_bus(0xc055,0,true);
+    dvi_recover_shadow(&shadow,2);
+    access_bus(0x2000,0x33,false);
+    assert(a2ext_shadow_byte(&shadow,true,0x2000,&v) && v==0x33);
+    access_bus(0xc054,0,true);
+    access_bus(0x2000,0,false);
+    dvi_snapshot(&shadow);
+    assert(apple_memory[0x2000]==0);
+}
+
 int main(int argc,char **argv) {
+    test_recovery();
     assert(argc==2);
 #ifdef APPLE_MODEL_IIPLUS
     fixture(false); memcpy(character_rom,textfont_iiplus_us,2048);
 #else
     fixture(true); memcpy(character_rom,textfont_iie_us_enhanced,2048);
 #endif
-    a2ext_shadow_copy(&shadow,0,apple_memory,sizeof apple_memory);
-    a2ext_shadow_copy(&shadow,1,aux_memory,sizeof aux_memory);
+    // The normal shadow API loses validity. The DVI frame must survive.
+    dvi_recover_shadow(&shadow,1);
     DVI_INIT_RESOLUTION(640); tmds_color_load();
     for(unsigned i=0;i<sizeof cases/sizeof *cases;++i) {
-        soft_switches=cases[i].flags;
+        uint32_t flags=cases[i].flags;
 #ifdef APPLE_MODEL_IIPLUS
-        soft_switches &= 15;
+        flags &= 15;
 #endif
+        atomic_store(&shadow.flags,flags);
+        memset(apple_memory,0,sizeof apple_memory);
+        memset(aux_memory,0,sizeof aux_memory);
+        dvi_snapshot(&shadow);
         row=48; memset(pixels,0,sizeof pixels);
-        render_frame(); assert(row==432); save_frame(argv[1],cases[i].name);
+        render_frame(); assert(row==432);
+        if (flags == A2EXT_HIRES) {
+            // The patterned HGR fixture must produce visible pixels after loss.
+            bool lit=false;
+            for (unsigned y=48;y<432;++y)
+                for (unsigned x=40;x<600;++x)
+                    if (pixels[y][x][1]>127) lit=true;
+            assert(lit);
+        }
+        save_frame(argv[1],cases[i].name);
     }
-    host_time=1000000; soft_switches=A2EXT_TEXT; row=48; memset(pixels,0,sizeof pixels);
+    host_time=1000000; atomic_store(&shadow.flags,A2EXT_TEXT); dvi_snapshot(&shadow); row=48; memset(pixels,0,sizeof pixels);
     render_frame(); assert(row==432); save_frame(argv[1],"text40_flash");
     puts("DVI: actual renderer replay, TMDS decoding and dimensions passed");
 }

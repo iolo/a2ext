@@ -12,7 +12,13 @@
 
 #define CAPTURE_SM 0u
 #define BLOCK_WORDS A2EXT_CAPTURE_BLOCK_WORDS
+#ifdef A2EXT_DVI
+// At 252 MHz use divider 3. Sample 30 ticks after observed PHI0 rise,
+// matching the slot ROM's late sample (45 ticks at 126 MHz).
+#define CAPTURE_HZ 84000000u
+#else
 #define CAPTURE_HZ 126000000u
+#endif
 #define RXSTALL (1u << (PIO_FDEBUG_RXSTALL_LSB + CAPTURE_SM))
 
 static PIO const capture_pio[2] = {pio0, pio2};
@@ -24,6 +30,9 @@ static volatile bool fault;
 static volatile a2ext_capture_queue_t queue;
 static volatile a2ext_capture_stats_t stats;
 static bool running;
+static uint32_t mismatches;
+
+uint32_t a2ext_block_mismatches(void) { return mismatches; }
 
 static bool capture_stalled(void) {
     return ((pio0->fdebug | pio2->fdebug) & RXSTALL) != 0;
@@ -210,7 +219,10 @@ bool __not_in_flash_func(a2ext_next_block)(a2ext_block_t *block) {
             queue.read_block ^= 1u;
         }
         restore_interrupts(saved);
-        if (valid && a2ext_block_valid(block)) return true;
+        if (valid) {
+            if (a2ext_block_valid(block)) return true;
+            ++mismatches;
+        }
     }
     uint32_t saved = save_and_disable_interrupts();
     ++stats.overflows;

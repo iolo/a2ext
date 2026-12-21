@@ -105,7 +105,7 @@ add_subdirectory(fw/a2ext-vga/rom)
 add_subdirectory(fw/a2ext-dvi/libdvi)
 target_link_libraries(a2ext-dvi PRIVATE libdvi)
 target_include_directories(a2ext-dvi PRIVATE fw/a2ext-dvi)
-target_compile_definitions(a2ext-dvi PRIVATE DVI_N_TMDS_BUFFERS=8 DVI_VERTICAL_REPEAT=2)
+target_compile_definitions(a2ext-dvi PRIVATE A2EXT_DVI=1 DVI_N_TMDS_BUFFERS=8 DVI_VERTICAL_REPEAT=2)
 target_sources(a2ext-dvi PRIVATE
     fw/a2ext-dvi/applebus/buffers.c fw/a2ext-dvi/render/frame.c
     fw/a2ext-dvi/render/render_text.c fw/a2ext-dvi/render/render_lores.c

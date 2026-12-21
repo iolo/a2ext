@@ -27,6 +27,9 @@ SOFTWARE.
 #pragma once
 
 #include <stdint.h>
+#include "a2ext_shadow.h"
+
+void dvi_snapshot(const a2ext_shadow_t *shadow);
 
 extern volatile uint32_t reset_counter;
 extern volatile uint32_t bus_cycle_counter;

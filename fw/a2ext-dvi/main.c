@@ -33,8 +33,7 @@ int main(void) {
     irq_set_priority(DMA_IRQ_0, PICO_DEFAULT_IRQ_PRIORITY);
     dvi_start(&dvi0);
     for (;;) {
-        soft_switches=atomic_load(&video_shadow.flags);
-        video_snapshot(apple_memory,aux_memory);
+        dvi_snapshot(&video_shadow);
         render_frame(); video_output_errors(dvi0.scanline_errors); video_poll();
     }
 }
