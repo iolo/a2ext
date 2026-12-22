@@ -16,7 +16,7 @@ add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${rom}.h
     COMMAND ${LD65} -C ${demo}/firmware.cfg ${rom}.o -o ${rom}.raw -m ${rom}.map
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/seal.py ${rom}.raw ${rom}.rom
     COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/embed_rom.py ${rom}.rom ${rom}.h
-    DEPENDS menu.s seal.py ${demo}/firmware.cfg ${PROJECT_SOURCE_DIR}/tools/embed_rom.py VERBATIM)
+    DEPENDS menu.s vga_menu.inc seal.py ${demo}/firmware.cfg ${PROJECT_SOURCE_DIR}/tools/embed_rom.py VERBATIM)
 add_executable(a2ext-vga-rom EXCLUDE_FROM_ALL main.c config.c ${CMAKE_CURRENT_BINARY_DIR}/${rom}.h
     ../buffers.c ../colors.c ../render.c ../render_text.c ../render_lores.c ../render_hires.c ../vga.c
     ${fonts}/textfont.c ${fonts}/clone_pravetz_cyrillic.c)
@@ -28,7 +28,7 @@ endif()
 target_sources(a2ext-vga-rom PRIVATE ${variants})
 target_include_directories(a2ext-vga-rom PRIVATE .. ../../video ../../a2ext-lib ${demo} ${CMAKE_CURRENT_BINARY_DIR})
 target_compile_definitions(a2ext-vga-rom PRIVATE APPLE_MODEL_${A2EXT_APPLE_MODEL}=1
-    CONFIG_SYSCLOCK=252.0 VGA_ROM_HEADER="${rom}.h" PICO_CXX_DISABLE_ALLOCATION_OVERRIDES=1)
+    CONFIG_SYSCLOCK=252.0 VIDEO_ROM_HEADER="${rom}.h" PICO_CXX_DISABLE_ALLOCATION_OVERRIDES=1)
 target_compile_options(a2ext-vga-rom PRIVATE -Wall -Wextra -Werror -O3)
 target_link_libraries(a2ext-vga-rom PRIVATE a2ext-lib pico_multicore hardware_flash)
 set_target_properties(a2ext-vga-rom PROPERTIES LINKER_LANGUAGE C RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})

@@ -93,6 +93,7 @@ for slot in range(1, 8):
     probe(slot, 0xa0, 0xcdab)
     probe(slot, 0, 0xc823)
     b = run(slot, '1234567890mchrDLF0FaFFv p i sNQ')
+    assert b'A2EXT VGA' in bytes(c & 127 for c in b.screens[0][:40])
     assert b.writes == [(0,1), (0,2)] + [(1,n) for n in (1,2,3,16,32,48,64,128)] + [
         (6,128), (6,0), (7,128), (7,0), (4,0), (4,1), (4,16), (4,26), (4,31)]
     assert any(s[:32] == bytes(range(32)) for s in b.screens)

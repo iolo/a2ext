@@ -1,7 +1,8 @@
 #include "rom_setup.h"
 #include "protocol.h"
-#include VGA_ROM_HEADER
+#include VIDEO_ROM_HEADER
 #include "config.h"
+#define VERSION_LABEL "VGA ROM v3"
 #include "render.h"
 #include "vga.h"
 #include "buffers.h"
@@ -24,7 +25,7 @@ static void status(uint32_t ch) {
     if (ch != '?' || report[position]) return;
     position = 0;
     snprintf(report, sizeof report,
-        "VGA ROM v3 bus=%s slot=%u expansion=%u missed=%u first=$%04X save=%u\r\n",
+        VERSION_LABEL " bus=%s slot=%u expansion=%u missed=%u first=$%04X save=%u\r\n",
         names[atomic_load(&state)], atomic_load(&slot_reads), atomic_load(&expansion_reads),
         atomic_load(&missed), atomic_load(&first_miss), (unsigned)atomic_load(&save_status));
 }
