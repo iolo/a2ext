@@ -19,7 +19,7 @@ if(PICO_SDK_VERSION_STRING VERSION_LESS "2.2.0")
 endif()
 
 add_subdirectory(fw/a2ext-lib)
-# Both slot ROMs use cc65. Only the demo requires TinyUSB.
+# The slot ROMs use cc65. Only the demo requires TinyUSB.
 find_program(CA65 ca65)
 find_program(LD65 ld65)
 find_package(Python3 QUIET COMPONENTS Interpreter)
@@ -106,7 +106,7 @@ add_subdirectory(fw/a2ext-dvi/libdvi)
 target_link_libraries(a2ext-dvi PRIVATE libdvi)
 target_include_directories(a2ext-dvi PRIVATE fw/a2ext-dvi)
 target_compile_definitions(a2ext-dvi PRIVATE A2EXT_DVI=1 DVI_N_TMDS_BUFFERS=8 DVI_VERTICAL_REPEAT=2)
-target_sources(a2ext-dvi PRIVATE
+set(dvi_renderer
     fw/a2ext-dvi/applebus/buffers.c fw/a2ext-dvi/render/frame.c
     fw/a2ext-dvi/render/render_text.c fw/a2ext-dvi/render/render_lores.c
     fw/a2ext-dvi/render/render_hires.c fw/a2ext-dvi/render/render_dgr.c
@@ -114,6 +114,8 @@ target_sources(a2ext-dvi PRIVATE
     fw/a2ext-dvi/dvi/tmds.c fw/a2ext-dvi/dvi/tmds_lores.c
     fw/a2ext-dvi/dvi/tmds_hires.c fw/a2ext-dvi/dvi/tmds_dhgr.c
     fw/a2ext-dvi/fonts/iie_us_enhanced.c fw/a2ext-dvi/fonts/iiplus_us.c)
+target_sources(a2ext-dvi PRIVATE ${dvi_renderer})
+add_subdirectory(fw/a2ext-dvi/rom)
 
 # Dedicated, experimental Mockingboard personality for the wired PCM5102A.
 add_subdirectory(fw/a2ext-mb)

@@ -11,7 +11,7 @@ to check the generated firmware header. Use Pico SDK 2.2.0 (commit
 | Passive paired capture | PIO0 / 0 and PIO2 / 16 | SM0 in each | 3 of 32 | 4 (two alternating blocks per lane) |
 | VGA (exclusive with DVI) | PIO1 / 16 | SM0-2 | 28 of 32 | 1 |
 | DVI (exclusive with VGA) | PIO1 / 16 | SM0-2 | 2 shared words | 6 |
-| Demo and VGA ROM responder | PIO0 / 0 and PIO2 / 16 | SM0 in each | 5 and 32 respectively | CPU FIFO service |
+| Demo and video ROM responder | PIO0 / 0 and PIO2 / 16 | SM0 in each | 5 and 32 respectively | CPU FIFO service |
 | Mockingboard slot | PIO0 / 0 and PIO2 / 16 | SM0 in each | 3 and 32 respectively | CPU FIFO service |
 | Mockingboard audio | PIO1 / 16 | SM0 TX, optional SM1 RX | 14 TX plus 9 for diagnostics | 1 TX, plus 1 RX for v25/v26 |
 | Generic response/observer | PIO0 / 0 and PIO2 / 16 | SM0 in each | 27 | CPU FIFO service |
@@ -21,9 +21,9 @@ Passive and active bus modes are mutually exclusive. PIO1 is independent of
 both; the largest DMA budget is 10 of the RP2350's 16 channels (capture plus
 DVI). Claim channels through the SDK. Video uses DMA IRQ0 on core 0; capture
 uses DMA IRQ1 on core 1. Renderer work, UART and deferred callbacks run on
-core 0; passive capture and shadow updates run on core 1. The VGA ROM
-uses core 1 for slot replies and queues video events for core 0 to apply
-before rendering. It does not use paired capture DMA.
+core 0; passive capture and shadow updates run on core 1. The VGA and DVI setup ROMs
+use core 1 for slot replies and queue video events for core 0 to apply
+before rendering. Neither uses paired capture DMA.
 
 Set GPIO bases before adding programs. The SDK relocates the program's physical
 `wait gpio 22` for base 16; pass physical pin numbers to the SDK configuration
@@ -63,7 +63,7 @@ DMA chains without CPU rearm gaps. Overlap mismatch, either RXSTALL or unread
 buffer reuse advances the epoch, discards both streams and invalidates shadow
 knowledge. Read-cycle data remains observational, not a guaranteed CPU value.
 
-The demo and VGA ROM run the address observer on PIO0 and the only output driver on
+The demo and both video ROMs run the address observer on PIO0 and the only output driver on
 PIO2. At 126 MHz PIO clock, relative to observing rising PHI0, the address
 is sampled at tick 1. Core 1 submits a candidate with an 18-bit tag and
 expected control levels. PIO2 samples /RES at tick 26 and selects, PHI0 and
@@ -111,10 +111,10 @@ tested with mb-audit on hardware. See the [build comparison](../fw/a2ext-mb/READ
 
 Both backends use a 25.2 MHz pixel clock, 800 pixels/line and 525 lines/frame:
 31.5 kHz horizontal and exactly 60 Hz nominal vertical. Passive VGA uses a 126 MHz system and capture
-clock. The VGA ROM runs at 252 MHz with 126 MHz bus PIO. RGB PIO runs at 50.4 MHz and sync PIO at 3.15 MHz. DVI system
-and serializer run at 252 MHz, PWM divides by 10, and each capture SM divides by 3.
+clock. Both setup ROMs run at 252 MHz with 126 MHz bus PIO. RGB PIO runs at 50.4 MHz and sync PIO at 3.15 MHz. DVI system
+and serializer run at 252 MHz, PWM divides by 10, and passive DVI capture divides by 3.
 All clock changes happen before UART/capture initialization. No voltage override
-is used. DVI and both slot ROMs exceed the rated 150 MHz; their actual
+is used. DVI, both setup ROMs and the demo exceed the rated 150 MHz; their actual
 operating margin is unmeasured. PLL lock/build success is not qualification.
 
 Capture DMA uses high-priority channels and IRQ1 at highest priority on core 1.
@@ -135,8 +135,9 @@ P3 default IIe release build with SDK 2.3.1 (bytes, including minimum heap and b
 | USB slot ROM demo | 50,852 | 0 | 481,628 |
 | Passive VGA | 248,968 | 0 | 283,512 |
 | VGA chart | 15,904 | 0 | 516,576 |
-| VGA setup ROM | 352,144 | 0 | 180,336 |
-| DVI | 272,924 | 31,744 | 227,812 |
+| VGA setup ROM | 352,344 | 0 | 180,136 |
+| Passive DVI | 273,012 | 31,744 | 227,724 |
+| DVI setup ROM | 370,980 | 31,744 | 129,756 |
 | Mockingboard standard | 71,164 | 0 | 461,316 |
 | Mockingboard check v26 | 302,660 | 0 | 229,820 |
 

@@ -19,9 +19,10 @@ in [dependencies.json](dependencies.json) for reproduction. PIO assembly
 uses the matching SDK tool. Supply an installed picotool CMake package via
 `-Dpicotool_DIR=/path/to/picotool`; otherwise the SDK may download/build its
 matching tool. UART0 belongs to the a2ext library. Only the demo enables USB stdio.
-The default builds are self-contained. For the optional active VGA ROM, install
-ca65/ld65 and Python 3, then run `git submodule update --init ref/AppleII-VGA`
-before configuring CMake. The ROM compiles fonts from that checkout.
+The default builds are self-contained. For either optional setup ROM, install
+ca65/ld65 and Python 3. Before configuring CMake, initialize the font
+submodule with `git submodule update --init ref/AppleII-VGA` for VGA or
+`git submodule update --init ref/A2DVI-Firmware` for DVI.
 
 ```sh
 cmake -S . -B build/local -DPICO_SDK_PATH=/path/to/pico-sdk \
@@ -30,16 +31,18 @@ cmake -S . -B build/local -DPICO_SDK_PATH=/path/to/pico-sdk \
 cmake --build build/local -j4
 ```
 
-Build either optional image separately from the repository root.
+Build each optional image separately from the repository root.
 
 ```sh
 cmake --build build/local --target a2ext-vga-check -j4
 cmake --build build/local --target a2ext-vga-rom -j4
+cmake --build build/local --target a2ext-dvi-rom -j4
 ```
 
 The check image displays a standalone chart without bus capture. The
-[setup ROM](a2ext-vga/rom/README.md) responds to slot reads and provides
-a diskless menu. Both UF2 files appear at the build root.
+[VGA](a2ext-vga/rom/README.md) and [DVI](a2ext-dvi/rom/README.md)
+setup ROMs respond to slot reads and provide diskless menus. All three
+optional UF2 files appear at the build root.
 
 Run at repository root. The toolchain directory contains `bin/arm-none-eabi-gcc`
 and its newlib installation. If the compiler is already on PATH, the explicit

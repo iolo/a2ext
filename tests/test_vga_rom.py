@@ -1,10 +1,11 @@
-"""Execute a linked VGA menu with py65 and a slot-aware memory model."""
+"""Execute a linked VGA or DVI menu with py65 and a slot-aware memory model."""
 from pathlib import Path
 import sys
 from py65.devices.mpu6502 import MPU
 
 rom = Path(sys.argv[1]).read_bytes()
 assert len(rom) == 4096
+dvi = "--dvi" in sys.argv
 
 
 class Bus:
@@ -92,19 +93,29 @@ for slot in range(1, 8):
     probe(slot, 0xa0, None)
     probe(slot, 0xa0, 0xcdab)
     probe(slot, 0, 0xc823)
-    b = run(slot, '1234567890mchrDLF0FaFFv p i sNQ')
-    assert b'A2EXT VGA' in bytes(c & 127 for c in b.screens[0][:40])
-    assert b.writes == [(0,1), (0,2)] + [(1,n) for n in (1,2,3,16,32,48,64,128)] + [
-        (6,128), (6,0), (7,128), (7,0), (4,0), (4,1), (4,16), (4,26), (4,31)]
+    if dvi:
+        b = run(slot, '12345678mcDLF0FaFFv p i sNQ')
+        assert b'A2EXT DVI' in bytes(c & 127 for c in b.screens[0][:40])
+        assert b.writes == [(15,11), (15,22), (0,1), (0,2)] + [
+            (r,n) for r in (1,7) for n in range(3)] + [
+            (6,128), (6,0), (4,0), (4,1), (4,16), (4,26), (4,31), (15,0)]
+    else:
+        b = run(slot, '1234567890mchrDLF0FaFFv p i sNQ')
+        assert b'A2EXT VGA' in bytes(c & 127 for c in b.screens[0][:40])
+        assert b.writes == [(0,1), (0,2)] + [(1,n) for n in (1,2,3,16,32,48,64,128)] + [
+            (6,128), (6,0), (7,128), (7,0), (4,0), (4,1), (4,16), (4,26), (4,31)]
     assert any(s[:32] == bytes(range(32)) for s in b.screens)
     assert any(s[:32] == bytes((x//2)*17 for x in range(32)) for s in b.screens)
-    assert run(slot, 'THR Q').writes == [(8,1), (7,128), (7,0), (8,0)]
-    assert run(slot, 'SY').writes == [(4,2)]
+    if not dvi:
+        assert run(slot, 'THR Q').writes == [(8,1), (7,128), (7,0), (8,0)]
+    start, end = ([(15,11),(15,22)], [(15,0)]) if dvi else ([], [])
+    assert run(slot, 'SY').writes == start + [(4,2)] + end
     for status, message in enumerate((b'NO SAVE SPACE', b'VERIFY FAILED', b'COMMAND LOST'), 2):
         error = run(slot, 'SY Q', status)
-        assert error.writes == [(4,2)]
+        assert error.writes == start + [(4,2)] + end
         assert message in bytes(c & 127 for c in error.screens[2][:40])
-    assert run(slot, '\x1b').writes == []
+    assert run(slot, '\x1b').writes == start + end
 timeout = run(7, 'SY Q', 0x80)
+assert timeout.writes == start + [(4,2)] + end
 assert b'SAVE TIMEOUT' in bytes(c & 127 for c in timeout.screens[2][:40])
-print('6502 VGA ROM: seven slots, C800 selection/release, menu, previews, save and return passed')
+print('6502', 'DVI' if dvi else 'VGA', 'ROM: seven slots, C800 selection/release, menu, previews, save and return passed')

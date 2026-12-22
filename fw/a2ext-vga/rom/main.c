@@ -2,10 +2,17 @@
 #include "protocol.h"
 #include VIDEO_ROM_HEADER
 #include "config.h"
+#ifdef DVI_ROM
+#include "applebus/buffers.h"
+#include "render/render.h"
+void dvi_rom_start(void);
+#define VERSION_LABEL "DVI ROM v1"
+#else
 #define VERSION_LABEL "VGA ROM v3"
 #include "render.h"
 #include "vga.h"
 #include "buffers.h"
+#endif
 #include <string.h>
 #include "video_queue.h"
 #include <stdio.h>
@@ -74,6 +81,9 @@ static void bus_core(void) {
         if (--tag == 0) tag = TAG_START;
         if (!(early & low & (1u << A2EXT_GPIO_RES_N))) {
             owned = false;
+#ifdef DVI_ROM
+            config_lock();
+#endif
             if (!reset_held && !video_push(&video, 0, 0, true)) { reason = QUEUE; break; }
             reset_held = true;
             continue;
@@ -95,8 +105,10 @@ static void bus_core(void) {
         } else {
             if (video_event(a, read)) {
                 if (!video_push(&video, a, result >> 8, false)) { reason = QUEUE; break; }
+#ifndef DVI_ROM
             } else if (!read && (a == 0xc021 || a == 0xc02a)) {
                 config_write(a == 0xc021 ? 6 : 7, result >> 8);
+#endif
             }
             continue;
         }
@@ -117,6 +129,7 @@ fault:
     while (true) tight_loop_contents();
 }
 
+#ifndef DVI_ROM
 // Recreate the disk utility's HGR comparison on the VGA snapshot only.
 // Drawing into the Apple II's $2000 page could overwrite a resident program.
 static void dot(unsigned x, unsigned y, unsigned color) {
@@ -145,6 +158,7 @@ static void preview(void) {
     }
     render_hires(false);
 }
+#endif
 
 int main(void) {
     set_sys_clock_khz(252000, true);
@@ -158,18 +172,28 @@ int main(void) {
     video_bank_defaults(&shadow);
     vga_prepare_replies(&replies, firmware_rom);
     multicore_launch_core1(bus_core);
+#ifdef DVI_ROM
+    dvi_rom_start();
+    config_init();
+#else
     config_init();
     render_init();
     vga_init();
     unsigned resets = 0;
+#endif
     for (;;) {
         video_drain(&video, &shadow);
         config_poll();
+#ifdef DVI_ROM
+        dvi_snapshot(&shadow);
+        render_frame();
+#else
         unsigned now = atomic_load(&shadow.resets);
         if (now != resets) preview_active = false;
         resets = now;
         if (preview_active) preview();
         else render_frame(&shadow);
+#endif
         a2ext_poll();
         for (unsigned i=0; i<16 && report[position]; ++i) {
             if (!a2ext_try_send(report[position])) break;

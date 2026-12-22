@@ -32,6 +32,15 @@ with tempfile.TemporaryDirectory(prefix='a2ext-check-') as tmp:
          '-Itests/host','tests/test_vga_config.c','fw/a2ext-lib/shadow.c','fw/a2ext-vga/buffers.c','fw/a2ext-vga/colors.c',
          'fw/a2ext-vga/textfont/iiplus_us.c','fw/a2ext-vga/textfont/iie_us_enhanced.c','-o',config])
     run([config])
+    fonts = ROOT/'ref/A2DVI-Firmware/firmware/fonts'
+    if (fonts/'iie_uk_enhanced.c').is_file():
+        for model in ('IIE','IIPLUS'):
+            run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-fsanitize=undefined,bounds',
+                 '-DDVI_ROM=1',f'-DAPPLE_MODEL_{model}=1','-Itests/host','-Ifw/a2ext-lib/include',
+                 '-Ifw/a2ext-dvi','tests/test_dvi_config.c','fw/a2ext-dvi/applebus/buffers.c',
+                 'fw/a2ext-dvi/dvi/tmds_lores.c','fw/a2ext-dvi/dvi/tmds_dhgr.c',
+                 *sorted(fonts.glob(model.lower()+'_*.c')),fonts/'clone_pravetz_cyrillic.c','-o',config])
+            run([config])
     debug = Path(tmp)/'debug'
     run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-fsanitize=undefined,bounds',
          '-Ifw/a2ext-lib/include','-Ifw/a2ext-lib','-Ifw/a2ext-debug','tests/test_debug.c',
@@ -79,6 +88,8 @@ if a.firmware_from:
         targets = ['demo','debug','vga','dvi']
         if name != 'pattern':
             optional = ['vga-check']
+            if (fonts/'iie_uk_enhanced.c').is_file():
+                optional.append('dvi-rom')
             if (ROOT/'ref/AppleII-VGA/pico/textfont/textfont.c').is_file():
                 optional.append('vga-rom')
             else:
@@ -86,15 +97,17 @@ if a.firmware_from:
             run(['cmake','--build',dest,'--target',*['a2ext-'+t for t in optional],'-j4'],
                 root/f'{name}-optional.log')
             targets.extend(optional)
-            if 'vga-rom' in optional:
-                menu = dest/'fw/a2ext-vga/rom'/f'vga-{name.upper()}.rom'
+            for video in ('vga', 'dvi'):
+                if f'{video}-rom' not in optional:
+                    continue
+                menu = dest/f'fw/a2ext-{video}/rom'/f'{video}-{name.upper()}.rom'
                 data = menu.read_bytes()
-                assert len(data) == 4096 and data in (dest/'a2ext-vga-rom.bin').read_bytes()
+                assert len(data) == 4096 and data in (dest/f'a2ext-{video}-rom.bin').read_bytes()
                 assert all(data[slot*256+0xf0] == sum(data[0x800:0xe00]) % 256 for slot in range(1,8))
                 if importlib.util.find_spec('py65'):
-                    run(['python3','tests/test_vga_rom.py',menu])
+                    run(['python3','tests/test_vga_rom.py',menu] + (['--dvi'] if video == 'dvi' else []))
                 else:
-                    print('Skipping 6502 VGA menu execution: install py65 to enable')
+                    print(f'Skipping 6502 {video} menu execution: install py65 to enable')
         compiler=cache.get('PICO_TOOLCHAIN_PATH','')
         size=Path(compiler)/'bin/arm-none-eabi-size'
         run(['python3','tools/memory_report.py',dest,'--size-tool',size if size.exists() else 'arm-none-eabi-size'])

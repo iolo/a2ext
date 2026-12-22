@@ -141,6 +141,13 @@ menu:
     bit $c051
     bit $c052
     bit $c010
+.ifdef DVI_ROM
+    ldx slotx
+    lda #11
+    sta $c08f,x
+    lda #22
+    sta $c08f,x
+.endif
 main:
     lda #<screen
     ldx #>screen
@@ -164,8 +171,10 @@ waitkey:
     beq pattern
     cmp #'F'
     beq font
+.ifndef DVI_ROM
     cmp #'T'
     beq triangles
+.endif
     cmp #'I'
     beq about
     cmp #'S'
@@ -188,14 +197,21 @@ send:
     sta $c080,y
     jmp waitkey
 quit:
+.ifdef DVI_ROM
+    ldx slotx
+    lda #0
+    sta $c08f,x
+.endif
     jsr clear
     rts
 viewer:
     jmp viewchars
 pattern:
     jmp colors
+.ifndef DVI_ROM
 triangles:
     jmp preview
+.endif
 about:
     lda #<credits
     ldx #>credits
@@ -374,6 +390,7 @@ colors:
     bit $c051
     jmp main
 
+.ifndef DVI_ROM
 preview:
     ldx slotx
     lda #1
@@ -396,6 +413,7 @@ finish:
     sta $c088,x
     jmp main
 
+.endif
 rowslo:
 .repeat 24, i
     .byte <($400+(i .mod 8)*128+(i/8)*40)
@@ -405,7 +423,11 @@ rowshi:
     .byte >($400+(i .mod 8)*128+(i/8)*40)
 .endrep
 
+.ifdef DVI_ROM
+.include "menu.inc"
+.else
 .include "vga_menu.inc"
+.endif
 fonts:
     .byte " CHARACTER SET   /   PRESS 0-F",13,13
 .ifdef IIPLUS
@@ -421,9 +443,15 @@ fonts:
     .byte " A CYRILLIC        B-F DEFAULT",0
 .endif
 credits:
+.ifdef DVI_ROM
+    .byte " A2EXT DVI  /  APPLE II",13,13
+    .byte " BASED ON A2DVI BY THORSTEN BREHM,",13
+    .byte " MARK AIKENS AND DAVID KUDER",13,13
+.else
     .byte " A2EXT VGA  /  APPLE II",13,13
     .byte " BASED ON APPLEII-VGA BY",13
     .byte " MARK AIKENS AND DAVID KUDER",13,13
+.endif
     .byte " PRESS ANY KEY",0
 confirm:
     .byte " SAVE SETTINGS TO FLASH AND EXIT?",13,13

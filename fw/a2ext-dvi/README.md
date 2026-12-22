@@ -1,5 +1,8 @@
 # DVI firmware
 
+For the diskless Apple II setup menu, see the optional
+[active DVI setup ROM](rom/README.md). This page covers passive `a2ext-dvi.uf2`.
+
 Port of the bundled A2DVI-Firmware renderer and its libdvi serializer. Original
 MIT notices remain in the source, LICENSE, and libdvi/LICENSE. Text, lores,
 hires, mixed, page switching, 80-column, double-lores and double-hires paths

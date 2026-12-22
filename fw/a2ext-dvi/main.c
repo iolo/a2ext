@@ -15,6 +15,7 @@ static struct dvi_serialiser_cfg serial = {
     .pins_tmds={A2EXT_GPIO_DVI_D0_P,A2EXT_GPIO_DVI_D1_P,A2EXT_GPIO_DVI_D2_P},
     .pins_clk=A2EXT_GPIO_DVI_CLK_P, .invert_diffpairs=false,
 };
+#ifndef DVI_ROM
 int main(void) {
     /* Experimental: 252 MHz exceeds the rated 150 MHz. No voltage override. */
     set_sys_clock_khz(252000,true);
@@ -24,6 +25,9 @@ int main(void) {
 #else
     memcpy(character_rom,textfont_iie_us_enhanced,CHARACTER_ROM_SIZE);
 #endif
+#else
+void dvi_rom_start(void) {
+#endif
     DVI_INIT_RESOLUTION(640);
     tmds_color_load();
     dvi0.timing=&dvi_timing_640x480p_60hz; dvi0.ser_cfg=&serial;
@@ -32,8 +36,10 @@ int main(void) {
     dvi_register_irqs_this_core(&dvi0,DMA_IRQ_0);
     irq_set_priority(DMA_IRQ_0, PICO_DEFAULT_IRQ_PRIORITY);
     dvi_start(&dvi0);
+#ifndef DVI_ROM
     for (;;) {
         dvi_snapshot(&video_shadow);
         render_frame(); video_output_errors(dvi0.scanline_errors); video_poll();
     }
+#endif
 }

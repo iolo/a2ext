@@ -1,8 +1,12 @@
 // AppleII-VGA device_regs.c command protocol (MIT, see ../LICENSE).
 #include "config.h"
+#ifdef DVI_ROM
+#include "rom/settings.h"
+#else
 #include "buffers.h"
 #include "colors.h"
 #include "textfont/textfont.h"
+#endif
 #include <string.h>
 #include <stddef.h>
 #ifndef CONFIG_HOST_TEST
@@ -20,15 +24,23 @@ enum { SECTORS = 4, SAVED = 1, NO_SPACE, VERIFY_FAILED, COMMAND_LOSS };
 #endif
 typedef struct {
     uint32_t magic, version, sequence;
+#ifdef DVI_ROM
+    uint8_t scan, mono, phosphor, palette;
+#else
     uint8_t scan, mono, tint, smooth, fg, bg;
+#endif
     uint8_t font[CHARACTER_ROM_SIZE];
     uint32_t checksum;
 } settings_t;
+#ifndef DVI_ROM
 #define MAGIC 0x41475631u
+#endif
 #define VERSION (0x100u + MODEL)
 static union { settings_t s; uint8_t bytes[2304]; } image;
 _Static_assert(sizeof image == 2304, "flash page alignment");
+#ifndef DVI_ROM
 bool preview_active;
+#endif
 static unsigned offset;
 static int current;
 static uint32_t sequence;
@@ -45,7 +57,12 @@ static void commit(unsigned n) {
 #else
 static uint32_t sector_offset(unsigned n) {
     // Keep logical slots 0 and 1 at $FFE000 and $FFF000.
+#ifdef DVI_ROM
+    // Separate four sectors immediately below the VGA records.
+    return PICO_FLASH_SIZE_BYTES - (5u + n) * FLASH_SECTOR_SIZE;
+#else
     return PICO_FLASH_SIZE_BYTES - (n < 2 ? 2u - n : n + 1u) * FLASH_SECTOR_SIZE;
+#endif
 }
 static const uint8_t *sector(unsigned n) {
     return (const uint8_t *)(XIP_BASE + sector_offset(n));
@@ -54,10 +71,16 @@ static void commit(unsigned n) {
     // This target is copy_to_ram. The other core services the bus exclusively
     // from SRAM (including its ROM bytes) and must never be locked out.
     uint32_t addr = sector_offset(n);
+#ifndef DVI_ROM
     uint32_t irq = save_and_disable_interrupts();
+#endif
+    // DVI must service the DMA block lists every line. Its IRQ, vectors,
+    // constants and scanline buffers all reside in SRAM during flash I/O.
     flash_range_erase(addr, FLASH_SECTOR_SIZE);
     flash_range_program(addr, image.bytes, sizeof image);
+#ifndef DVI_ROM
     restore_interrupts(irq);
+#endif
 }
 #endif
 
@@ -70,23 +93,38 @@ static uint32_t checksum(const settings_t *s) {
 }
 static bool valid(const settings_t *s) {
     return s->magic == MAGIC && s->version == VERSION &&
-           s->fg < 4 && s->bg < 4 && s->checksum == checksum(s);
+#ifdef DVI_ROM
+           s->phosphor < 3 && s->palette < 3 && s->scan < 2 && s->mono < 2 &&
+#else
+           s->fg < 4 && s->bg < 4 &&
+#endif
+           s->checksum == checksum(s);
 }
 static void apply(void) {
     const settings_t *s = &image.s;
+#ifdef DVI_ROM
+    dvi0.scanline_emulation = s->scan;
+    mono_rendering = s->mono;
+    color_mode = s->phosphor;
+    tmds_color_load_lores(s->palette);
+    tmds_color_load_dhgr(s->palette);
+#else
     soft_scanline_emulation = s->scan;
     soft_monochrom = s->mono;
     soft_force_alt_textcolor = s->tint;
     soft_smooth_hires = s->smooth;
     mono_fg_color = mono_fg_colors[s->fg];
     mono_bg_color = mono_bg_colors[s->bg];
+#endif
     memcpy(character_rom, s->font, sizeof s->font);
 }
 static void defaults(void) {
     memset(&image, 0, sizeof image);
     image.s.magic = MAGIC;
     image.s.version = VERSION;
+#ifndef DVI_ROM
     image.s.fg = image.s.bg = 1;
+#endif
     memcpy(image.s.font, default_character_rom, CHARACTER_ROM_SIZE);
     apply();
 }
@@ -136,6 +174,9 @@ static command_t queue[COUNT];
 static atomic_uint head, tail;
 static atomic_bool dropped;
 void config_write(uint8_t reg, uint8_t value) {
+#ifdef DVI_ROM
+    if (!accept_command(reg, value)) return;
+#endif
     unsigned h = atomic_load_explicit(&head, memory_order_relaxed);
     unsigned next = (h+1) % COUNT;
     if (next == atomic_load_explicit(&tail, memory_order_acquire)) {
@@ -160,12 +201,17 @@ void config_poll(void) {
             if (v & 1) s->scan = true;
             if (v & 2) s->scan = false;
             break;
+#ifdef DVI_ROM
+        case 1: if (v < 3) s->phosphor = v; break;
+        case 7: if (v < 3) s->palette = v; break;
+#else
         case 1:
             if (v & 3) s->fg = v & 3;
             if (v & 0x30) s->bg = (v >> 4) & 3;
             if (v & 0x40) s->tint = true;
             if (v & 0x80) s->tint = false;
             break;
+#endif
         case 2: offset = v * 8u; break;
         case 3:
             s->font[offset] = v;
@@ -178,12 +224,19 @@ void config_poll(void) {
             } else if (v == 2) {
                 atomic_store(&save_status, atomic_load(&dropped) ? COMMAND_LOSS : save());
             } else if (v >= 16 && v < 32) {
+#ifdef DVI_ROM
+                unsigned index = v & 15;
+                memcpy(s->font, index < sizeof fonts / sizeof *fonts ? fonts[index] : fonts[0], CHARACTER_ROM_SIZE);
+#else
                 memcpy(s->font, character_roms[v & 15], CHARACTER_ROM_SIZE);
+#endif
             }
             break;
         case 6: s->mono = v >> 7; break;
+#ifndef DVI_ROM
         case 7: s->smooth = v >> 7; break;
         case 8: preview_active = v != 0; break;
+#endif
         }
         t = (t+1) % COUNT;
         atomic_store_explicit(&tail, t, memory_order_release);

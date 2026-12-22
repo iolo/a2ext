@@ -234,6 +234,23 @@ shadow policy retains RAM on reset and reacquires switches from bus accesses.
 IIe video assumes 80STORE and RAMWRT off and IOUDIS on at startup and reset.
 After capture loss, initialize switches explicitly before redrawing.
 
+## DVI setup ROM v1
+
+On 2026-12-21 the optional [DVI setup ROM](../fw/a2ext-dvi/rom/README.md)
+passed clean IIe and II/II+ builds. The linked 6502 code ran under py65
+in simulated slots 1–7, including checksum failure, unlock and relock,
+previews, save responses, timeout and return. Host tests exercised
+settings, palette and font changes, simulated flash readback and fallback.
+A follow-up run checked that an intervening register write cancels a
+partial unlock and that failed saves and full storage preserve the last
+good record. Both models passed the seven-slot menu replay for VGA
+and DVI. The VGA menu ROMs matched the versions before the shared
+code changes byte for byte. The IIe passive DVI binary differed from
+the previous local build only in the build date.
+
+The new active DVI image still needs a physical slot probe, monitor check,
+repeat saves and power-cycle reload. The report below concerns passive DVI.
+
 ## DVI bench retest
 
 On 2026-12-21 the user reported inverse `@` characters in text mode and

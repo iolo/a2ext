@@ -26,6 +26,7 @@ assembled-board qualification remains open.
 | AppleII-VGA renderer port | [a2ext-vga](fw/a2ext-vga/README.md) |
 | Optional VGA setup ROM and configuration disk interface | [a2ext-vga-rom](fw/a2ext-vga/rom/README.md) |
 | A2DVI renderer/libdvi port | [a2ext-dvi](fw/a2ext-dvi/README.md) |
+| Optional native 6502 DVI setup menu | [a2ext-dvi-rom](fw/a2ext-dvi/rom/README.md) |
 
 The carrier uses the **99.695 x 78.74 mm compact prototyping-card envelope**;
 the two video daughterboards are 45 x 45 mm. The Mockingboard prototype is hand-wired. Download the
@@ -61,9 +62,10 @@ The demo always enables USB stdio and slot ROM emulation. Video targets render h
 `A2EXT_VIDEO_TEST_PATTERN=ON` selects video test patterns.
 
 For a standalone monitor chart, build `a2ext-vga-check`. For diskless setup,
-initialize `ref/AppleII-VGA` before configuring CMake and build the optional
-[active VGA ROM](fw/a2ext-vga/rom/README.md). Run `PR#7` for slot 7.
-The default VGA image remains passive.
+build the optional [VGA ROM](fw/a2ext-vga/rom/README.md) or
+[DVI ROM](fw/a2ext-dvi/rom/README.md) with the corresponding font submodule.
+Check the slot bytes and expansion probe before running `PR#7` for slot 7.
+The default VGA and DVI images remain passive.
 
 The [verification record](docs/VERIFICATION.md) separates host replay, clean
 builds and ERC from unperformed physical tests. Renderer replay writes images
@@ -114,6 +116,7 @@ late replies and reset races, are documented in the library and demo guides.
 | VGA | RGB333, 640x480/60, 126 MHz system clock | Stable monitor output reported on IIe. DAC levels remain unverified |
 | VGA setup ROM | Optional active slot ROM, 252 MHz system clock | [Menu confirmed on IIe in slots 1 and 7](docs/VERIFICATION.md#apple-iie-vga-setup-rom-v2) and [repeat saves confirmed with v3](docs/VERIFICATION.md#apple-iie-vga-setup-rom-v3) |
 | DVI | TMDS via PIO1/PWM, 640x480/60, experimental 252 MHz | [User confirmed working output](docs/VERIFICATION.md#dvi-bench-retest) with the revised IIe build. Signal margins and sustained operation remain unverified |
+| DVI setup ROM | Optional active slot ROM, 252 MHz system clock | 6502 replay in slots 1–7. Hardware test pending |
 | Active demo | Slot registers/ROM, C800 ownership, USB CDC, UART, IRQ/NMI | IIe slot 7 cold start, ROM and UART confirmed by user. Timing and interrupts unverified |
 | Mockingboard | Two VIAs, two AYs, SSI-263 model, stereo I²S to PCM5102A | [252 MHz check v18 passed Quick Audit and Full Soak](docs/VERIFICATION.md#mockingboard-prototype). Standard 150 MHz hardware verification pending |
 
@@ -129,4 +132,4 @@ This project adapts [a2pico](https://github.com/oliverschmidt/a2pico),
 [rallepalaveev fork](https://github.com/rallepalaveev/AppleII-VGA), and
 [A2DVI-Firmware](https://github.com/ThorstenBr/A2DVI-Firmware), including libdvi.
 Original MIT notices are retained alongside the ports. See
-[attribution and revisions](docs/ATTRIBUTION.md). The optional VGA ROM builds fonts directly from the AppleII-VGA submodule.
+[attribution and revisions](docs/ATTRIBUTION.md). The setup ROMs use fonts from the AppleII-VGA and A2DVI-Firmware submodules.

@@ -102,5 +102,27 @@ int main(int argc,char **argv) {
     }
     host_time=1000000; atomic_store(&shadow.flags,A2EXT_TEXT); dvi_snapshot(&shadow); row=48; memset(pixels,0,sizeof pixels);
     render_frame(); assert(row==432); save_frame(argv[1],"text40_flash");
-    puts("DVI: actual renderer replay, TMDS decoding and dimensions passed");
+    // Exercise the setup ROM's monochrome paths with the last phosphor
+    // table. Every lit dot should have red and green, with blue off.
+    mono_rendering=true;
+    color_mode=2;
+    for(unsigned i=0;i<sizeof cases/sizeof *cases;++i) {
+        uint32_t flags=cases[i].flags;
+#ifdef APPLE_MODEL_IIPLUS
+        flags &= 15;
+#endif
+        atomic_store(&shadow.flags,flags);
+        dvi_snapshot(&shadow);
+        row=48;
+        render_frame();
+        assert(row==432);
+        bool lit=false;
+        for(unsigned y=48;y<432;++y)
+            for(unsigned x=40;x<600;++x) {
+                assert(pixels[y][x][2] <= 1); // balanced TMDS black is 0/1
+                if(pixels[y][x][0] > 250 && pixels[y][x][1] > 120) lit=true;
+            }
+        assert(lit);
+    }
+    puts("DVI: color and monochrome renderer replay, TMDS decoding and dimensions passed");
 }
