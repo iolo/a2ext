@@ -25,12 +25,16 @@ def test_audio():
     pc = x = last_clock = 0
     sent, received, ws = 0, [], []
     data = None
-    for tick in range(129):
+    trace = []
+    while len(received) < len(bits) and len(trace) < 400:
         op, *args = code[pc]
         pc += 1
+        delay = int(args.pop()[1:-1]) if args[-1].startswith("[") else 0
         side = int(args[-1])
         clock = side & 1
-        if op == "set":
+        if op == "nop":
+            pass
+        elif op == "set":
             x = int(args[1])
         elif op == "out":
             assert clock == 0
@@ -45,11 +49,49 @@ def test_audio():
         if clock and not last_clock and data is not None:
             received.append(data)
             ws.append(side >> 1)
+        state = (clock, side >> 1, data)
+        if trace:
+            assert sum(a != b for a, b in zip(trace[-1], state)) <= 1
+        trace.extend([state] * (delay + 1))
         last_clock = clock
         if pc == len(code):
             pc = labels["wrap"]
+    assert [b for b, l, d in trace] == [1]*3 + ([0]*3 + [1]*3)*64
     assert received == bits
     assert ws == ([0]*15 + [1]*16 + [0])*2
+    assert listen(trace) == [words[1]]
+    assert not listen([(0, l, d) for b, l, d in trace])
+    assert not listen([(b, 1, d) for b, l, d in trace])
+    assert listen([(b, l, 0) for b, l, d in trace]) == [0]
+
+
+def listen(trace):
+    code, labels = program("audio.pio", "mb_listen")
+    pc = x = word = 0
+    frames = []
+    for bck, lck, din in trace:
+        for _ in range(29):  # 252 MHz receiver, 8.4672 MHz transmitter
+            op, *args = code[pc]
+            if op == "wait":
+                if {37:bck, 38:lck}[int(args[2])] != int(args[0]):
+                    break
+            elif op == "set":
+                x = int(args[1])
+            elif op == "in":
+                assert args == ["pins", "1"]
+                word = word << 1 | din
+            elif op == "jmp":
+                if x:
+                    x -= 1
+                    pc = labels[args[1]]
+                    continue
+            elif op == "push":
+                frames.append(word)
+                word = 0
+            else:
+                raise AssertionError(op)
+            pc = (pc+1) % len(code)
+    return frames
 
 
 class Bus:

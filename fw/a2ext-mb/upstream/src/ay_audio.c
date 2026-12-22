@@ -179,7 +179,9 @@ void ay_audio_produce_pcm(int16_t *pcm_buffer, int num_samples) {
         if (ssi_active) {
             float speech = ssi263_render_sample(&mb_ssi263) * 30000.0f;
             l += speech;
+#ifndef MB_SPEECH_LEFT_ONLY
             r += speech;
+#endif
         }
 
         if (l > 32767.0f) l = 32767.0f;

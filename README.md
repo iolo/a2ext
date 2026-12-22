@@ -115,7 +115,7 @@ late replies and reset races, are documented in the library and demo guides.
 | VGA setup ROM | Optional active slot ROM, 252 MHz system clock | [Menu confirmed on IIe in slots 1 and 7](docs/VERIFICATION.md#apple-iie-vga-setup-rom-v2) and [repeat saves confirmed with v3](docs/VERIFICATION.md#apple-iie-vga-setup-rom-v3) |
 | DVI | TMDS via PIO1/PWM, 640x480/60, experimental 252 MHz | [User confirmed working output](docs/VERIFICATION.md#dvi-bench-retest) with the revised IIe build. Signal margins and sustained operation remain unverified |
 | Active demo | Slot registers/ROM, C800 ownership, USB CDC, UART, IRQ/NMI | IIe slot 7 cold start, ROM and UART confirmed by user. Timing and interrupts unverified |
-| Mockingboard | Two VIAs, two AYs, SSI-263 model, stereo I²S to PCM5102A | Model/PIO/build/ERC pass. Slot timing and analog output await bring-up |
+| Mockingboard | Two VIAs, two AYs, SSI-263 model, stereo I²S to PCM5102A | [252 MHz check v18 passed Quick Audit and Full Soak](docs/VERIFICATION.md#mockingboard-prototype). Standard 150 MHz hardware verification pending |
 
 US enhanced IIe and US II/II+ fonts are bundled. Unenhanced IIe-specific font,
 PAL color emulation, Videx/Video7 interfaces, IIc/IIgs, language-card/RamWorks

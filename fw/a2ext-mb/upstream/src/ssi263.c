@@ -9,6 +9,9 @@
 
 #include "ssi263_internal.h"
 #include <string.h>
+#ifdef MB_CHECK
+#include "speech_check.h"
+#endif
 
 // 64-phoneme acoustic target table derived from SSI-263P parameter ROM
 const ssi263_phoneme_spec_t ssi263_phonemes[SSI263_PHONEME_COUNT] = {
@@ -226,6 +229,10 @@ static void ssi263_apply_event(ssi263_t *ssi, const ssi263_event_t *ev, uint64_t
         }
     } else if (ev->reg == SSI263_REG_INFLECT || ev->reg == SSI263_REG_RATEINF) {
         ssi263_update_inflection(ssi);
+        // A register 1 write acknowledges a pending request (T263_6).
+        // In-flight pitch changes must leave the current deadline alone.
+        if (ev->reg == SSI263_REG_INFLECT && ssi->ar_state && !ssi->power_down)
+            ssi263_start_phoneme(ssi, now_us);
     } else if (ev->reg == SSI263_REG_DURPHON && !ssi->power_down) {
         // Writing REG0 while powered up starts the phoneme and clears A/R.
         ssi263_start_phoneme(ssi, now_us);
@@ -239,6 +246,9 @@ void ssi263_process_events(ssi263_t *ssi, uint64_t now_us) {
         uint32_t head = __atomic_load_n(&ssi->head, __ATOMIC_ACQUIRE);
         __atomic_store_n(&ssi->tail, head, __ATOMIC_RELEASE);
         ssi263_reset_state(ssi);
+#ifdef MB_CHECK
+        mb_speech_check.current.count = 0;
+#endif
         ssi->reset_ack = req;
     }
 
@@ -246,6 +256,9 @@ void ssi263_process_events(ssi263_t *ssi, uint64_t now_us) {
     ssi263_event_t ev;
     while (ssi263_pop_event(ssi, &ev)) {
         ssi263_apply_event(ssi, &ev, now_us);
+#ifdef MB_CHECK
+        mb_capture_speech(&mb_speech_check, ssi, ev.reg, now_us);
+#endif
         drained = true;
     }
     if (drained) {

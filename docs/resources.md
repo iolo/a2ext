@@ -12,6 +12,8 @@ to check the generated firmware header. Use Pico SDK 2.2.0 (commit
 | VGA (exclusive with DVI) | PIO1 / 16 | SM0-2 | 28 of 32 | 1 |
 | DVI (exclusive with VGA) | PIO1 / 16 | SM0-2 | 2 shared words | 6 |
 | Demo and VGA ROM responder | PIO0 / 0 and PIO2 / 16 | SM0 in each | 5 and 32 respectively | CPU FIFO service |
+| Mockingboard slot | PIO0 / 0 and PIO2 / 16 | SM0 in each | 3 and 32 respectively | CPU FIFO service |
+| Mockingboard audio | PIO1 / 16 | SM0 TX, optional SM1 RX | 14 TX plus 9 for diagnostics | 1 TX, plus 1 RX for v25/v26 |
 | Generic response/observer | PIO0 / 0 and PIO2 / 16 | SM0 in each | 27 | CPU FIFO service |
 | Active delayed paired sample | Same two blocks | SM1 in each | 3 additional | CPU FIFO service |
 
@@ -98,6 +100,13 @@ DMA and shadow allocations. The program runs from SRAM.
 Sources: bundled VGA/DVI references and the
 [RP2350 SDK PIO documentation](https://www.raspberrypi.com/documentation/pico-sdk/hardware.html).
 
+## Mockingboard clocks
+
+The standard image uses 150 MHz. All diagnostic images use 252 MHz
+and give the slot core bus priority. Both target a 126 MHz bus PIO
+clock and 44.1 kHz stereo output. Only the diagnostic firmware was
+tested with mb-audit on hardware. See the [build comparison](../fw/a2ext-mb/README.md#choosing-an-image).
+
 ## Implemented clocks and scheduling
 
 Both backends use a 25.2 MHz pixel clock, 800 pixels/line and 525 lines/frame:
@@ -128,7 +137,8 @@ P3 default IIe release build with SDK 2.3.1 (bytes, including minimum heap and b
 | VGA chart | 15,904 | 0 | 516,576 |
 | VGA setup ROM | 352,144 | 0 | 180,336 |
 | DVI | 272,924 | 31,744 | 227,812 |
-| Mockingboard | 70,532 | 0 | 461,948 |
+| Mockingboard standard | 71,164 | 0 | 461,316 |
+| Mockingboard check v26 | 302,660 | 0 | 229,820 |
 
 The DVI allowance covers 30,720 bytes of TMDS data plus 1 KiB for queues and
 allocation overhead; minimum heap already counted above makes this conservative.

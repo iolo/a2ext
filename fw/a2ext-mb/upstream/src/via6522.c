@@ -43,7 +43,7 @@ void MB_TIME_CRITICAL(via6522_reset)(via6522_t *via) {
     via->in_a = 0xFF;
     via->in_b = 0xFF;
 
-    via->t1_latch = 0xFFFF;
+    // Both T1 latch bytes survive /RES. Only via6522_init seeds them.
     via->t1_counter = 0xFFFF;
     via->t1_underflowed = true;
     via->timer_running = TIMER_T1_RUNNING;
@@ -82,11 +82,9 @@ void MB_TIME_CRITICAL(via6522_write)(via6522_t *via, uint8_t reg, uint8_t data) 
     case REG_T1CH: // $05
         // 6522 spec: writes to T1C-H write high-order latch, transfer entire latch
         // into counter, clear IFR bit 6, and start Timer 1 counting.
-        // Method A: In real 6522 hardware, the first decrement occurs on cycle 2 following the write.
-        // Pre-initializing t1_counter to (latch + 1) ensures that after 15 Phi0 ticks,
-        // exactly 14 decrements have taken effect, yielding N - 14 ($F1 for N=$FF).
         via->t1_latch = (via->t1_latch & 0x00FF) | ((uint16_t)data << 8);
-        via->t1_counter = via->t1_latch + 1;
+        via->t1_counter = via->t1_latch;
+        via->timer_running &= ~TIMER_T1_RELOAD;
         via->timer_running |= TIMER_T1_RUNNING;
         via->t1_underflowed = false;
         via->ifr &= ~0x40;
@@ -98,9 +96,8 @@ void MB_TIME_CRITICAL(via6522_write)(via6522_t *via, uint8_t reg, uint8_t data) 
         break;
 
     case REG_T1LH: // $07
-        // 6522 spec: writes to T1L-H update high-order latch, clear IFR bit 6, and reset one-shot state
+        // T1L-H clears IFR6 but preserves one-shot state. Only T1C-H rearms it.
         via->t1_latch = (via->t1_latch & 0x00FF) | ((uint16_t)data << 8);
-        via->t1_underflowed = false;
         via->ifr &= ~0x40;
         break;
 
@@ -111,11 +108,10 @@ void MB_TIME_CRITICAL(via6522_write)(via6522_t *via, uint8_t reg, uint8_t data) 
     case REG_T2CH: // $09
         // 6522 spec: writes to T2C-H write high-order latch, transfer entire latch
         // into counter, clear IFR bit 5, and start Timer 2 counting.
-        // Method A: In real 6522 hardware, the first decrement occurs on cycle 2 following the write.
-        // Pre-initializing t2_counter to (latch + 1) ensures that after 15 Phi0 ticks,
-        // exactly 14 decrements have taken effect, yielding N - 14 ($F1 for N=$FF).
+        // The bus ticks before committing writes and samples reads before
+        // ticking. The load cycle already leaves the new count untouched.
         via->t2_latch = (via->t2_latch & 0x00FF) | ((uint16_t)data << 8);
-        via->t2_counter = via->t2_latch + 1;
+        via->t2_counter = via->t2_latch;
         via->timer_running |= TIMER_T2_RUNNING;
         via->t2_armed = (via->acr & 0x20) ? 0 : 1;
         via->t2_underflowed = false;
@@ -165,22 +161,10 @@ void MB_TIME_CRITICAL(via6522_write)(via6522_t *via, uint8_t reg, uint8_t data) 
 bool MB_TIME_CRITICAL(via6522_sync_tick)(via6522_t *via) {
     bool irq = false;
 
-    if (via->timer_running & TIMER_T1_RUNNING) {
-        if (via->t1_counter == 0) {
-            if (via->acr & 0x40) {
-                via->ifr |= 0x40;
-                irq = true;
-            } else {
-                if (!via->t1_underflowed) {
-                    via->ifr |= 0x40;
-                    via->t1_underflowed = true;
-                    irq = true;
-                }
-            }
-            via->t1_counter = via->t1_latch;
-        } else {
-            via->t1_counter--;
-        }
+    if (via6522_tick_t1(via) && ((via->acr & 0x40) || !via->t1_underflowed)) {
+        via->ifr |= 0x40;
+        if (!(via->acr & 0x40)) via->t1_underflowed = true;
+        irq = true;
     }
 
     if (!(via->acr & 0x20)) {

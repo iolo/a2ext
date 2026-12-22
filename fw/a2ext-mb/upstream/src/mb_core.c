@@ -52,7 +52,8 @@ bool MB_TIME_CRITICAL(mb_core_ssi263_sync_ca1)(void) {
 
 static uint32_t audio_event_count[MB_NUM_QUEUES] = {0};
 
-// AY register address latch state for each VIA (R0-R15)
+// Reset leaves no register selected until the next LATCH command.
+enum { AY_NO_REGISTER = 0xff };
 static uint8_t ay_selected_reg[MB_NUM_VIAS];
 
 // AY-3-8913 register bit masks (R0-R15), kept in SRAM on ARM to avoid XIP stalls on Core 1
@@ -90,14 +91,16 @@ static __always_inline void handle_ay_orb_write(via6522_t *target_via, uint8_t d
         ay_selected_reg[via_idx] = target_via->ora & 0x0F;
     } else if (ctrl == 0x06) { // WRITE
         uint8_t reg = ay_selected_reg[via_idx];
+        if (reg == AY_NO_REGISTER) return;
         ay_regs[via_idx][reg] = target_via->ora & ay_reg_mask[reg];
         audio_queue_push(&mb_audio_queues[via_idx], reg, target_via->ora);
     } else if (ctrl == 0x05) { // READ
         uint8_t reg = ay_selected_reg[via_idx];
-        target_via->in_a = ay_regs[via_idx][reg];
+        target_via->in_a = reg == AY_NO_REGISTER ? 0xff : ay_regs[via_idx][reg];
     } else if (ctrl == 0x04) { // INACTIVE
         target_via->in_a = 0xFF;
     } else if (ctrl == 0x00) { // RESET
+        ay_selected_reg[via_idx] = AY_NO_REGISTER;
         for (int r = 0; r < 16; r++) {
             ay_regs[via_idx][r] = 0;
         }
@@ -111,7 +114,7 @@ void mb_core_init(void) {
     mb_tick_pending_irq = false;
     for (int i = 0; i < MB_NUM_VIAS; i++) {
         via6522_init(&mb_vias[i]);
-        ay_selected_reg[i] = 0;
+        ay_selected_reg[i] = AY_NO_REGISTER;
         for (int r = 0; r < 16; r++) {
             ay_regs[i][r] = 0;
         }
@@ -129,7 +132,7 @@ void MB_TIME_CRITICAL(mb_core_reset)(void) {
     mb_diag.irq_line_asserted = false;
     for (int i = 0; i < MB_NUM_VIAS; i++) {
         via6522_reset(&mb_vias[i]);
-        ay_selected_reg[i] = 0;
+        ay_selected_reg[i] = AY_NO_REGISTER;
         for (int r = 0; r < 16; r++) {
             ay_regs[i][r] = 0;
         }
@@ -172,7 +175,6 @@ void MB_TIME_CRITICAL(mb_core_handle_t1_underflow)(int via_idx, bool *irq_update
             *irq_updated = true;
         }
     }
-    via->t1_counter = via->t1_latch;
 }
 
 void MB_TIME_CRITICAL(mb_core_handle_t2_underflow)(int via_idx, bool *irq_updated) {

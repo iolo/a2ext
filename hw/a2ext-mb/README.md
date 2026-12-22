@@ -13,7 +13,7 @@ Use the six-pin HiLetgo breakout with its onboard stereo line jack and a P3 carr
 | GND | 16 or 20 | Common ground, including the divider return |
 | VIN | 19 | Fused slot-derived +5V_DB |
 
-**Fit both sense resistors.** Wire 2.2 kΩ from breakout VIN to IDC6 (GPIO40) and 3.3 kΩ from IDC6 to ground. At 5 V the midpoint is 3.0 V. GPIO40 is a 3.3 V input. With the divider disconnected the firmware keeps the audio pins high-impedance. Leave IDC17 (+3V3) open. The [wiring sheet](a2ext-mb.pdf) and [editable schematic](a2ext-mb.kicad_sch) show every connection.
+**Fit both sense resistors.** IDC19 (`+5V_DB`) feeds both M1 VIN and R1. Connect R1 (2.2 kΩ) from IDC19 to IDC6 and R2 (3.3 kΩ) from IDC6 to ground. IDC6 carries `VIN_SENSE` back to RP2350B GPIO40, a 3.3 V input. With 5 V on IDC19, expect about 3.0 V on IDC6 even if the DAC module is absent. With the divider disconnected the firmware keeps the audio pins high-impedance. Leave IDC17 (+3V3) open. The [wiring sheet](a2ext-mb.pdf) and [editable schematic](a2ext-mb.kicad_sch) show every connection.
 
 Use the breakout's factory straps first. The expected logic levels are FLT low, DEMP low, XSMT high and FMT low. If the clocks are present but the jack is silent, check XSMT and FMT against the module's own ground and regulated 3.3 V. HiLetgo board variants can have different H/L markings. The onboard jack feeds a line input or powered speakers. [Breakout notes](https://github.com/pschatzmann/arduino-audio-tools/wiki/External-DAC#hiletgo-pcm5102-i2s-iis-lossless-digital-audio-dac-decoder) · [PCM5102A clocking and output specifications](https://www.ti.com/lit/ds/symlink/pcm5102a.pdf)
 
@@ -31,4 +31,4 @@ Insert a switch between IDC19 and the junction feeding breakout VIN and R1.
 Scope VIN sense and BCK while opening and closing the switch. Clock output
 should resume only after VIN sense has been continuously high for at least 10 ms.
 
-Physical results are pending. This revision supplies a wiring schematic and a breakout prototype. Board dimensions and connector clearances for a future fabricated daughterboard need measurements of the actual module.
+The [slot 4 checkout record](../../docs/VERIFICATION.md#mockingboard-prototype) covers the diagnostic builds. Analog separation and the cause of intermittent speech noise remain open. This revision supplies a wiring schematic and a breakout prototype. Board dimensions and connector clearances for a future fabricated daughterboard need measurements of the actual module.

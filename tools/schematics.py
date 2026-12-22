@@ -297,7 +297,10 @@ def mockingboard():
     b.text("Mockingboard stereo line output", 17.78, 17.78, 2.54)
     b.text("Connect by printed terminal name. Use the onboard jack for powered speakers or line input.", 17.78, 27.94)
     b.text("I2S mode: FMT low, XSMT high, DEMP low, FLT low. SCK is grounded.", 17.78, 35.56)
-    b.text("Power sense at J1 pin 6 measures about 3.0 V with 5.0 V on VIN.", 17.78, 154.94)
+    b.text("Daughterboard power sense", 17.78, 107.95, 2.54)
+    b.text("+5V_DB from J1 pin 19 feeds both M1 VIN and R1.", 17.78, 115.57)
+    b.text("VIN_SENSE goes to RP2350B GPIO40 (input) via J1 pin 6.", 17.78, 144.78)
+    b.text("Expect about 3.0 V at pin 6 when +5V_DB is 5.0 V, even with M1 removed.", 17.78, 152.4)
     b.save()
 
 

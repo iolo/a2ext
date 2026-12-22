@@ -46,6 +46,7 @@
 
 #define TIMER_T1_RUNNING 0x01
 #define TIMER_T2_RUNNING 0x02
+#define TIMER_T1_RELOAD  0x04
 
 typedef struct {
     // 6522 register state
@@ -67,7 +68,7 @@ typedef struct {
     uint16_t t1_latch;
     uint16_t t1_counter;
     bool     t1_underflowed;
-    uint8_t  timer_running; // bit 0: T1 running, bit 1: T2 running
+    uint8_t  timer_running; // TIMER_* flags
 
     // Timer 2 state
     uint16_t t2_latch;
@@ -77,6 +78,20 @@ typedef struct {
 } via6522_t;
 
 typedef via6522_t via_t;
+
+// T1 reads N, N-1, ..., 0, $FFFF, N. Keep reload state distinct from a
+// legitimate $FFFF load. Underflow is signalled on the 0 -> $FFFF tick.
+static inline bool via6522_tick_t1(via6522_t *via) {
+    if (!(via->timer_running & TIMER_T1_RUNNING)) return false;
+    if (via->timer_running & TIMER_T1_RELOAD) {
+        via->timer_running &= ~TIMER_T1_RELOAD;
+        via->t1_counter = via->t1_latch;
+        return false;
+    }
+    if (via->t1_counter-- != 0) return false;
+    via->timer_running |= TIMER_T1_RELOAD;
+    return true;
+}
 
 void via6522_init(via6522_t *via);
 void via6522_reset(via6522_t *via);

@@ -41,10 +41,159 @@ installed, both menu builds passed emulated entry, expansion ROM selection
 and release, previews, save and return in slots 1–7. Host tests use undefined-behavior/bounds
 sanitizers. References are not modified and tests do not flash hardware.
 
+## Mockingboard prototype
+
 The wired Mockingboard prototype was added on 2026-12-03. Its six schematic nets,
 PIO stereo framing, slot selection, timer IRQ and VIA read side effects have
 software checks. The physical checkout covers VIN, both analog channels and
-Apple II bus timing. [Mockingboard checkout](../fw/a2ext-mb/README.md)
+Apple II bus timing. Use [mb-audit on the Apple II](../fw/a2ext-mb/README.md#mockingboard-compatibility-with-mb-audit)
+as the primary compatibility check.
+
+**Check v18 at 252 MHz passed both mb-audit v1.60 runs** on a 65C02 host in slot 4
+(C/C, SP U). Both final screens showed “Reset tests passed” and “All tests
+passed”. Quick Audit reported $000373 (883) and Full Soak reported
+$03343F (209,983). Speech alternated unpredictably between voice and
+noise with no reliable link to boot type. These results do not establish hardware compatibility for the
+150 MHz standard image or the v26 diagnostic.
+
+Earlier slot 4 testing reported failures on
+both VIAs in Tune Test v1.5A and an expected $60 versus actual $E0 in
+phasor-1 v0.3.
+
+**Check v6 played music on hardware.** Tune Test v1.5A played *Bear A Grudge*
+for over 32 seconds on a 65C02 host with the card in slot 4. The display
+showed C/C and both AY chips enabled. Use v6 as the playback baseline.
+
+The separate mb-audit v1.60 quick audit identified slot 4 as
+C/C with SP U and stopped at 11:04:00 (Timer 2, expected $F1, actual $F2).
+The host model reproduced $F2 before the v7 fix and returned $F1 afterwards
+on both VIAs.
+
+Check v7 still played music. Quick and soak both failed. The v1.60 soak
+screen showed 11:0A:02 (7B), expected $FF, actual $A0. This is the
+[Timer 1 underflow read](https://github.com/tomcw/mb-audit/blob/v1.60/chip-6522.a#L2001-L2049).
+The host model returns $FF. Check v8 schedules underflow work earlier to
+give the next read more time. A missed bus reply is still a hypothesis.
+Record the first quick failure and LED pattern before rebooting. Four
+short flashes indicate at least one missed mapped read since power-up.
+
+A subsequent v1.60 quick audit in slot 4 reported 11:0F:00, expected
+$40 and actual $00. Both Timer 1 flag boundary cases pass in the host
+model. Check v9 advanced to 11:14:02 in slot 4. Its $00/$00 timeout
+is consistent with losing a one-shot Timer 2 event during an IFR write.
+The four-timer host regression failed with v9 event ordering and passed
+with v10. The v10 Quick Audit passed that point and stopped at
+11:15:04 (expected $00, actual $40). The host model reproduced Timer 1
+setting IFR6 again after a high-latch write. The v11 regression passes
+on both modeled VIAs. Check v11 advanced past 11:15:04 on hardware.
+
+In slot 4, check v11 passed speech, music and the Timer 2 high-byte soak.
+Quick Audit stopped at 11:2F:00 (VIA B) and full soak at 11:0F:00 (30)
+(VIA A). Both reported $40 expected and $00 actual for Timer 1 flag
+readback. Check v12 prioritizes these reads and compares the sampled
+data pins to the IFR value. Hardware verification is pending.
+
+**Check v9 passed the Timer 2 high-byte soak.** In slot 4 on the 65C02
+host, phasor-1 v0.3 (option E) reported `6522 T2C_H tested OK`.
+Check v10 passed that test again, along with speech playback (C) and
+music playback (D). The v10 full soak (B) stopped at 11:0F:00 (4A),
+expected $40, actual $00. Quick Audit got past this Timer 1 flag
+boundary check on the same build. Track it separately from the
+11:15:04 latch-write failure addressed in v11.
+
+A repeat v11 audit reached the AY891x tests and stopped at 21:13:02
+(expected $00, actual $42). The host model reproduced the stale AY
+register selection after chip reset. The regression passes on both
+modeled chips with v13, which includes the v12 IFR changes. On both cold and warm boots, v13 stopped before the AY tests.
+The direction-register sweep returned $A0 for both VIAs (50:05:00
+expected $2C and 60:01:00 expected $F6). Check v14 restores the v11
+bus loop and retains the AY reset fix. Both v14 boot tests failed.
+The photographed run reached 11:2F:00 (expected $40, actual $00).
+Three short LED flashes followed by a long one confirmed at least one
+missed IFR response since power-up. The indicator cannot identify the
+exact missed cycle. A brief noise was reported once on v14.
+
+With v15 bus arbitration and IRQ changes, slot 4 reached SSI263
+41:01:01 (expected $00, actual $40) with a slow LED blink. A short
+noise occurred on both cold and warm starts during the audit. The
+preceding test plays “Classic Adventure”. The sound source is unconfirmed.
+The v16 host regression covers VIA A timer acknowledgements on speech
+reads and preservation on writes. The slot 4 v16 photo shows SSI263
+41:06:03 (expected $FF, actual $40), past 41:01. The noise recurred on
+both cold and warm starts. The v17 host test verifies four completions,
+CA1 acknowledgement alone, register 1 rearming and power-down. Quick Audit
+on slot 4 with v17 produced audible speech and reached the reset prompt.
+Ctrl+Reset failed 13:F1:02 (expected $34, actual $FF). Esc skipped the
+reset check and reached the interactive tone test. The host model reproduced
+the mismatch. Check v18 preserves both Timer 1 latch bytes on each VIA
+across slot reset. A further Ctrl+Reset during interactive
+tones produced an overlaid 43:FF:00 message ($00 expected and actual).
+This is consistent with re-entry into mb-audit’s reset handler after
+the prompted test had passed.
+Check v19 adds local speech replay. With the quiet v20 build, noise
+persisted after a long power-off and through several warm restarts.
+Speech eventually became recognizable and remained so after a brief
+power-off. The user reproduced noisy Quick Audit speech by powering off,
+unplugging the audio cable, powering on and then reconnecting the cable.
+VIN sense monitors the
+slot supply and the I²S monitor samples the RP2350 pads. Neither measures
+the analog jack output.
+
+With v21 left-only speech, live playback was noisy while KEY replay
+produced clear voice. Three flashes indicated a saved register 0 write
+count other than 18. The count alone cannot establish a dropped write.
+With v22 Quick Audit and both KEY clips were noisy. One flash indicated
+that the sample count was within 10% of the duration predicted by the
+saved commands. Both clips depended on those commands.
+
+Check v23 uses fixed Classic Adventure commands for the second clip.
+Its host rendering matched the earlier reference across all 52,980
+samples. Quick Audit and both KEY clips were noisy, then all three
+were clear after a warm boot. The reported long blink could be the
+normal heartbeat, so the command comparison result remains uncertain.
+The fixed clip can fail independently of the captured command values.
+
+Check v24 repeats the fixed reference three times with an I²S clock
+halt before the last clip. After a cold reboot, Quick Audit and all
+three KEY clips sounded noisy. Another KEY tap gave three noisy clips.
+The LED looked normal. A one-time error was also reported without a
+code. Clock interruption did not restore speech in this trial.
+
+Check v25 embeds the host-rendered WAV payload and compares alternate
+I²S frames at the RP2350 pads. The compiled binary contained all 52,980
+reference samples byte for byte. Slot 4 results in order were
+
+| Boot | Quick Audit | KEY recording | Flashes per group |
+| --- | --- | --- | --- |
+| Cold | Noise | Noise | 1 |
+| First warm | Noise | Voice | 1 |
+| Second warm | Voice | Voice | 1 |
+
+All 26,490 sampled stereo frames matched during each KEY playback,
+including the noisy one. This comparison excludes Quick Audit itself,
+the intervening frames, timing at the DAC and the analog output.
+Repeating KEY without rebooting did not restore speech in a later run.
+After a warm reboot Quick Audit reported "No Mockingboard detected!"
+until a cold boot. After that cold boot Quick Audit sounded noisy and
+the KEY recording was clear. No LED report accompanied that sequence.
+Elapsed time alone did not consistently restore speech.
+
+Check v26 tests one explanation for persistent loss of detection. A
+receive FIFO stall can stop the v25 slot responder until power-off.
+The v26 diagnostic reinitializes it after physical reset and qualified
+host clocks. No reliable change was observed with v26. Speech returned after the
+audio plug was reseated on one occasion. A cable or jack contact issue
+is plausible. The cause remains unconfirmed, and slot recovery after a
+verified stall has not been demonstrated. Keep v26 as the diagnostic
+baseline. See the [checkout guide](../fw/a2ext-mb/README.md#current-diagnostic-image)
+and [earlier experiments](../fw/a2ext-mb/DIAGNOSTICS.md).
+
+Slot 4 passed the check v4 digital stereo test. With normal and swapped
+routing for the right AY followed by the left AY, MB.TEST sampled the
+expected right, left, left, right sequence at the RP2350 I²S pads.
+All four windows showed FRAMES 255 (the display cap) and UNDERRUNS 0.
+All four tones were audible on a single stereo speaker unit. Analog
+left/right separation remains unverified.
 
 ## Original P3 results (2026-10-19)
 

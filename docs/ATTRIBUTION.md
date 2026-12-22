@@ -10,6 +10,8 @@ checkout. Exact upstream revisions are in `fw/dependencies.json`.
 | Mark Aikens / David Kuder, AppleII-VGA via rallepalaveev | VGA renderers, RGB tables, fonts, PIO and scanline DMA | `fw/a2ext-vga/LICENSE` |
 | Mark Aikens / David Kuder / Thorsten Brehm, A2DVI-Firmware | DVI renderers, fonts, TMDS patterns and library variant | `fw/a2ext-dvi/LICENSE` and source headers |
 | Luke Wren / libdvi contributors | TMDS PIO serializer, DMA/queue and timing machinery, as bundled with A2DVI | `fw/a2ext-dvi/libdvi/LICENSE` |
+| Shunichi Kitahara, a2picoMb | Mockingboard core, VIA, AY and SSI-263 models | [Vendored license](../fw/a2ext-mb/upstream/LICENSE) and source headers |
+| Tom Charlesworth, [mb-audit v1.60](https://github.com/tomcw/mb-audit/blob/v1.60/chip-ssi263.a#L2908-L2929) | Classic Adventure register data for speech diagnostics | Copyright (c) 2021-2025 Tom Charlesworth. [MIT terms](../fw/a2ext-mb/upstream/LICENSE) |
 | WeAct Studio | RP2350B Core Board V1.0 schematic, pinout and mechanical references | Vendor files under `ref/WeActStudio.RP2350BCoreBoard` |
 | Raspberry Pi | Pico SDK/picotool build and peripheral APIs | External dependencies retain their own notices |
 | KiCad library contributors | Local PCB footprint copies and connector silkscreen adjustments | `hw/a2ext.pretty/LICENSE.md` and source table in its README |

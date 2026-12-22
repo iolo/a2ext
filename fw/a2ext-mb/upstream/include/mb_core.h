@@ -156,41 +156,14 @@ extern uint32_t mb_tick_pending_uf;
 extern bool mb_tick_pending_irq;
 
 // Phi0 tick, fast part (invoked on Core 1 for every phi0 cycle): decrement both VIAs' timers and
-// note any underflow in mb_tick_pending_uf. The rest of the work is in mb_core_tick_step(), so a
-// bus access that arrives meanwhile never waits for more than one small step.
+// note any underflow in mb_tick_pending_uf. The bus loop schedules flag updates around reads.
 static __always_inline void mb_core_tick_phi0_fast(void) {
-    uint32_t ev1;
-    uint32_t ev2;
-    uint32_t tmp;
-    uint32_t cnt;
-    uint32_t mask = TIMER_T1_RUNNING;
     via6522_t *ptr = mb_vias;
-
+    uint32_t uf1 = via6522_tick_t1(&ptr[0]) ? 2u : 0u;
+    if (via6522_tick_t1(&ptr[1])) uf1 |= 1u;
+    uint32_t ev2;
 #if defined(__arm__) || defined(__thumb__)
-    // Timer 1: Branchless Carry Accumulator
-    __asm__ volatile(
-        "movs   %[ev], #0\n\t"
-        // --- VIA 0 ---
-        "ldrb   %[tmp], [%[ptr], #17]\n\t"
-        "ands   %[tmp], %[mask]\n\t"
-        "ldrh   %[cnt], [%[ptr], #14]\n\t"
-        "subs   %[cnt], %[cnt], %[tmp]\n\t"
-        "strh   %[cnt], [%[ptr], #14]\n\t"
-        "adcs   %[ev], %[ev]\n\t"
-        // --- VIA 1 ---
-        "adds   %[ptr], #24\n\t"
-        "ldrb   %[tmp], [%[ptr], #17]\n\t"
-        "ands   %[tmp], %[mask]\n\t"
-        "ldrh   %[cnt], [%[ptr], #14]\n\t"
-        "subs   %[cnt], %[cnt], %[tmp]\n\t"
-        "strh   %[cnt], [%[ptr], #14]\n\t"
-        "adcs   %[ev], %[ev]\n\t"
-        // --- Restore ptr ---
-        "subs   %[ptr], #24\n\t"
-        : [ev] "=&l"(ev1), [tmp] "=&l"(tmp), [cnt] "=&l"(cnt), [ptr] "+l"(ptr)
-        : [mask] "l"(mask)
-        : "cc", "memory");
-
+    uint32_t cnt;
     // Timer 2: Branchless Carry Accumulator
     __asm__ volatile(
         "movs   %[ev], #0\n\t"
@@ -213,14 +186,8 @@ static __always_inline void mb_core_tick_phi0_fast(void) {
 #else
     // Portable equivalent of the ARM code above, for host builds (unit tests): subtract and keep
     // the carry (1 = no borrow), VIA 0 in bit 1 and VIA 1 in bit 0, as ADCS accumulates them.
-    (void)tmp; (void)cnt;
-    ev1 = 0;
     ev2 = 0;
     for (int i = 0; i < 2; i++) {
-        uint32_t d = ptr[i].timer_running & mask;
-        uint32_t c1 = ptr[i].t1_counter;
-        ptr[i].t1_counter = (uint16_t)(c1 - d);
-        ev1 = (ev1 << 1) | (c1 >= d);
         uint32_t c2 = ptr[i].t2_counter;
         ptr[i].t2_counter = (uint16_t)(c2 - 1);
         ev2 = (ev2 << 1) | (c2 >= 1);
@@ -228,7 +195,7 @@ static __always_inline void mb_core_tick_phi0_fast(void) {
 #endif
 
     // carry clear = borrow = underflow, kept in the order the code above accumulates it
-    mb_tick_pending_uf |= ~(ev1 | (ev2 << 2)) & 0x0F;
+    mb_tick_pending_uf |= uf1 | (~(ev2 << 2) & 0x0C);
 }
 
 // Timer underflow handling, inlined into mb_core_tick_step() (same logic as
@@ -244,7 +211,6 @@ static __always_inline void mb_core_t1_underflow_inline(int via_idx) {
         via->t1_underflowed = true;
         mb_tick_pending_irq = true;
     }
-    via->t1_counter = via->t1_latch;
 }
 
 static __always_inline void mb_core_t2_underflow_inline(int via_idx) {
@@ -256,28 +222,24 @@ static __always_inline void mb_core_t2_underflow_inline(int via_idx) {
     }
 }
 
-// Phi0 tick, slow part: one step of the pending work, in this order: T1 VIA 0, T1 VIA 1,
-// T2 VIA 0, T2 VIA 1, the SSI-263A CA1 strobe, then the IRQ line. Returns false when there was
-// nothing to do. When the IRQ line state changes, sets *irq_level to the new level (0 or 1);
-// the caller drives the pin. *irq_level is left alone otherwise.
-static __always_inline bool mb_core_tick_step(int *irq_level) {
+// Consume simultaneous borrows in one pass. On cycles without a VIA
+// read, the bus loop can do this while waiting for the falling edge.
+// Leave the IRQ line update until the late sample confirms /RES.
+static __always_inline void mb_core_apply_underflows(void) {
     uint32_t uf = mb_tick_pending_uf;
     if (__builtin_expect(uf != 0, 0)) {
-        if (uf & 0x02) {
-            mb_tick_pending_uf = uf & ~0x02;
-            mb_core_t1_underflow_inline(0);
-        } else if (uf & 0x01) {
-            mb_tick_pending_uf = uf & ~0x01;
-            mb_core_t1_underflow_inline(1);
-        } else if (uf & 0x08) {
-            mb_tick_pending_uf = uf & ~0x08;
-            mb_core_t2_underflow_inline(0);
-        } else {
-            mb_tick_pending_uf = uf & ~0x04;
-            mb_core_t2_underflow_inline(1);
-        }
-        return true;
+        mb_tick_pending_uf = 0;
+        if (uf & 0x02) mb_core_t1_underflow_inline(0);
+        if (uf & 0x01) mb_core_t1_underflow_inline(1);
+        if (uf & 0x08) mb_core_t2_underflow_inline(0);
+        if (uf & 0x04) mb_core_t2_underflow_inline(1);
     }
+}
+
+// Finish deferred timer events, CA1 and IRQ in order. An acknowledged
+// read must clear its old flags before applying same-cycle underflows.
+static __always_inline bool mb_core_tick_step(int *irq_level) {
+    mb_core_apply_underflows();
     // SSI-263A phoneme strobe published by Core 0 (A/!R wired to VIA #1 CA1).
     // IFR is only ever modified here on Core 1, so no read-modify-write race.
     if (__builtin_expect(mb_ssi263.ca1_word != mb_ssi263_ca1_seen, 0)) {
@@ -301,7 +263,8 @@ static __always_inline bool mb_core_tick_step(int *irq_level) {
             mb_diag.irq_line_asserted = assert_irq;
             *irq_level = assert_irq;
         }
-        return true;
+        // This is the last step. Do not poll CA1 and the timers a second
+        // time immediately before the host can read the resulting flags.
     }
     return false;
 }
