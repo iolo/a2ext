@@ -1,159 +1,9 @@
 #include "mb_core.h"
 #include "prototype.h"
-#include "audio_check.h"
-#include "pad_check.h"
 #include <assert.h>
 #include <stdio.h>
 
 uint64_t host_time;
-
-#ifdef MB_CHECK
-#include "speech_check.h"
-mb_speech_check_t mb_speech_check;
-
-static unsigned check_speech_pcm(const int16_t *pcm) {
-    unsigned audible = 0;
-    for (unsigned i = 0; i < 128; i += 2) {
-#ifdef MB_SPEECH_LEFT_ONLY
-        assert(pcm[i+1] == 0);
-#else
-        assert(pcm[i+1] == pcm[i]);
-#endif
-        audible += pcm[i] != 0;
-    }
-    return audible;
-}
-
-#ifdef MB_SPEECH_REFERENCE
-static void pad_test(mb_speech_check_t *c) {
-    static int16_t samples[MB_CLIP_FRAMES];
-    static uint32_t rx[MB_RX_WORDS];
-    int16_t pcm[2];
-    for (unsigned i = 0; i < MB_CLIP_FRAMES; ++i) {
-        assert(mb_replay_block(c, pcm, 1));
-        samples[i] = pcm[0];
-    }
-    assert(!mb_replay_block(c, pcm, 1));
-    assert(!mb_pad_match(samples, rx));
-    for (unsigned parity = 0; parity < 2; ++parity) {
-        unsigned offset = parity ? MB_RX_WORDS - MB_CLIP_FRAMES / 2 : 137;
-        memset(rx, 0, sizeof rx);
-        for (unsigned i = 0; i < MB_CLIP_FRAMES / 2; ++i)
-            rx[offset+i] = (uint32_t)samples[2*i+parity] << 16;
-        assert(mb_pad_match(samples, rx));
-        rx[offset+9000] ^= 1u << 22;
-        assert(!mb_pad_match(samples, rx));
-        rx[offset+9000] ^= (1u << 22) | 1u;
-        assert(!mb_pad_match(samples, rx));
-    }
-}
-#endif
-
-static void speech_replay_test(void) {
-    mb_speech_check_t *c = &mb_speech_check;
-    assert(mb_start_replay(c) == 4);
-#ifdef MB_SPEECH_REFERENCE
-    int16_t empty[2];
-    for (unsigned i = 0; i < 88200; ++i) {
-        assert(mb_replay_block(c, empty, 1));
-        assert(!empty[0] && !empty[1]);
-    }
-    pad_test(c);
-#endif
-    ssi263_process_events(&mb_ssi263, 0); // consume the preceding slot reset
-    ssi263_bus_write(0x40, 0xc0);
-    ssi263_bus_write(0x43, 0x7b);
-    ssi263_bus_write(0x42, 0xb8);
-    ssi263_bus_write(0x41, 0x52);
-    for (unsigned i = 0; i < 18; ++i) {
-        ssi263_bus_write(0x40, 0x60);
-        ssi263_process_events(&mb_ssi263, i * 62000);
-    }
-    int16_t pcm[128];
-    unsigned live = 0;
-    for (unsigned block = 0; block < 32; ++block) {
-        mb_core_produce_pcm(pcm, 64);
-        live += check_speech_pcm(pcm);
-#ifdef MB_COMPARE_PCM
-        mb_record_block(c, pcm, 64);
-#endif
-    }
-    assert(live > 500);
-    ssi263_bus_write(0x43, 0x80);
-    ssi263_process_events(&mb_ssi263, 1116000);
-    mb_core_reset();
-    ssi263_process_events(&mb_ssi263, 1200000);
-    uint32_t ca1 = mb_ssi263.ca1_word;
-#ifdef MB_COMPARE_PCM
-    assert(c->saved_frames == 2048);
-#ifdef MB_SPEECH_REFERENCE
-    assert(mb_start_replay(c) == 3); // 18 snapshots with different data
-#else
-    assert(mb_start_replay(c) == 2); // deliberately short live recording
-#endif
-    unsigned original = 0;
-    for (unsigned i = 0; i < 88200; ++i) {
-        assert(mb_replay_block(c, pcm, 1));
-        assert(pcm[1] == 0);
-        assert(pcm[0] == (i < 2048 ? c->left[c->saved_bank][i] : 0));
-        original += pcm[0] != 0;
-    }
-    assert(original == live);
-#else
-    assert(mb_start_replay(c) == 1);
-#endif
-    unsigned frames = 0, audible = 0;
-    while (mb_replay_block(c, pcm, 64)) {
-        audible += check_speech_pcm(pcm);
-        frames += 64;
-        assert(frames < 55000);
-    }
-    assert(frames > 47000 && audible > 10000);
-    assert(mb_ssi263.ca1_word == ca1 && mb_ssi263.power_down);
-#ifdef MB_SPEECH_REFERENCE
-#ifdef MB_CLOCK_TEST
-    mb_clock_trial_t trial = {0};
-    uint32_t start = UINT32_MAX - 3000000;
-    const uint32_t times[] = {0, 2000000, 3500000, 3700000, 4000000, 6000000};
-    static int16_t first[52980];
-    for (unsigned step = 0; step < 6; ++step) {
-        uint32_t now = start + times[step];
-        assert(!mb_clock_step(&trial, c, now - 1, step != 0));
-        assert(mb_clock_step(&trial, c, now, step == 0));
-        assert(trial.stage == (step + 1) % 6);
-        unsigned n = 0;
-        while (mb_replay_block(c, pcm, 1)) {
-            assert(n < 52980 && !pcm[1]);
-            if (!step) first[n] = pcm[0];
-            else assert(pcm[0] == first[n]);
-            ++n;
-        }
-        assert(n == ((step == 0 || step == 1 || step == 4) ? 52980u : 0u));
-    }
-#endif
-    assert(frames == 52992);
-    c->saved = c->playback;
-    assert(mb_start_replay(c) == 1);
-    c->saved.regs[17][4] ^= 1;
-    assert(mb_start_replay(c) == 3);
-    c->saved = c->playback;
-    c->saved.mode = 2;
-    assert(mb_start_replay(c) == 3);
-    c->saved.count--;
-    assert(mb_start_replay(c) == 2);
-#elif defined(MB_COMPARE_PCM)
-    c->saved_frames = 48000;
-    assert(mb_start_replay(c) == 1);
-    c->saved_frames = 60000;
-    assert(mb_start_replay(c) == 3);
-#else
-    c->saved.elapsed = 10000;
-    assert(mb_start_replay(c) == 2);
-    c->saved.count = 1;
-    assert(mb_start_replay(c) == 3);
-#endif
-}
-#endif
 
 static void write_ay(unsigned base, uint8_t reg, uint8_t value) {
     mb_core_bus_write(base + REG_ORA, reg);
@@ -193,20 +43,16 @@ static void channel_test(unsigned chip) {
     assert(mb_core_get_ay_reg(chip, 7) == 62);
     assert(mb_core_get_ay_reg(chip, 8) == 12);
     int peak = 0;
-    uint8_t level = 0;
     for (unsigned i = 0; i < 512; i++) {
         int sample = frames[2*i + chip];
-        level = mb_peak(level, sample);
-        for (int swap = 0; swap <= 1; ++swap) {
-            uint32_t word = mb_pack(frames[2*i], frames[2*i+1], swap);
-            int16_t pair[] = {(int16_t)(word >> 16), (int16_t)word};
-            assert(pair[chip ^ swap] == sample);
-            assert(pair[chip ^ swap ^ 1] == 0);
-        }
+        uint32_t word = mb_pack(frames[2*i], frames[2*i+1]);
+        int16_t pair[] = {(int16_t)(word >> 16), (int16_t)word};
+        assert(pair[chip] == sample);
+        assert(pair[chip ^ 1] == 0);
         if (sample > peak) peak = sample;
         assert(frames[2*i + 1 - chip] == 0);
     }
-    assert(peak > 100 && level > 0);
+    assert(peak > 100);
     write_ay(base, 8, 0);
     mb_core_task();
     // Allow the DC filter and idle optimization to settle between chips.
@@ -474,7 +320,7 @@ static void speech_timer_test(void) {
         assert(!mb_defer_events(true, false, off));
         ssi263_bus_write(off, 0);
         assert(mb_vias[0].ifr == 0x60);
-        assert(!mb_acknowledges_via(off + 0x60)); // check build diagnostics
+        assert(!mb_acknowledges_via(off + 0x60)); // unmapped offsets
     }
     mb_core_reset();
 }
@@ -497,9 +343,7 @@ static void speech_release_test(void) {
             unsigned audible = 0;
             for (unsigned i = 0; i < 128; i += 2) {
                 audible += pcm[i] != 0;
-#ifdef MB_SPEECH_LEFT_ONLY
                 assert(pcm[i+1] == 0);
-#endif
             }
             if (block == 9 || block == 10 || !mode) assert(audible);
             if (block == 63 && mode) assert(!audible);
@@ -647,7 +491,7 @@ int main(void) {
             assert(!mb_slot_selected(early & ~(1u << A2EXT_GPIO_RES_N), late));
         }
     }
-    assert(mb_peak(0, INT16_MIN) == 255);
+    assert(mb_pack(INT16_MIN, -1) == 0x8000ffffu);
     mb_core_init();
     mb_core_audio_init();
     startup_audio_test();
@@ -670,9 +514,6 @@ int main(void) {
         }
     }
     assert(mb_reset_ready(&gate, false, false));
-#ifdef MB_CHECK
-    speech_replay_test();
-#endif
     for (unsigned off = 0; off < 256; ++off) {
         bool lower = off >= 0x40 && off < 0x80;
         assert(mb_speech_window(off, true) == lower);

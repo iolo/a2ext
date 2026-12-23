@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include "a2ext_pins.h"
 #include "via6522.h"
-#include "audio_check.h"
+#include "audio_output.h"
 
 enum {
     MB_BCK = A2EXT_GPIO_MB_BCK, MB_LCK = A2EXT_GPIO_MB_LCK,
@@ -44,8 +44,6 @@ static inline bool mb_slot_selected(uint32_t early, uint32_t late) {
            !((control ^ late) & 1u);
 }
 
-extern volatile bool mb_slot_recovered;
-
 // Count 32 PHI0 transitions with /RES high. Only initial startup may
 // skip observing reset. A stall needs a physical reset to rearm.
 typedef struct {
@@ -63,9 +61,11 @@ static inline bool mb_reset_ready(mb_reset_gate_t *gate, bool reset, bool phi) {
     gate->phi = phi;
     return gate->edges >= 32;
 }
+
 void mb_bus_run(void);
 extern volatile uint32_t mb_missed_reads;
-extern volatile bool mb_bus_fault, mb_bus_running;
+extern volatile bool mb_bus_fault, mb_bus_running, mb_slot_recovered;
+
 void mb_audio_init(void);
 void mb_audio_poll(bool standalone, mb_output_t output);
 extern volatile uint32_t mb_audio_underruns, mb_audio_stalls;

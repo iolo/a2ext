@@ -75,8 +75,9 @@ startup noise. Music afterward was clean on one run and noisy for
 about 15 seconds on another. At −42.1 dBFS, startup noise lasted about
 25 seconds on powered speakers and 7 seconds on a passive headset.
 Music started cleanly in both cases. With added supply capacitance
-and the tone still enabled, music also started cleanly. With the tone removed, 47 µF and 100 nF across module VIN and GND
-gave about seven seconds of noise in one trial. Adding a second 47 µF
+and the tone still enabled, music also started cleanly. With the tone
+removed, 47 µF and 100 nF across module VIN and GND gave about seven
+seconds of noise in one trial. Adding a second 47 µF
 did not reliably clear the noise. Power-off times varied.
 
 **The user reported successful playback after correcting the

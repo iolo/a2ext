@@ -24,20 +24,3 @@ right_bits:
     nop                side 0
     out pins, 1        side 0 [1]
 .wrap
-
-; Diagnostic receiver on PIO1 SM1. Observe the input pads, without
-; driving any pins. At LCK falling, the next rising BCK is the right
-; LSB of the previous frame. Start collecting on the following rise.
-.program mb_listen
-.wrap_target
-    wait 1 gpio 38
-    wait 0 gpio 38
-    wait 1 gpio 37
-    set x, 31
-bitloop:
-    wait 0 gpio 37
-    wait 1 gpio 37
-    in pins, 1
-    jmp x-- bitloop
-    push noblock
-.wrap

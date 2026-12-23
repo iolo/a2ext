@@ -63,39 +63,6 @@ def test_audio():
         assert trace[edge-2][2] == trace[edge-1][2] == bit
     assert received == bits
     assert ws == ([0]*15 + [1]*16 + [0])*2
-    assert listen(trace) == [words[1]]
-    assert not listen([(0, l, d) for b, l, d in trace])
-    assert not listen([(b, 1, d) for b, l, d in trace])
-    assert listen([(b, l, 0) for b, l, d in trace]) == [0]
-
-
-def listen(trace):
-    code, labels = program("audio.pio", "mb_listen")
-    pc = x = word = 0
-    frames = []
-    for bck, lck, din in trace:
-        for _ in range(22):  # 252 MHz receiver, 11.2896 MHz transmitter
-            op, *args = code[pc]
-            if op == "wait":
-                if {37:bck, 38:lck}[int(args[2])] != int(args[0]):
-                    break
-            elif op == "set":
-                x = int(args[1])
-            elif op == "in":
-                assert args == ["pins", "1"]
-                word = word << 1 | din
-            elif op == "jmp":
-                if x:
-                    x -= 1
-                    pc = labels[args[1]]
-                    continue
-            elif op == "push":
-                frames.append(word)
-                word = 0
-            else:
-                raise AssertionError(op)
-            pc = (pc+1) % len(code)
-    return frames
 
 
 class Bus:

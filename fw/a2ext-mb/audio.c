@@ -18,6 +18,7 @@ static int channel;
 volatile uint32_t mb_audio_underruns, mb_audio_stalls;
 
 static int16_t tone[MB_TONE_FRAMES];
+
 static void dma_next(void) {
     playing_block = consumed != produced;
     const uint32_t *source = playing_block ? blocks[consumed % BLOCKS] : silence;
@@ -137,7 +138,7 @@ void mb_audio_poll(bool standalone, mb_output_t mode) {
                                         l_sine, live_gain, tone_gain);
         int16_t right = mb_output_sample(standalone ? 0 : samples[2*i+1],
                                          r_sine, live_gain, tone_gain);
-        output[i] = mb_pack(left, right, false);
+        output[i] = mb_pack(left, right);
         if (++phase == MB_TONE_FRAMES) phase = 0;
     }
     irq_state = save_and_disable_interrupts();

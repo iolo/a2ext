@@ -5,8 +5,7 @@ add_executable(a2ext-mb main.c audio.c bus.c
 target_include_directories(a2ext-mb PRIVATE upstream/include)
 target_link_libraries(a2ext-mb PRIVATE a2ext-lib pico_multicore m)
 target_compile_options(a2ext-mb PRIVATE -Wall -Wextra -Werror)
-target_compile_definitions(a2ext-mb PRIVATE PICO_CXX_DISABLE_ALLOCATION_OVERRIDES=1
-    MB_SPEECH_LEFT_ONLY=1)
+target_compile_definitions(a2ext-mb PRIVATE PICO_CXX_DISABLE_ALLOCATION_OVERRIDES=1)
 set_target_properties(a2ext-mb PROPERTIES LINKER_LANGUAGE C)
 pico_enable_stdio_usb(a2ext-mb 0)
 pico_enable_stdio_uart(a2ext-mb 0)

@@ -149,7 +149,7 @@ void ay_audio_produce_pcm(int16_t *pcm_buffer, int num_samples) {
         t_start = to_us_since_boot(get_absolute_time());
     }
 
-    // Single unified loop: synthesize AY0 (Left) & AY1 (Right) and SSI-263A (Center), clip, and store stereo PCM
+    // Route AY0 and SSI-263 to the left and AY1 to the right.
     bool ssi_active = !ssi263_is_silent(&mb_ssi263);
     bool ay0_silent_regs = (((ay_regs[0][8] | ay_regs[0][9] | ay_regs[0][10]) & 0x1Fu) == 0u);
     bool ay1_silent_regs = (((ay_regs[1][8] | ay_regs[1][9] | ay_regs[1][10]) & 0x1Fu) == 0u);
@@ -177,11 +177,7 @@ void ay_audio_produce_pcm(int16_t *pcm_buffer, int num_samples) {
         }
 
         if (ssi_active) {
-            float speech = ssi263_render_sample(&mb_ssi263) * 30000.0f;
-            l += speech;
-#ifndef MB_SPEECH_LEFT_ONLY
-            r += speech;
-#endif
+            l += ssi263_render_sample(&mb_ssi263) * 30000.0f;
         }
 
         if (l > 32767.0f) l = 32767.0f;

@@ -48,16 +48,10 @@ with tempfile.TemporaryDirectory(prefix='a2ext-check-') as tmp:
     run([debug])
     run(['python3','tests/test_debug.py',debug])
     mb = ROOT / 'fw/a2ext-mb/upstream'
-    check = ['-DMB_CHECK=1']
-    left = check + ['-DMB_SPEECH_LEFT_ONLY=1']
-    compare = left + ['-DMB_COMPARE_PCM=1']
-    reference = compare + ['-DMB_SPEECH_REFERENCE=1']
-    for speech_flags in (['-DMB_SPEECH_LEFT_ONLY=1'], check, left, compare, reference, reference + ['-DMB_CLOCK_TEST=1'],
-                         left + ['-DMB_PAD_TEST=1', '-DMB_RECOVER_SLOT=1']):
-        run(['cc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-fsanitize=undefined,bounds',
-             '-Itests/host', *speech_flags, '-Ifw/a2ext-mb', '-Ifw/a2ext-lib/include', '-I'+str(mb/'include'), 'tests/test_mb_model.c',
-             *sorted((mb/'src').glob('*.c')), '-lm', '-o', Path(tmp)/'mb'])
-        run([Path(tmp)/'mb'])
+    run(['cc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-fsanitize=undefined,bounds',
+         '-Itests/host', '-Ifw/a2ext-mb', '-Ifw/a2ext-lib/include', '-I'+str(mb/'include'),
+         'tests/test_mb_model.c', *sorted((mb/'src').glob('*.c')), '-lm', '-o', Path(tmp)/'mb'])
+    run([Path(tmp)/'mb'])
 run(['python3','tests/test_mb_pio.py'])
 run(['python3','tests/test_response.py'])
 run(['python3','-B','tests/test_rom_pio.py'])

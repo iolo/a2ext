@@ -17,11 +17,9 @@ experiments at commit `fa281c8`. Their targets are no longer built.
 
 ## Original checkout without a serial adapter
 
-Build with `cmake --build build --target a2ext-mb-check -j4`. The optional
-`build/fw/a2ext-mb/a2ext-mb-check.uf2` uses the experimental 252 MHz clock
-from the slot ROM builds, above the rated 150 MHz. The bus PIO stays at
-126 MHz. Core 1 waits for PHI0 activity with reset released before starting.
-The standard image retains its 150 MHz clock and KEY behavior.
+The original check build ran at 252 MHz with a 126 MHz bus PIO.
+Core 1 waited for PHI0 activity with reset released before starting.
+The contemporary default build used 150 MHz.
 
 With KEY released at power-up the original check image plays 440 Hz on the left
 for two seconds, then 880 Hz on the right for two seconds, then normal
@@ -66,7 +64,7 @@ Keep the WeAct USB cable disconnected while the card is installed.
 
 ### Live stereo trace (check v6 through v21)
 
-After the two boot tones, run [trace.bas](trace.bas) as `RUN MB.TEST`.
+After the two boot tones, run `trace.bas` from commit `fa281c8` as `RUN MB.TEST`.
 It plays the right AY first, then the left. Each plays normally and with
 the outputs exchanged. Press a key to advance. Finish all four steps to
 silence the chips and restore normal routing. Reset also clears the swap.
@@ -333,19 +331,9 @@ without rebooting to see whether any change persists.
 
 ## Archived v26 checkout
 
-
-Use v26 for troubleshooting. It runs at an experimental 252 MHz with
-the bus PIO at 126 MHz. Keep the standard 150 MHz image for normal use.
-From the repository root, using the build directory configured above, run
-
-```sh
-cmake --build build/mb-prototype --target a2ext-mb-check-recover -j4
-```
-
-Flash `build/mb-prototype/fw/a2ext-mb/a2ext-mb-check-recover.uf2`
-using the same out-of-host procedure. Keep USB disconnected in the slot.
-Start with KEY released for quiet slot operation. Holding KEY at power-up
-selects continuous test tones and disables the slot responder.
+The retired v26 build used a 252 MHz system clock and 126 MHz bus PIO.
+It started quietly with KEY released. Holding KEY at power-up selected
+continuous test tones and disabled the slot responder.
 
 After the first four seconds, observe one two-second LED group outside
 the KEY playback window. Speech uses the left channel only.
