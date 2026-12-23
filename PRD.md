@@ -1,7 +1,7 @@
 # a2ext
 
 GOAL: A beginner-assemblable hobby Apple II extension card using a stock WeAct
-Studio RP2350B Core Board, with interchangeable VGA and DVI daughterboards.
+Studio RP2350B Core Board, with VGA, DVI and wired Mockingboard daughterboards.
 
 Revision **P3 / stock module**, 2026-10-19. Replace the earlier implementation;
 there is no old-pinout firmware mode or backward-compatibility requirement.
@@ -14,9 +14,10 @@ The host scope is Apple II/II+ and IIe, including IIe auxiliary-memory video.
 2. RGB333 VGA equivalents in `hw/a2ext-vga`.
 3. DVI over HDMI connector equivalents in `hw/a2ext-dvi`.
 4. Shared capture, active-response, UART and shadow library in `fw/a2ext-lib`.
-5. VGA firmware in `fw/a2ext-vga`.
-6. DVI firmware in `fw/a2ext-dvi`.
-7. Passive/optional active demonstration firmware in `fw/a2ext-demo`.
+5. ROM-enabled VGA firmware in `fw/a2ext-vga`.
+6. ROM-enabled DVI firmware in `fw/a2ext-dvi`.
+7. Active slot ROM demo in `fw/a2ext-demo` and passive debugger in `fw/a2ext-debug`.
+8. Mockingboard firmware in `fw/a2ext-mb` and wiring in `hw/a2ext-mb`.
 
 Keep reference trees unchanged and retain upstream licenses/attribution.
 Produce ELF, UF2 and linker maps with documented dependencies. Verify the
@@ -70,9 +71,11 @@ operating procedure. Do not hot-plug the card. Direct 5 V bus inputs require
 powered module IOVDD at 3.3 V; this circuit has no power-off bus isolation.
 Keep GPIO40-47 on the 3.3 V daughterboard interface.
 
-Design allowance: up to 400 mA for carrier/module plus 100 mA for daughterboard,
-subject to the actual host supply and module regulator. This is a budget, not a
-measured consumption or fuse-trip guarantee. Use IDC 3.3 V only for light loads.
+Budget the complete card against the host's remaining slot power.
+[Apple Technical Note #68](https://apple2.gs/technotes/tn-iigs-068/) specifies
+500 mA at +5 V shared by all expansion cards on the IIe and IIGS. The original
+400 mA carrier plus 100 mA daughterboard design allowances would consume
+that entire budget. Measure the actual load. Use IDC 3.3 V only for light loads.
 
 ## Shared wiring contract
 
@@ -189,8 +192,8 @@ Port the bundled A2DVI renderer/libdvi approach to the common shadow model.
 Use PIO1 base 16, adjacent even/odd pairs, 64-bit GPIO masks and
 `invert_diffpairs=false`. Clock uses the PWM slice for GPIO44/45. Default to
 nominal 640x480/60 Hz. Audio, EDID and HDMI certification are outside scope.
-DVI and the active demo retain experimental 252 MHz operation; VGA/passive
-use 126 MHz. Do not add a core-voltage override.
+Follow the [firmware clock decision](docs/clock-policy.md). Use 252 MHz for
+all firmware targets. Keep default core voltage.
 
 ## Shared firmware and demo
 
@@ -202,8 +205,8 @@ use 126 MHz. Do not add a core-voltage override.
 - Use bounded paired DMA buffers (four channels). Publish a block only after
   both halves finish; retain nonblocking atomic bus-cycle reads, overflow
   counters, epochs and a coherent last-cycle getter interface.
-- Active response uses matching early cycle tags in both PIO blocks and a
-  paired delayed sample for writes. Only PIO2 drives GPIO26-33, all eight data
+- The demo and both video ROMs use an early address sample on PIO0,
+  tagged replies on PIO2 and a paired delayed sample for writes. Only PIO2 drives GPIO26-33, all eight data
   pins together. Reject stale/zero replies, enforce selected reads and C800
   ownership/CFFF release, and release the bus before disabling PIO.
 - Keep active mode explicit and experimental. Document the remaining final-
@@ -212,16 +215,16 @@ use 126 MHz. Do not add a core-voltage override.
 - `a2ext_init`, `a2ext_getaddr`, `a2ext_getdata`, `a2ext_putdata`, `a2ext_irq`,
   `a2ext_nmi`, reset/SYNC/receive callbacks and UART send remain available.
   Add `a2ext_key_pressed` and `a2ext_led` for the stock module peripherals.
-- UART/callbacks run on core 0; capture/shadow updates run on core 1. Bound
-  callback work. Missing optional SYNC must not prevent capture or video.
+- Core 0 handles UART and callbacks. In video firmware, core 1 responds to
+  slot reads and queues display events. Core 0 applies them before rendering.
+  Missing optional SYNC must not prevent capture or video.
 - Share main/aux RAM shadowing and soft-switch tracking between renderers.
   Preserve RAM on reset, invalidate knowledge on capture loss, and document
   that capture cannot reconstruct earlier host writes. Support 40-column text,
   lores/hires, mixed mode, both pages, and IIe 80-column/alternate-character,
   double-lores/double-hires and relevant banking/80STORE/IOUDIS behavior.
-- Provide passive diagnostics and an optional active slot-ROM/register/UART
-  demonstration, including IRQ/NMI. Retain both video test patterns and host
-  renderer replay tests.
+- Provide passive diagnostics in the debugger and active slot ROM, UART and
+  IRQ/NMI support in the demo. Retain host renderer replay tests.
 
 ## References
 

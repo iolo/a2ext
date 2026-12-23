@@ -2,7 +2,7 @@
 #include "render/render.h"
 #include "fonts/textfont.h"
 #include "render_fixture.h"
-#include "../fw/video/shadow_block.h"
+#include "../fw/video/bank_defaults.h"
 #include "render_output.h"
 uint64_t host_time;
 struct dvi_inst dvi0;
@@ -40,15 +40,14 @@ void queue_add_blocking_u32(queue_t *q,const void *in) {
         ++row;
     }
 }
-static void test_recovery(void) {
+static void test_snapshot(void) {
     a2ext_shadow_init(&shadow,true);
     video_bank_defaults(&shadow);
     access_bus(0x400,0xc1,false);
     access_bus(0x2000,0x7f,false);
-    dvi_recover_shadow(&shadow,1);
     uint8_t v;
     assert(!atomic_load(&shadow.known));
-    assert(!a2ext_shadow_byte(&shadow,false,0x400,&v));
+    assert(a2ext_shadow_byte(&shadow,false,0x400,&v) && v==0xc1);
     access_bus(0x401,0xc2,false);
     dvi_snapshot(&shadow);
     assert(apple_memory[0x400]==0xc1 && apple_memory[0x401]==0xc2);
@@ -59,7 +58,6 @@ static void test_recovery(void) {
     assert(apple_memory[0x2000]==0x7f && apple_memory[0x2001]==0x55);
     access_bus(0xc001,0,false);
     access_bus(0xc055,0,true);
-    dvi_recover_shadow(&shadow,2);
     access_bus(0x2000,0x33,false);
     assert(a2ext_shadow_byte(&shadow,true,0x2000,&v) && v==0x33);
     access_bus(0xc054,0,true);
@@ -69,15 +67,13 @@ static void test_recovery(void) {
 }
 
 int main(int argc,char **argv) {
-    test_recovery();
+    test_snapshot();
     assert(argc==2);
 #ifdef APPLE_MODEL_IIPLUS
     fixture(false); memcpy(character_rom,textfont_iiplus_us,2048);
 #else
     fixture(true); memcpy(character_rom,textfont_iie_us_enhanced,2048);
 #endif
-    // The normal shadow API loses validity. The DVI frame must survive.
-    dvi_recover_shadow(&shadow,1);
     DVI_INIT_RESOLUTION(640); tmds_color_load();
     for(unsigned i=0;i<sizeof cases/sizeof *cases;++i) {
         uint32_t flags=cases[i].flags;

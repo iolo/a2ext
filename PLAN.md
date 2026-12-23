@@ -41,7 +41,7 @@ ping-pong DMA channels per lane, publish only complete paired blocks, check
 shared GPIO16-31, and stop/discard/restart both streams on loss. Preserve epochs,
 shadow invalidation, and nonblocking consumers. Keep 126 MHz sampling timing.
 
-For active mode, run the tag/early-snapshot program on both blocks. The lower
+For the generic library responder, run the tag/early-snapshot program on both blocks. The lower
 block observes only (OUT count zero, no TX requests); the upper block drives
 GPIO26-33 together. Match early tags/snapshots and delayed snapshots before
 callbacks. Fail on either FIFO error, sample mismatch or cycle mismatch; release
@@ -55,18 +55,20 @@ Test data crossing GPIO31/32, address/control extraction, paired-lane completion
 in both orders, stalls/loss handling, KEY/LED independence, tag matching and
 output release. Retain shadow/load and renderer regressions.
 
+The demo and both video ROMs instead use the shared tagged responder in
+`fw/a2ext-demo/rom.pio`. Mockingboard has a separate VIA responder.
+
 ## 4. Video and builds
 
 Map VGA RGB to GPIO37-45 and sync to 46/47. Map DVI data pairs to 38-43 and
 clock to 44/45. Keep the shared renderer/shadow behavior, PIO1 base16 and 64-bit
-GPIO access. Budget four capture DMA channels plus six DVI channels and 16 KiB
-capture buffers. Build all three targets in clean IIe, II/II+ active-demo, and
-video-test-pattern configurations using the recorded Pico SDK/toolchain.
+GPIO access. Budget four capture DMA channels for the debugger and six for DVI.
+Build all five targets for IIe and II/II+ using the recorded Pico SDK/toolchain.
 Check ELF/UF2/maps and SRAM. No legacy pin configuration is retained.
 
 ## 5. Verify and deliver
 
-Run `python3 tools/smoke.py --erc --firmware-from build/stock`,
+Run `python3 tools/smoke.py --erc --firmware-from build`,
 `/usr/bin/python3 tools/check_pcbs.py --export`, and the fabrication preview
 renderer. Inspect all schematic pages and PCB previews. Resolve actual
 connectivity/routing/test failures; do not add unrelated certification work.

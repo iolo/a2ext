@@ -2,6 +2,47 @@
 
 Revision **PCB-P3-STOCK**. The original October checks were software-only.
 
+## Current video images
+
+The default video targets are `a2ext-vga-rom` and `a2ext-dvi-rom`. Both
+include the active slot responder. References to
+passive VGA, passive DVI and the standalone chart below are historical.
+
+## 200 MHz regression testing
+
+The user reported that the mb-audit 6522 test sometimes passed and sometimes
+failed at 200 MHz. Music played even when the test failed. The cause remains
+unconfirmed. These trials informed the [252 MHz decision](clock-policy.md).
+
+**VGA ROM has intermittent slot 4 results.** The first 200 MHz report
+described no video or ROM operation. In a later sanity check with the new
+VGA ROM image, the user could sometimes open the menu with `PR#4` and
+sometimes could not. The IIe trial image available then used 200 MHz. The
+flashed checksum and UART counters were not confirmed. The cause is open.
+
+The 126 MHz passive rollback displayed video and has no ROM. For a
+same-slot comparison, the 252 MHz IIe VGA ROM was rebuilt separately from
+`91357c8` after the sanity check. Its 6502 ROM matches the trial byte for
+byte and passed host replay in slots 1–7. Hardware comparison is pending.
+
+**The 200 MHz demo failed the ROM read test.** The UART snapshot showed
+`rom_reads=942 queued=942 driven=745 missed=197` (20.9% missed), including
+`queued8=5 driven8=3`. The responder stayed running with `fault=none` and
+`late_xor=00000000`. These counters cannot distinguish late FIFO delivery
+from a failed PIO qualification. The most recent /IOSEL was at $C45E,
+consistent with slot 4. The last $C732 access had `slot_select=0`.
+The 252 MHz demo comparison is deferred.
+Avoid executing ROM code while replies are missing.
+
+| Image | SHA-256 |
+|---|---|
+| VGA ROM IIe 252 MHz rebuild | `b4098f6cad763078853c14988bc12178534b9df8e5fa89bef5e60f8bcf076185` |
+| VGA ROM IIe 200 MHz trial | `842a7d97b0eaa84fd89e5497652c0f220af4acd2774de0160eab1316b1c5f49a` |
+| Mockingboard 200 MHz trial | `7e95fb4dc14c56ca50480c72171d9b211cac068707f990a26796e81796cc0d69` |
+| Mockingboard 252 MHz rollback | `37931f914f5a93b8c98f7f69a43005d332f493cb8505548d7044ae23d5cd00d0` |
+| Demo 200 MHz trial | `b469d0897c10c6610d10d6a6db88dd61d5775d2d4f35b9232a5f78b4f51bc5bf` |
+| Demo 252 MHz rollback | `be737712e10b0e39cc2c1be181d2ceff303b52d1a829d71791f57e357c97003a` |
+
 ## P3 slot 7 bench report (2026-12-15)
 
 The user tested the v2 demo on an enhanced Apple IIe in 40-column mode
@@ -25,20 +66,25 @@ to the demo. The debugger still needs installed UART and DMA checks.
 
 ## Reproduce
 
+Follow the [build guide](../fw/README.md) to configure `build/local` first.
+The unified 252 MHz Release checks used ARM GCC 14.2.1, picotool 2.3.1 and
+Pico SDK 2.3.1 (`079c6f39023649b154152db30f1d781e884879bc`). The local
+TinyUSB checkout for the demo was `ad7c83db8a11f7f05869eb39c10b0f158c77880b`,
+which differs from the SDK's pinned revision. The original P3 SDK reference
+remains in [dependencies.json](../fw/dependencies.json).
+
 ```sh
 python3 tools/smoke.py --erc --firmware-from build/local
 /usr/bin/python3 tools/check_pcbs.py --export
 python3 tools/render_pcbs.py --gerbv /path/to/gerbv
 ```
 
-The build matrix reads dependency paths from `build/local`, creates fresh
-build folders and builds demo/debug/VGA/DVI/Mockingboard in default IIe, II/II+ and
-video-test-pattern configurations. `build/last-verification.json` identifies
-the latest matrix and its saved configure/build logs. The 2026-12-16 run checked 19 ELF/UF2/map
-sets and SRAM budgets, including the standalone VGA chart and setup ROM for
-both Apple models. The ROM build requires the AppleII-VGA fonts. With py65
-installed, both menu builds passed emulated entry, expansion ROM selection
-and release, previews, save and return in slots 1–7. Host tests use undefined-behavior/bounds
+The build matrix reads dependency paths from `build/local` and builds each
+Apple model in a temporary directory. Logs remain in `build/verification/`.
+With both font submodules present, the matrix checks five firmware images
+and their SRAM budgets for each model. With py65 installed, the two
+host models exercise menu entry, expansion ROM selection and release,
+previews, save and return in slots 1–7. Host tests use undefined-behavior/bounds
 sanitizers. References are not modified and tests do not flash hardware.
 
 ## Mockingboard prototype

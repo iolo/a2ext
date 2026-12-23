@@ -1,6 +1,7 @@
 # a2ext-lib interface
 
 Call `a2ext_init()` once on core 0 before starting capture or other cores. It
+selects the [system clock](../../docs/clock-policy.md) before UART setup,
 releases every Apple II bus pin, initializes UART0 at 115200 8N1, and enables
 reset observation. It initializes KEY/GPIO23 as input and LED/GPIO25 as output.
 `a2ext_key_pressed()` reads the button; `a2ext_led(bool)` controls the LED. Active data
@@ -91,7 +92,7 @@ RAM writes below C000 are tracked. ALTZP controls 0000-01FF; AUXWRITE controls
 ignore these. Language-card RAM, RamWorks, IIc/IIgs extensions, and Videx are
 not modeled. The strict shadow requires observed IOUDIS before AN3 changes
 DHIRES. IIe video assumes IOUDIS on at startup and observed reset. Writes
-to $C07E/$C07F override this assumption. Capture loss removes the default.
+to $C07E/$C07F override this assumption. Video ROMs stop on a queue fault.
 `shadow_byte` reports unknown bytes; `shadow_copy` substitutes zero.
 Atomic readers can take a frame copy while capture continues, with possible
 tearing. No API claims a coherent host framebuffer snapshot.

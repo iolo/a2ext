@@ -1,4 +1,5 @@
 #include "a2ext.h"
+#include "a2ext_clock.h"
 #include "a2ext_pins.h"
 #include "hardware/gpio.h"
 #include "hardware/irq.h"
@@ -47,6 +48,7 @@ static void gpio_handler(unsigned gpio, uint32_t flags) {
 }
 
 void a2ext_init(void) {
+    a2ext_clock_init();
     for (unsigned pin = A2EXT_GPIO_A0; pin <= A2EXT_GPIO_SYNC; ++pin) {
         if (!(A2EXT_BUS_GPIO_MASK & (1ull << pin))) continue;
         gpio_init(pin);

@@ -2,7 +2,6 @@
 #include "a2ext_pins.h"
 #include "bus.h"
 #include "pico/stdlib.h"
-#include "hardware/clocks.h"
 #include "pico/multicore.h"
 #include "pico/stdio_usb.h"
 #include "firmware_rom.h"
@@ -57,7 +56,6 @@ static void receive(uint32_t value) {
 }
 
 int main(void) {
-    set_sys_clock_khz(252000, true);
     a2ext_init();
     bool usb_ready = stdio_usb_init();
     if (!usb_ready) message("USB stdio init failed\r\n");

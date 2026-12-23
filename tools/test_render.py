@@ -10,7 +10,7 @@ for model in ('IIE','IIPLUS'):
         flags=['-std=c11','-O1','-g','-Wall','-Wextra','-Werror','-fsanitize=undefined,bounds',f'-DAPPLE_MODEL_{model}=1','-Itests/host','-Itests','-Ifw/a2ext-lib/include']
         if backend=='vga':
             root=v
-            files=[v/f'{f}.c' for f in ('buffers','colors','render','render_text','render_lores','render_hires','render_testpat')]
+            files=[v/f'{f}.c' for f in ('buffers','colors','render','render_text','render_lores','render_hires')]
             fonts='textfont'
         else:
             root=d

@@ -1,8 +1,5 @@
 #pragma once
 #include "a2ext_pins.h"
-#ifndef CONFIG_SYSCLOCK
-#define CONFIG_SYSCLOCK 126.0
-#endif
 #define CONFIG_PIN_HSYNC A2EXT_GPIO_VGA_HSYNC
 #define CONFIG_PIN_VSYNC A2EXT_GPIO_VGA_VSYNC
 #define CONFIG_PIN_RGB_BASE A2EXT_GPIO_VGA_R0

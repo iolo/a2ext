@@ -3,7 +3,6 @@
 #include "buffers.h"
 #include "vga.h"
 
-#ifndef A2EXT_VIDEO_TEST_PATTERN
 // Display pages are aligned to whole groups of eight validity bits.
 static void copy_page(const a2ext_shadow_t *s, bool aux, unsigned base, unsigned size) {
     uint8_t *dst = aux ? aux_memory : main_memory;
@@ -38,15 +37,10 @@ static void snapshot(const a2ext_shadow_t *s) {
             copy_page(s, true, base, 0x2000);
     }
 }
-#endif
 
 void render_init(void) { generate_hires_tables(); }
 void render_frame(const a2ext_shadow_t *shadow) {
     update_text_flasher();
-#ifdef A2EXT_VIDEO_TEST_PATTERN
-    (void)shadow;
-    render_vga_testpattern();
-#else
     // Queue the VSYNC wait before spending frame time on the snapshot.
     vga_prepare_frame();
     vga_skip_lines(48);
@@ -58,5 +52,4 @@ void render_frame(const a2ext_shadow_t *shadow) {
     case SOFTSW_HIRES_MODE|SOFTSW_MIX_MODE: render_hires(true); break;
     default: render_text(); break;
     }
-#endif
 }

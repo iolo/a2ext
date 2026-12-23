@@ -1,8 +1,8 @@
 # RP2350B resource and timing contract
 
 Pin assignments originate in `hw/pinout.json`; run `python3 tools/pinout.py`
-to check the generated firmware header. Use Pico SDK 2.2.0 (commit
-`a1438dff1d38bd9c65dbd693f0e5db4b9ae91779`) for the initial implementation.
+to check the generated firmware header. See the [build record](VERIFICATION.md#reproduce)
+for SDK and toolchain versions.
 
 ## Resource allocation
 
@@ -17,13 +17,11 @@ to check the generated firmware header. Use Pico SDK 2.2.0 (commit
 | Generic response/observer | PIO0 / 0 and PIO2 / 16 | SM0 in each | 27 | CPU FIFO service |
 | Active delayed paired sample | Same two blocks | SM1 in each | 3 additional | CPU FIFO service |
 
-Passive and active bus modes are mutually exclusive. PIO1 is independent of
-both; the largest DMA budget is 10 of the RP2350's 16 channels (capture plus
-DVI). Claim channels through the SDK. Video uses DMA IRQ0 on core 0; capture
-uses DMA IRQ1 on core 1. Renderer work, UART and deferred callbacks run on
-core 0; passive capture and shadow updates run on core 1. The VGA and DVI setup ROMs
-use core 1 for slot replies and queue video events for core 0 to apply
-before rendering. Neither uses paired capture DMA.
+The passive debugger uses paired capture DMA on core 1 with IRQ1. Both
+video images use core 1 for slot replies and queue video events for core 0
+to apply before rendering. Core 0 handles video DMA IRQ0, UART and deferred
+callbacks. DVI has the largest DMA budget at six of the RP2350's 16 channels.
+Claim channels through the SDK.
 
 Set GPIO bases before adding programs. The SDK relocates the program's physical
 `wait gpio 22` for base 16; pass physical pin numbers to the SDK configuration
@@ -39,11 +37,9 @@ U7-absent module; retained R14 does not select a populated memory device.
 ## Paired capture timing and capacity
 
 Both capture SMs wait for PHI0 low then high and execute `in pins, 32` after
-29 delay cycles. With a 126 MHz SM clock, the sample remains approximately
-254 ns after the external edge, including input synchronization. DVI uses
-84 MHz instead, placing the sample 357 ns after the observed rising edge,
-before accounting for synchronization and clock phase. Both dividers
-and SMs start together using `pio_enable_sm_multi_mask_in_sync` (PIO2 and its
+29 delay cycles. At nominal 126 MHz, the sample occurs approximately
+238 ns after the observed rising edge, before accounting for synchronization
+and clock phase. Both dividers and SMs start together using `pio_enable_sm_multi_mask_in_sync` (PIO2 and its
 next block PIO0). Recovery stops and resets both lanes, clears FIFOs and DMA
 state, then restarts them together. Keep input synchronizers enabled.
 
@@ -86,14 +82,13 @@ side effects still need bench observation; this is an experimental hobby feature
 
 ## Memory and clocks
 
-Reserve 128 KiB shadow RAM, 16 KiB validity maps, 16 KiB capture blocks and up to
-32 KiB video/TMDS buffers. Passive video adds an 8 KiB block copy. Frame snapshots reserve
-48 KiB, with both backends copying only the pages needed for the selected mode. Do not allocate a
-full 640x480 RGB framebuffer. Keep the two capture lanes at the same rate. DVI, the VGA ROM and the active
-demo retain experimental above-rated clocking with no voltage override.
+The main/aux shadow uses 128 KiB of RAM and 16 KiB of validity maps.
+Both video ROMs use a 64 KiB event queue, a 16 KiB response table and
+48 KiB of frame snapshots. They copy only the pages needed by the selected
+mode. All targets follow the [clock policy](clock-policy.md) with no voltage override.
 
-The passive debugger uses the SDK system clock and the capture library's
-fractional divider for nominal 126 MHz sampling. It adds an 8 KiB private
+The passive debugger uses the 252 MHz system clock and the capture library's
+divide-by-two setting for 126 MHz sampling. It adds an 8 KiB private
 block copy and a 96 KiB history (8192 entries of 12 bytes) to the paired
 DMA and shadow allocations. The program runs from SRAM.
 
@@ -103,25 +98,34 @@ Sources: bundled VGA/DVI references and the
 ## Mockingboard clocks
 
 The single image uses a 252 MHz system clock with priority for core 1,
-126 MHz bus PIO and 44.1 kHz stereo output. The earlier v18 audit
+nominal 126 MHz bus PIO and 44.1 kHz stereo output. The earlier v18 audit
 results apply to that build only. See the [firmware guide](../fw/a2ext-mb/README.md#firmware).
 
 ## Implemented clocks and scheduling
 
-Both backends use a 25.2 MHz pixel clock, 800 pixels/line and 525 lines/frame:
-31.5 kHz horizontal and exactly 60 Hz nominal vertical. Passive VGA uses a 126 MHz system and capture
-clock. Both setup ROMs run at 252 MHz with 126 MHz bus PIO. RGB PIO runs at 50.4 MHz and sync PIO at 3.15 MHz. DVI system
-and serializer run at 252 MHz, PWM divides by 10, and passive DVI capture divides by 3.
-All clock changes happen before UART/capture initialization. No voltage override
-is used. Mockingboard, DVI, both setup ROMs and the demo exceed the rated 150 MHz; their actual
-operating margin is unmeasured. PLL lock/build success is not qualification.
+[Clock setup](../fw/a2ext-lib/include/a2ext_clock.h) precedes UART and capture.
+The shared 252 MHz clock exceeds the rated 150 MHz. Operating margin is unmeasured.
+PIO dividers are rounded to the nearest 1/256 of a system clock cycle.
+
+| Output | System MHz | Divider | Calculated average |
+|---|---:|---:|---:|
+| Standard bus | 252 | 2 | 126 MHz |
+| VGA RGB, two ticks per pixel | 252 | 5 | 25.2 MHz pixels |
+| VGA sync, eight pixels per tick | 252 | 80 | 3.15 MHz |
+| Mockingboard I²S, 256 ticks per frame | 252 | 5714/256 | 44,102.21 frames/s |
+| DVI serializer | 252 | 1 | 252 MHz |
+| DVI pixel clock (PWM) | 252 | 10 | 25.2 MHz |
+
+VGA derives sync from the RGB divider to preserve the 16:1 ratio.
+At 800 × 525 total pixels, both outputs run at a nominal 60 Hz.
+Individual I²S PIO ticks vary by one system cycle.
 
 Capture DMA uses high-priority channels and IRQ1 at highest priority on core 1.
 Video DMA/IRQ0 and UART/event dispatch stay on core 0. Capture polling, statistics
 and shadow-write hot paths reside in SRAM. Frame copies add 48 KiB to the initial
 memory budget; renderers operate on these copies without blocking capture.
 UART status output sends at most 16 immediately writable bytes per frame, so a
-slow UART cannot stall the renderer. The DVI status includes missed scanlines.
+slow UART cannot stall the renderer. Both ROMs report missed bus replies.
 No video output is synchronized to optional slot-7 SYNC.
 
 `tools/memory_report.py BUILD --size-tool /path/to/arm-none-eabi-size` checks
@@ -130,14 +134,11 @@ P3 default IIe release build with SDK 2.3.1 (bytes, including minimum heap and b
 
 | Target | Allocated SRAM | Additional runtime allowance | Remaining of 520 KiB |
 |---|---:|---:|---:|
-| Passive debugger | 304,844 | 0 | 227,636 |
-| USB slot ROM demo | 50,852 | 0 | 481,628 |
-| Passive VGA | 248,968 | 0 | 283,512 |
-| VGA chart | 15,904 | 0 | 516,576 |
-| VGA setup ROM | 352,344 | 0 | 180,136 |
-| Passive DVI | 273,012 | 31,744 | 227,724 |
-| DVI setup ROM | 370,980 | 31,744 | 129,756 |
-| Mockingboard | 78,312 | 0 | 454,168 |
+| Passive debugger | 305,784 | 0 | 226,696 |
+| USB slot ROM demo | 50,916 | 0 | 481,564 |
+| VGA ROM | 352,768 | 0 | 179,712 |
+| DVI ROM | 371,028 | 31,744 | 129,708 |
+| Mockingboard | 78,376 | 0 | 454,104 |
 
 The DVI allowance covers 30,720 bytes of TMDS data plus 1 KiB for queues and
 allocation overhead; minimum heap already counted above makes this conservative.

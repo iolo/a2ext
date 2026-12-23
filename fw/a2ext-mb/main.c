@@ -2,7 +2,6 @@
 #include "hardware/gpio.h"
 #include "a2ext.h"
 #include "mb_core.h"
-#include "hardware/clocks.h"
 #include "hardware/structs/busctrl.h"
 #include "pico/multicore.h"
 #include <stdio.h>
@@ -13,8 +12,6 @@ static void receive(uint32_t ch) {
 }
 
 int main(void) {
-    // Two CPU cycles per bus PIO tick, as in the v18 audit runs.
-    set_sys_clock_khz(252000, true);
     a2ext_init();
     sleep_ms(2); // Let the KEY pull-up settle before selecting standalone mode.
     bool tones = a2ext_key_pressed();

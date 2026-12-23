@@ -1,5 +1,6 @@
-; Demo only. PIO0 and PIO2 start together at 126 MHz. Tick 0 is the
-; completion of WAIT 1. PIO0 samples address at tick 1, then again at 45.
+; Shared by the demo and both video ROMs. PIO0 and PIO2 start together
+; at 126 MHz. WAIT 1 completes at tick 0. PIO0 samples the address at
+; ticks 1 and 45.
 .pio_version 1
 .program rom_address
 .wrap_target

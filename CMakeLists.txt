@@ -18,12 +18,22 @@ if(PICO_SDK_VERSION_STRING VERSION_LESS "2.2.0")
     message(FATAL_ERROR "Pico SDK 2.2.0 or newer is required (found ${PICO_SDK_VERSION_STRING})")
 endif()
 
+# Keep all firmware artifacts at the build root. The Pico SDK uses
+# ARCHIVE_OUTPUT_DIRECTORY for UF2 conversion, separate from the ELF path.
+function(a2ext_firmware_outputs target)
+    set_target_properties(${target} PROPERTIES
+        LINKER_LANGUAGE C
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+        ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+    pico_add_extra_outputs(${target})
+endfunction()
+
 add_subdirectory(fw/a2ext-lib)
 # The slot ROMs use cc65. Only the demo requires TinyUSB.
 find_program(CA65 ca65)
 find_program(LD65 ld65)
 find_package(Python3 QUIET COMPONENTS Interpreter)
-set(apps vga dvi debug)
+set(apps debug)
 if(TARGET pico_stdio_usb AND CA65 AND LD65 AND Python3_Interpreter_FOUND)
     list(PREPEND apps demo)
 else()
@@ -35,7 +45,6 @@ foreach(app IN LISTS apps)
     target_compile_options(a2ext-${app} PRIVATE -Wall -Wextra -Werror)
     # Firmware uses C only; no C++ allocation support or libstdc++ required.
     target_compile_definitions(a2ext-${app} PRIVATE PICO_CXX_DISABLE_ALLOCATION_OVERRIDES=1)
-    set_target_properties(a2ext-${app} PROPERTIES LINKER_LANGUAGE C)
     pico_enable_stdio_uart(a2ext-${app} 0)
     if(app STREQUAL "demo")
         pico_enable_stdio_usb(a2ext-demo 1)
@@ -44,7 +53,7 @@ foreach(app IN LISTS apps)
     else()
         pico_enable_stdio_usb(a2ext-${app} 0)
     endif()
-    pico_add_extra_outputs(a2ext-${app})
+    a2ext_firmware_outputs(a2ext-${app})
 endforeach()
 
 if(TARGET a2ext-demo)
@@ -72,40 +81,8 @@ pico_set_binary_type(a2ext-debug copy_to_ram)
 if(NOT A2EXT_APPLE_MODEL MATCHES "^(IIE|IIPLUS)$")
     message(FATAL_ERROR "A2EXT_APPLE_MODEL must be IIE or IIPLUS")
 endif()
-option(A2EXT_VIDEO_TEST_PATTERN "Render a video test pattern instead of host memory" OFF)
-foreach(app vga dvi)
-    target_sources(a2ext-${app} PRIVATE fw/video/runtime.c)
-    target_include_directories(a2ext-${app} PRIVATE fw/video)
-    target_compile_definitions(a2ext-${app} PRIVATE APPLE_MODEL_${A2EXT_APPLE_MODEL}=1)
-    if(A2EXT_VIDEO_TEST_PATTERN)
-        target_compile_definitions(a2ext-${app} PRIVATE A2EXT_VIDEO_TEST_PATTERN=1)
-    endif()
-endforeach()
-target_sources(a2ext-vga PRIVATE
-    fw/a2ext-vga/buffers.c fw/a2ext-vga/colors.c fw/a2ext-vga/render.c
-    fw/a2ext-vga/render_text.c fw/a2ext-vga/render_lores.c fw/a2ext-vga/render_hires.c
-    fw/a2ext-vga/render_testpat.c fw/a2ext-vga/vga.c
-    fw/a2ext-vga/textfont/iie_us_enhanced.c fw/a2ext-vga/textfont/iiplus_us.c)
-pico_generate_pio_header(a2ext-vga ${CMAKE_CURRENT_LIST_DIR}/fw/a2ext-vga/vga.pio)
-
-# Standalone bench check, independent of the video capture options.
-add_executable(a2ext-vga-check EXCLUDE_FROM_ALL
-    fw/a2ext-vga/check.c fw/a2ext-vga/render_testpat.c fw/a2ext-vga/vga.c)
-target_include_directories(a2ext-vga-check PRIVATE fw/a2ext-lib/include)
-target_link_libraries(a2ext-vga-check PRIVATE pico_stdlib hardware_pio hardware_dma)
-target_compile_options(a2ext-vga-check PRIVATE -Wall -Wextra -Werror)
-set_target_properties(a2ext-vga-check PROPERTIES LINKER_LANGUAGE C)
-pico_enable_stdio_uart(a2ext-vga-check 0)
-pico_enable_stdio_usb(a2ext-vga-check 0)
-pico_generate_pio_header(a2ext-vga-check ${CMAKE_CURRENT_LIST_DIR}/fw/a2ext-vga/vga.pio
-    OUTPUT_DIR ${CMAKE_CURRENT_BINARY_DIR}/vga-check)
-pico_add_extra_outputs(a2ext-vga-check)
 add_subdirectory(fw/a2ext-vga/rom)
-
 add_subdirectory(fw/a2ext-dvi/libdvi)
-target_link_libraries(a2ext-dvi PRIVATE libdvi)
-target_include_directories(a2ext-dvi PRIVATE fw/a2ext-dvi)
-target_compile_definitions(a2ext-dvi PRIVATE A2EXT_DVI=1 DVI_N_TMDS_BUFFERS=8 DVI_VERTICAL_REPEAT=2)
 set(dvi_renderer
     fw/a2ext-dvi/applebus/buffers.c fw/a2ext-dvi/render/frame.c
     fw/a2ext-dvi/render/render_text.c fw/a2ext-dvi/render/render_lores.c
@@ -114,7 +91,6 @@ set(dvi_renderer
     fw/a2ext-dvi/dvi/tmds.c fw/a2ext-dvi/dvi/tmds_lores.c
     fw/a2ext-dvi/dvi/tmds_hires.c fw/a2ext-dvi/dvi/tmds_dhgr.c
     fw/a2ext-dvi/fonts/iie_us_enhanced.c fw/a2ext-dvi/fonts/iiplus_us.c)
-target_sources(a2ext-dvi PRIVATE ${dvi_renderer})
 add_subdirectory(fw/a2ext-dvi/rom)
 
 # Dedicated, experimental Mockingboard personality for the wired PCM5102A.

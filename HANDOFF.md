@@ -1,8 +1,16 @@
-# a2ext handoff — 2026-12-21
+# a2ext handoff
+
+Current video builds include the slot ROM. Use [VGA ROM](fw/a2ext-vga/rom/README.md)
+or [DVI ROM](fw/a2ext-dvi/rom/README.md). The passive video results below
+apply to earlier images.
+
+The five UF2s now share the build root and run at [252 MHz](docs/clock-policy.md).
+Start with the [slot 4 VGA ROM comparison](docs/VERIFICATION.md#200-mhz-regression-testing)
+and repeat mb-audit. The 200 MHz trials are retired.
 
 ## DVI
 
-The user confirmed working output with the revised IIe build. The
+The user confirmed output with the former passive IIe build. The
 [bench retest](docs/VERIFICATION.md#dvi-bench-retest) records the baseline
 UF2 hash and the limits of the result. If symptoms recur, compare UART
 `?` replies before and after the failure.
@@ -14,7 +22,7 @@ text and graphics, fast page flipping and the [setup ROM](fw/a2ext-vga/rom/READM
 in slots 1 and 7. Save and reload worked. Power-cycle persistence and the
 original configuration disk still need confirmation.
 
-## Where to resume
+## Debugger and demo
 
 The working slot ROM demo baseline is commit `41d95d3`. The separate
 [passive debugger](fw/a2ext-debug/README.md) and
@@ -48,7 +56,7 @@ below apply **only to the demo**. Keep any private PuTTY logs untracked.
 - Earlier hardware documents contain pre-bring-up NOT_RUN entries. The
   user-reported functional results above do not establish electrical margins,
   long-duration stability, IRQ/NMI behavior or other firmware operation.
-  The demo runs at an experimental 252 MHz. No oscilloscope validation.
+  The tested demo ran at [252 MHz](docs/clock-policy.md). No oscilloscope validation.
 
 ## Reproduce the demo
 

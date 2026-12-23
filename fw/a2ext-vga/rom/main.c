@@ -161,7 +161,6 @@ static void preview(void) {
 #endif
 
 int main(void) {
-    set_sys_clock_khz(252000, true);
     a2ext_init();
     a2ext_on_receive(status);
 #ifdef APPLE_MODEL_IIPLUS

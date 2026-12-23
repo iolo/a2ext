@@ -2,8 +2,7 @@
 
 The Apple II runs a native 6502 menu from the slot's expansion ROM. No
 disk, DOS or Applesoft program space is required. The RP2350 serves the
-ROM bytes, renders the display and stores settings. The regular
-`a2ext-dvi.uf2` is still passive and contains no menu.
+ROM bytes, renders the display and stores settings.
 
 The [original A2DVI utility](https://github.com/ThorstenBr/A2DVI-Firmware/tree/master/configutil)
 forwards keystrokes to a menu on the card. Here the Apple II draws the
@@ -27,12 +26,12 @@ Use `IIPLUS` for the II/II+. The output `build/a2ext-dvi-rom.uf2` embeds
 the 4096-byte `build/fw/a2ext-dvi/rom/dvi-IIE.rom` or `dvi-IIPLUS.rom`.
 The ROM file indexes $C000–$CFFF. Slot pages $C100–$C7FF contain the
 entry and probe for each slot. The menu occupies the checksummed region
-$C800–$CDFF. The image ignores the passive video test pattern option.
+$C800–$CDFF.
 
 ## First run in slot 7
 
 This experimental 252 MHz build actively drives selected bus reads.
-It needs a separate hardware test even if passive DVI works.
+The earlier passive video tests did not exercise slot replies.
 
 1. Power down, remove the carrier, flash the ROM-enabled UF2 using
    BOOTSEL, then disconnect USB before reinstalling the carrier.
@@ -61,7 +60,7 @@ It needs a separate hardware test even if passive DVI works.
 Send `?` over the 3.3 V IDC UART at 115200 8N1. Expect `DVI ROM v1`,
 `bus=running`, increasing slot and expansion read counts during the
 probe and `missed=0`. A drive report cannot prove the CPU sampled the
-byte correctly. Restore the passive image if the probe fails.
+byte correctly. If the probe fails, stop before running the menu.
 
 ## Controls
 

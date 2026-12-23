@@ -1,6 +1,6 @@
 #include "a2ext.h"
 #include "a2ext_pins.h"
-#include "hardware/clocks.h"
+#include "a2ext_clock.h"
 #include "hardware/dma.h"
 #include "hardware/irq.h"
 #include "hardware/sync.h"
@@ -12,13 +12,7 @@
 
 #define CAPTURE_SM 0u
 #define BLOCK_WORDS A2EXT_CAPTURE_BLOCK_WORDS
-#ifdef A2EXT_DVI
-// At 252 MHz use divider 3. Sample 30 ticks after observed PHI0 rise,
-// matching the slot ROM's late sample (45 ticks at 126 MHz).
-#define CAPTURE_HZ 84000000u
-#else
-#define CAPTURE_HZ 126000000u
-#endif
+
 #define RXSTALL (1u << (PIO_FDEBUG_RXSTALL_LSB + CAPTURE_SM))
 
 static PIO const capture_pio[2] = {pio0, pio2};
@@ -96,7 +90,7 @@ static void capture_reset_stream(void) {
 
 bool a2ext_capture_start(void) {
     if (running) return true;
-    if (clock_get_hz(clk_sys) < CAPTURE_HZ) return false;
+    if (clock_get_hz(clk_sys) < A2EXT_BUS_HZ) return false;
     for (unsigned lane = 0; lane < 2; ++lane) {
         PIO pio = capture_pio[lane];
         if (pio_sm_is_claimed(pio, CAPTURE_SM)) return false;
@@ -125,7 +119,7 @@ bool a2ext_capture_start(void) {
         sm_config_set_in_pins(&cfg, lane * 16);
         sm_config_set_in_shift(&cfg, false, true, 32);
         sm_config_set_fifo_join(&cfg, PIO_FIFO_JOIN_RX);
-        sm_config_set_clkdiv(&cfg, (float)clock_get_hz(clk_sys) / CAPTURE_HZ);
+        sm_config_set_clkdiv(&cfg, a2ext_pio_divider(A2EXT_BUS_HZ));
         pio_sm_init(pio, CAPTURE_SM, program_offset[lane], &cfg);
         for (unsigned i = 0; i < 2; ++i) {
             int channel = channels[lane][i];

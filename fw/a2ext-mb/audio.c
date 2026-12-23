@@ -2,7 +2,7 @@
 #include "pico/time.h"
 #include "mb_core.h"
 #include "audio.pio.h"
-#include "hardware/clocks.h"
+#include "a2ext_clock.h"
 #include "hardware/dma.h"
 #include "hardware/gpio.h"
 #include "hardware/irq.h"
@@ -71,7 +71,7 @@ void mb_audio_init(void) {
     sm_config_set_out_pins(&cfg, MB_DIN, 1);
     sm_config_set_out_shift(&cfg, false, true, 32);
     sm_config_set_fifo_join(&cfg, PIO_FIFO_JOIN_TX);
-    sm_config_set_clkdiv(&cfg, (float)clock_get_hz(clk_sys) / (32u * mb_i2s_ticks_per_bit * MB_SAMPLE_RATE));
+    sm_config_set_clkdiv(&cfg, a2ext_pio_divider(32u * mb_i2s_ticks_per_bit * MB_SAMPLE_RATE));
     pio_sm_init(pio1, AUDIO_SM, offset, &cfg);
     for (unsigned pin = MB_BCK; pin <= MB_DIN; ++pin) {
         pio_gpio_init(pio1, pin);

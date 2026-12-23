@@ -25,13 +25,14 @@ Record the module/board revision, host model/slot, firmware build, monitor and
 any unexpected resets or heating. A DMM is useful for supply checks. The module
 regulator and actual load are not characterized by the software tests.
 
-## Passive capture and video
+## Video and slot ROMs
 
-With VGA or DVI firmware, send `?` on IDC1/2 at 115200 8N1 for capture status. Press KEY during capture and verify that the Apple II keeps
-running. Load a video test-pattern build to check connector/color/sync wiring,
-then the normal VGA or DVI image. Both outputs default to 640x480/60 Hz.
-DVI uses experimental 252 MHz clocking; record monitor lock or sparkles/resets
-rather than assuming success from a clean build.
+Follow the [VGA](../fw/a2ext-vga/rom/README.md) or
+[DVI](../fw/a2ext-dvi/rom/README.md) read-only checks before executing
+slot code. Send `?` on IDC1/2 at 115200 8N1. Check for `bus=running` and
+`missed=0`. Stop on a steady or blinking LED. Both targets drive selected reads.
+Record monitor lock, sparkles and unexpected resets
+at 640×480/60 Hz with the experimental 252 MHz system clock.
 
 Capture cannot recover RAM written before startup or before a lost stream.
 RESET preserves observed RAM and reacquires switch state. On IIe, explicitly
@@ -46,7 +47,7 @@ POKE 49236,0:POKE 49238,0:POKE 49234,0:TEXT:HOME
 This changes display/banking state; use it between applications. For II/II+
 use the IIPLUS build and `TEXT:HOME`. Check text, lores/hires, mixed mode, page
 switching, and IIe 80-column/double modes with different main/aux content.
-Verify that reset and induced capture loss recover after setup/redraw. Missing
+Verify reset and redraw. A stopped responder requires a restart. Missing
 optional slot-7 SYNC must not stop either video backend.
 
 ## Slot ROM demo
@@ -70,14 +71,15 @@ feature, not claims of validated bus timing.
   powered IOVDD and the card has no power-off isolation.
 - Compare both captured PIO windows against a controlled bus trace, including
   walking data through GPIO31/32, reads/writes, reset and sustained traffic.
-- Delay consumption to provoke overflow: both streams must restart, the epoch
+- In the passive debugger, delay consumption to provoke overflow. Both streams
+  must restart, the epoch
   must advance and old shadow validity must be cleared.
 - Probe active read setup/release and stale/reset/overflow cases. Investigate
   contention before continuing active experiments on a host.
 - Check VGA full white (~0.686 V ideal into 75 ohms), sync, and channel order;
   inspect DVI clock/polarity/+5 V and sustained monitor behavior.
-- Run capture with video and UART traffic for an extended period; record
-  overflow/drop/error counters and practical clock/temperature stability.
+- Exercise both video ROMs with slot reads, screen updates and UART traffic.
+  Record missed replies, faults, monitor stability and temperature over time.
 
 The existing worksheet offers places to record these observations. Leave
 unperformed tests NOT_RUN; do not substitute host replay or ERC for measurements.

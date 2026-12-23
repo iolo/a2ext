@@ -8,20 +8,31 @@ automated, and physical validation.
 
 - Adopted the no-module-rework requirement, with no old-pinout compatibility.
 - Current pin contract reserves KEY/LED, uses data GPIO26-33 and video GPIO37-47.
-- Paired PIO0/PIO2 capture and active response implemented; demo exercises KEY/LED.
-- All four firmware targets build across three clean configurations. Host tests
-  cover capture/response, shadow/load, renderer replay and Mockingboard audio.
+- Five targets share the [252 MHz clock policy](docs/clock-policy.md). Both
+  video images include a slot ROM. The debugger remains passive.
+- Clean builds cover IIe and II/II+. Host tests cover capture and response,
+  video event queues, renderer replay and Mockingboard audio.
 - Schematics, carrier routing, daughterboard revision, BOMs, fabrication
   packages and documentation updated. ERC/DRC/netlist/mating checks pass.
 - Simple slot power retained; stock U2 supports USB-powered off-host flashing.
   No extra supply isolation or SMD module modifications are required.
-- Physical bring-up remains unperformed. This is a hobby prototype, not a
-  product qualification program. Follow-up bench work is listed in TODO.md.
+- [Bench results](docs/VERIFICATION.md) cover specific images. Current
+  firmware still needs the [follow-up checks](TODO.md).
 
 The dated entries below preserve implementation history; older module-removal
 and pin-map descriptions are superseded by the current PRD and P3 files.
 
 ## Work log
+
+### Unified firmware builds
+
+- Replaced the 200 MHz trial with a common 252 MHz system clock and
+  126 MHz bus PIO. The default core voltage is unchanged.
+- Retired passive video and test images. All five targets write one UF2
+  each at the build root. The clean build checks use temporary directories
+  and keep their logs in `build/verification/`.
+- The remaining bench work includes slot 4 ROM reliability, Mockingboard
+  audits, active DVI and power measurements.
 
 ### Mockingboard breakout prototype — 2026-12-03
 

@@ -63,9 +63,11 @@ reverse-current behavior is not established. USB-only flashing does not power
 HDMI +5 V; video bench tests use 5 V at slot pins 25/26 with USB disconnected.
 
 Direct bus inputs require powered IOVDD at 3.3 V; the card has no power-off bus
-isolation. Reserve at most 400 mA for module/carrier and 100 mA for daughterboard,
-subject to your host's available current. The regulator type/current rating is
-not specified by the vendor drawing; reserve the IDC 3.3 V output for light loads.
+isolation. On the IIe and IIGS, all expansion cards share the 500 mA +5 V
+budget specified by [Apple Technical Note #68](https://apple2.gs/technotes/tn-iigs-068/).
+Check the other cards and measure the complete A2Ext load, including the
+daughterboard. Fuse hold ratings do not establish the available current.
+Reserve the IDC 3.3 V output for light loads.
 
 ## Checks
 

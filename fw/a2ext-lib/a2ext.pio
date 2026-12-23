@@ -2,8 +2,8 @@
 ; samples GPIO16..47. IN base is the respective physical window start.
 ; Start/restart both SMs and their dividers synchronously; autopush=32.
 ; Combine only matching samples and invalidate BOTH streams on RXSTALL.
-; Sample 30 SM ticks after observing PHI0 rise. Normally 126 MHz
-; (~238 ns), or 84 MHz for DVI (~357 ns), plus sync and phase delay.
+; Sample 30 SM ticks after observing PHI0 rise. At 126 MHz
+; this is ~238 ns, plus sync and phase delay.
 ; Read-cycle data is observational only, not a guaranteed CPU read value.
 ; RXSTALL invalidates the stream: stop DMA/SM, discard queued data, resync.
 .pio_version 1

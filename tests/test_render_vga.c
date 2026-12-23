@@ -5,7 +5,7 @@
 #include "textfont/textfont.h"
 #include "render_fixture.h"
 #include "render_output.h"
-#include "../fw/video/shadow_block.h"
+#include "../fw/video/bank_defaults.h"
 uint64_t host_time;
 static struct vga_scanline scanlines[8];
 static unsigned head;

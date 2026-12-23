@@ -1,7 +1,7 @@
 #pragma once
 #include "bus.h"
 #include "rom.pio.h"
-#include "hardware/clocks.h"
+#include "a2ext_clock.h"
 
 #define SM 0u
 #define TAG_START 0x3ffffu
@@ -15,7 +15,7 @@ static bool rom_bus_setup(void) {
     pio_sm_claim(pio2, SM);
     uint a = pio_add_program(pio0, &rom_address_program);
     uint d = pio_add_program(pio2, &rom_data_program);
-    const float divider = (float)clock_get_hz(clk_sys) / 126000000u;
+    const float divider = a2ext_pio_divider(A2EXT_BUS_HZ);
     pio_sm_config ac = rom_address_program_get_default_config(a);
     sm_config_set_in_pins(&ac, 0);
     sm_config_set_in_shift(&ac, false, true, 32);

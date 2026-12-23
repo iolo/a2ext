@@ -4,13 +4,12 @@
 #include "slot_policy.h"
 #include "a2ext.pio.h"
 #include "response.pio.h"
-#include "hardware/clocks.h"
+#include "a2ext_clock.h"
 #include "hardware/gpio.h"
 #include "hardware/sync.h"
 
 #define RESPONSE_SM 0u
 #define LATE_SM 1u
-#define RESPONSE_HZ 126000000u
 #define TAG_MASK 0x00ffffffu
 
 static PIO const bus_pio[2] = {pio0, pio2};
@@ -23,7 +22,7 @@ static a2ext_slot_policy_t policy;
 static a2ext_slot_handler_t slot_handler;
 
 bool a2ext_slot_enable(a2ext_slot_handler_t handler) {
-    if (active || !handler || clock_get_hz(clk_sys) < RESPONSE_HZ) return false;
+    if (active || !handler || clock_get_hz(clk_sys) < A2EXT_BUS_HZ) return false;
     for (unsigned lane = 0; lane < 2; ++lane) {
         PIO pio = bus_pio[lane];
         if (pio_sm_is_claimed(pio, RESPONSE_SM) || pio_sm_is_claimed(pio, LATE_SM)) return false;
@@ -43,7 +42,7 @@ bool a2ext_slot_enable(a2ext_slot_handler_t handler) {
         sm_config_set_out_pins(&ec, lane ? A2EXT_GPIO_DATA_BASE : 0, lane ? 8 : 0);
         sm_config_set_out_shift(&ec, true, false, 32);
         sm_config_set_jmp_pin(&ec, A2EXT_GPIO_PHI0);
-        sm_config_set_clkdiv(&ec, (float)clock_get_hz(clk_sys) / RESPONSE_HZ);
+        sm_config_set_clkdiv(&ec, a2ext_pio_divider(A2EXT_BUS_HZ));
         pio_sm_init(pio, RESPONSE_SM, early_offset[lane]+a2ext_response_offset_cycle_start, &ec);
         pio_sm_put(pio, RESPONSE_SM, TAG_MASK);
         pio_sm_exec(pio, RESPONSE_SM, pio_encode_pull(false, true));
@@ -52,7 +51,7 @@ bool a2ext_slot_enable(a2ext_slot_handler_t handler) {
         sm_config_set_in_pins(&lc, lane * 16);
         sm_config_set_in_shift(&lc, false, true, 32);
         sm_config_set_fifo_join(&lc, PIO_FIFO_JOIN_RX);
-        sm_config_set_clkdiv(&lc, (float)clock_get_hz(clk_sys) / RESPONSE_HZ);
+        sm_config_set_clkdiv(&lc, a2ext_pio_divider(A2EXT_BUS_HZ));
         pio_sm_init(pio, LATE_SM, late_offset[lane], &lc);
         pio->fdebug = RESPONSE_STALL << PIO_FDEBUG_RXSTALL_LSB;
     }

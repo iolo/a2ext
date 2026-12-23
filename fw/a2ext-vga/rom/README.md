@@ -1,6 +1,6 @@
 # A2EXT VGA setup ROM
 
-This optional firmware combines the VGA renderer with a native 6502 port of
+This firmware combines the VGA renderer with a native 6502 port of
 [AppleII-VGA STARTUP.bas](../../../ref/AppleII-VGA/config-disk/STARTUP.bas)
 by Mark Aikens and David Kuder (see [MIT license](../LICENSE)). It starts
 without a disk or Applesoft program storage. It also accepts the original
@@ -17,16 +17,14 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DA2EXT_APPLE_MODEL=IIE
 cmake --build build --target a2ext-vga-rom -j4
 ```
 
-Use `IIPLUS` for II/II+. The optional target ignores the passive video test
-pattern option. Core 1 runs the demo's tagged PIO responder with precomputed
+Use `IIPLUS` for II/II+. Core 1 runs the demo's tagged PIO responder with precomputed
 ROM replies and queues video events. Core 0 updates the shadow in order
 before each frame and renders VGA. The system clock is **252 MHz**
-(experimental overclock), with a 126 MHz responder clock and 25.2 MHz pixel
+(experimental overclock), with a nominal 126 MHz responder clock and 25.2 MHz pixel
 clock. This image actively drives selected reads. The [v2 menu passed on an
 Apple IIe in slots 1 and 7](../../../docs/VERIFICATION.md#apple-iie-vga-setup-rom-v2).
 [Repeat saves passed with v3](../../../docs/VERIFICATION.md#apple-iie-vga-setup-rom-v3).
-Bus timing during saves remains unverified. The normal `a2ext-vga`
-image remains passive at 126 MHz.
+Bus timing during saves remains unverified.
 
 1. Power down, remove the carrier, and flash `build/a2ext-vga-rom.uf2`
    with BOOTSEL. Disconnect USB before reinstalling.
@@ -44,8 +42,8 @@ image remains passive at 126 MHz.
    For slot 1 use C100 and C1A0 and expect C1 in place of C7.
    A steady user LED means at least one selected response was missed.
    Blinking means the bus responder stopped on a fault. If the bytes differ
-   or the LED signals a problem, avoid executing the ROM and restore the
-   passive image. Otherwise run `C7A0G` in the Monitor. It should print
+   or the LED signals a problem, stop before executing the ROM. Check UART status.
+   Otherwise run `C7A0G` in the Monitor. It should print
    `C8 OK` after reading the shared pages as data. Stop on `C8 FAIL`,
    a halt, or any LED warning. The checksum cannot detect all errors.
 

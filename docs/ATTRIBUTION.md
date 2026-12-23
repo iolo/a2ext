@@ -1,8 +1,8 @@
 # Upstream attribution
 
-The `ref/` repositories remain unmodified by the implementation. Adapted source
-is copied under `fw/` so builds do not depend on local changes in a reference
-checkout. Exact upstream revisions are in `fw/dependencies.json`.
+Adapted sources live in `fw/`. The VGA and DVI ROM builds also compile fonts
+directly from the pinned `ref/AppleII-VGA` and `ref/A2DVI-Firmware` submodules.
+Keep those checkouts unmodified. See [dependency revisions](../fw/dependencies.json).
 
 | Source | Adapted material | Preserved notices |
 |---|---|---|

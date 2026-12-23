@@ -5,12 +5,12 @@ Board V1.0**, with interchangeable VGA, DVI and Mockingboard daughterboards. It 
 full 16-bit address bus, shares a main/auxiliary RAM shadow between firmware
 backends, and provides UART and a USB stdio slot-ROM demo.
 
-**Status: implemented schematic and firmware prototypes; hardware acceptance is
-open.** Software tests and all four schematic ERC checks pass. [Apple IIe bench tests](docs/VERIFICATION.md#apple-iie-vga-bench-results) confirm VGA output and the setup menu.
-The [DVI retest](docs/VERIFICATION.md#dvi-bench-retest) also passed. Power sequencing, bus timing and sustained capture throughput remain open.
-DVI, the VGA setup ROM and the active demo use experimental 252 MHz clocking, above the RP2350
-rating. Two-layer through-hole prototype PCB layouts (PCB-P3-STOCK) and Gerber/drill packages are available;
-assembled-board qualification remains open.
+**Prototype status.** The five firmware images share an
+[experimental 252 MHz clock](docs/clock-policy.md). Software tests and all
+four schematic ERC checks pass. The [IIe VGA menu](docs/VERIFICATION.md#apple-iie-vga-setup-rom-v2)
+worked on earlier builds. The [DVI monitor test](docs/VERIFICATION.md#dvi-bench-retest)
+used the retired passive firmware. Current ROM builds still need bench
+verification. Power sequencing, bus timing and sustained operation remain open.
 
 ## Deliverables
 
@@ -23,10 +23,8 @@ assembled-board qualification remains open.
 | Common capture, API and shadow library | [a2ext-lib](fw/a2ext-lib/README.md) |
 | Passive live debugger | [a2ext-debug](fw/a2ext-debug/README.md) and [serial CLI](tools/a2ext_debug.py) |
 | USB and slot ROM demo | [a2ext-demo](fw/a2ext-demo/README.md) |
-| AppleII-VGA renderer port | [a2ext-vga](fw/a2ext-vga/README.md) |
-| Optional VGA setup ROM and configuration disk interface | [a2ext-vga-rom](fw/a2ext-vga/rom/README.md) |
-| A2DVI renderer/libdvi port | [a2ext-dvi](fw/a2ext-dvi/README.md) |
-| Optional native 6502 DVI setup menu | [a2ext-dvi-rom](fw/a2ext-dvi/rom/README.md) |
+| VGA renderer, slot ROM and configuration disk interface | [a2ext-vga-rom](fw/a2ext-vga/rom/README.md) |
+| DVI renderer and native 6502 setup menu | [a2ext-dvi-rom](fw/a2ext-dvi/rom/README.md) |
 
 The carrier uses the **99.695 x 78.74 mm compact prototyping-card envelope**;
 the two video daughterboards are 45 x 45 mm. The Mockingboard prototype is hand-wired. Download the
@@ -43,12 +41,13 @@ are the shared hardware/firmware pin contract.
 
 ## Build and verify
 
-Use Pico SDK 2.2.0 or newer, picotool 2.3.1, ARM GCC/newlib and CMake. The demo requires
-ca65, ld65, Python 3 and the SDK TinyUSB submodule. See [firmware build instructions](fw/README.md) for dependency
+Use Pico SDK 2.2.0 or newer, picotool 2.3.1, ARM GCC/newlib and CMake. All ROMs require
+ca65, ld65 and Python 3. The demo also requires the SDK TinyUSB submodule. See [firmware build instructions](fw/README.md) for dependency
 revisions, configuration options and flashing. The debugger CLI and serial replay
 tests require pyserial.
 
 ```sh
+git submodule update --init ref/AppleII-VGA ref/A2DVI-Firmware
 cmake -S . -B build/local -DPICO_SDK_PATH=/path/to/pico-sdk \
   -DPICO_TOOLCHAIN_PATH=/path/to/arm-toolchain -DCMAKE_BUILD_TYPE=Release
 cmake --build build/local -j4
@@ -56,16 +55,14 @@ python3 tools/smoke.py
 python3 tools/smoke.py --erc --firmware-from build/local
 ```
 
-Builds produce `a2ext-demo`, `a2ext-debug`, `a2ext-vga` and `a2ext-dvi` ELF/UF2/map files, plus `a2ext-mb` under the build folder’s `fw/a2ext-mb/` directory.
-The demo always enables USB stdio and slot ROM emulation. Video targets render host shadow memory at nominal
-640x480/60 Hz. `A2EXT_APPLE_MODEL=IIPLUS` selects II/II+ behavior;
-`A2EXT_VIDEO_TEST_PATTERN=ON` selects video test patterns.
+The default build produces `a2ext-demo`, `a2ext-debug`, `a2ext-vga-rom`,
+`a2ext-dvi-rom` and `a2ext-mb` at the build root.
+CMake skips targets whose dependencies are missing. Both video images
+actively respond to slot reads and include diskless setup. Check the slot
+bytes and expansion probe before entering the menu. Only the demo enables USB stdio.
 
-For a standalone monitor chart, build `a2ext-vga-check`. For diskless setup,
-build the optional [VGA ROM](fw/a2ext-vga/rom/README.md) or
-[DVI ROM](fw/a2ext-dvi/rom/README.md) with the corresponding font submodule.
-Check the slot bytes and expansion probe before running `PR#7` for slot 7.
-The default VGA and DVI images remain passive.
+Both video outputs target 640×480 at 60 Hz. Use `A2EXT_APPLE_MODEL=IIPLUS`
+for II/II+ behavior.
 
 The [verification record](docs/VERIFICATION.md) separates host replay, clean
 builds and ERC from unperformed physical tests. Renderer replay writes images
@@ -100,12 +97,12 @@ branch, so USB-only flashing does not power that rail. See the
 
 UART0 is 115200 8N1, 3.3 V, on IDC pins 1 (TX) and 2 (RX), with ground on 16/20.
 Send `?` for video diagnostics. Missing slot-7 SYNC does not gate video.
-Capture begins before renderer initialization, but it cannot reconstruct earlier
-RAM writes. IIe video assumes 80STORE and RAMWRT off at startup and observed
-RESET until the host selects those switches. RESET preserves observed RAM.
-After capture loss, initialize the switches and redraw. The bench guide gives
-a repeatable IIe initialization sequence. Active response limitations, including
-late replies and reset races, are documented in the library and demo guides.
+The video ROMs queue display writes and switch accesses. They cannot
+reconstruct earlier RAM writes. IIe video assumes 80STORE and RAMWRT off
+and IOUDIS on at startup and reset. RESET preserves observed RAM.
+If the LED lights or blinks, stop executing slot code and check UART status.
+The [bring-up guide](docs/HARDWARE-VALIDATION.md#video-and-slot-roms)
+covers read-only checks and redraw.
 
 ## Compatibility scope
 
@@ -113,12 +110,9 @@ late replies and reset races, are documented in the library and demo guides.
 |---|---|---|
 | Apple II / II+ | 40-column normal/inverse/flashing text, lores, hires, mixed, pages 1/2 | Host replay and builds; physical not run |
 | Apple IIe | Above plus main/aux banking, 80-column, alternate charset, double lores/hires, 80STORE and IOUDIS | [VGA bench results](docs/VERIFICATION.md#apple-iie-vga-bench-results) confirm native 40/80-column text, rapid flipping between HGR pages 1 and 2, mixed HGR, double lores and double hires |
-| VGA | RGB333, 640x480/60, 126 MHz system clock | Stable monitor output reported on IIe. DAC levels remain unverified |
-| VGA setup ROM | Optional active slot ROM, 252 MHz system clock | [Menu confirmed on IIe in slots 1 and 7](docs/VERIFICATION.md#apple-iie-vga-setup-rom-v2) and [repeat saves confirmed with v3](docs/VERIFICATION.md#apple-iie-vga-setup-rom-v3) |
-| DVI | TMDS via PIO1/PWM, 640x480/60, experimental 252 MHz | [User confirmed working output](docs/VERIFICATION.md#dvi-bench-retest) with the revised IIe build. Signal margins and sustained operation remain unverified |
-| DVI setup ROM | Optional active slot ROM, 252 MHz system clock | 6502 replay in slots 1–7. Hardware test pending |
-| Active demo | Slot registers/ROM, C800 ownership, USB CDC, UART, IRQ/NMI | IIe slot 7 cold start, ROM and UART confirmed by user. Timing and interrupts unverified |
-| Mockingboard | Two VIAs, two AYs, SSI-263 model, stereo I²S to PCM5102A | [252 MHz check v18 passed Quick Audit and Full Soak](docs/VERIFICATION.md#mockingboard-prototype). Current 252 MHz build (overclocked) plays audio with corrected jumpers. Full audit pending |
+| VGA ROM | RGB333, 640×480/60, active slot ROM | [Menu confirmed on IIe in slots 1 and 7](docs/VERIFICATION.md#apple-iie-vga-setup-rom-v2) and [repeat saves confirmed with v3](docs/VERIFICATION.md#apple-iie-vga-setup-rom-v3). Slot 4 retest pending |
+| DVI ROM | TMDS via PIO1/PWM, 640×480/60, active slot ROM | 6502 replay in slots 1–7. Hardware test pending. The [earlier monitor test](docs/VERIFICATION.md#dvi-bench-retest) used retired passive firmware |
+| Mockingboard | Two VIAs, two AYs, SSI-263 model, stereo I²S to PCM5102A | [252 MHz check v18 passed Quick Audit and Full Soak](docs/VERIFICATION.md#mockingboard-prototype). The previous 252 MHz build played clean audio with corrected jumpers. [Intermittent 6522 checks at 200 MHz](docs/VERIFICATION.md#200-mhz-regression-testing) |
 
 US enhanced IIe and US II/II+ fonts are bundled. Unenhanced IIe-specific font,
 PAL color emulation, Videx/Video7 interfaces, IIc/IIgs, language-card/RamWorks

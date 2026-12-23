@@ -4,10 +4,10 @@ This dedicated P3 firmware emulates two 6522 VIAs, two AY-3-8913 sound chips and
 
 ## Firmware
 
-Build only `a2ext-mb`. It uses the 252 MHz system clock and elevated
-slot-core priority from the v18 hardware audit runs. The system clock
-exceeds the RP2350's rated 150 MHz. This image needs its own cold and
-warm boot audits. [Previous diagnostic builds](DIAGNOSTICS.md)
+The `a2ext-mb` image runs at 252 MHz and retains the elevated
+slot-core priority used for the 252 MHz v18 audit. The system clock
+exceeds the RP2350's rated 150 MHz. The [200 MHz trial](../../docs/VERIFICATION.md#200-mhz-regression-testing)
+showed intermittent instability. The current image awaits a fresh audit. [Previous diagnostic builds](DIAGNOSTICS.md)
 
 Slot mode starts with digital silence until the host requests audio.
 AY music remains stereo. SSI-263 speech goes
@@ -32,7 +32,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
 cmake --build build --target a2ext-mb -j4
 ```
 
-Copy `build/fw/a2ext-mb/a2ext-mb.uf2` to the BOOTSEL drive while the carrier is outside the host. Use the P3 stock primary-flash-only module. Hold KEY at startup for the standalone stereo test. Release KEY before startup for slot mode. Both modes require the VIN sense divider for external I²S output. [Carrier flashing procedure](../../hw/a2ext-carrier/README.md)
+Copy `build/a2ext-mb.uf2` to the BOOTSEL drive while the carrier is outside the host. Use the P3 stock primary-flash-only module. Hold KEY at startup for the standalone stereo test. Release KEY before startup for slot mode. Both modes require the VIN sense divider for external I²S output. [Carrier flashing procedure](../../hw/a2ext-carrier/README.md)
 
 ## Slot behavior
 

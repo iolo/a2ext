@@ -1,6 +1,6 @@
 #pragma once
 #include "a2ext_shadow.h"
-#include "../../video/shadow_block.h"
+#include "../../video/bank_defaults.h"
 
 // Only video RAM writes, switches and reset transitions cross the cores.
 // One writer per cursor. A full queue halts the responder rather than

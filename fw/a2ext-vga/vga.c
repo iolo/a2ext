@@ -3,11 +3,17 @@
 #include <hardware/pio.h>
 #include <hardware/sync.h>
 #include "board_config.h"
+#include "a2ext_clock.h"
 #include "vga.pio.h"
 #include "vga.h"
 
 
-#define PIXEL_FREQ 25.2 /*MHz*/
+// Derive sync from the quantized RGB clock so every line is exactly 800 pixels.
+#define PIXEL_HZ 25200000u
+static float rgb_divider(void) {
+    return a2ext_pio_divider(2u * PIXEL_HZ);
+}
+
 #define PIXELS_PER_LINE 800
 #define LINES_PER_FRAME 525
 #define LINES_IN_BACK_PORCH 33
@@ -54,7 +60,7 @@ static void vga_hsync_setup(PIO pio, uint sm) {
     pio_sm_claim(pio, sm);
 
     pio_sm_config c = vga_hsync_program_get_default_config(program_offset);
-    sm_config_set_clkdiv(&c, CONFIG_SYSCLOCK * 8 / PIXEL_FREQ);  // 1/8 * PIXEL_FREQ
+    sm_config_set_clkdiv(&c, 16 * rgb_divider());  // 1/8 * PIXEL_HZ
 
     // Map the state machine's OUT pin group to the sync signal pin
     sm_config_set_out_pins(&c, CONFIG_PIN_HSYNC, 1);
@@ -74,7 +80,7 @@ static void vga_vsync_setup(PIO pio, uint sm) {
     pio_sm_claim(pio, sm);
 
     pio_sm_config c = vga_vsync_program_get_default_config(program_offset);
-    sm_config_set_clkdiv(&c, CONFIG_SYSCLOCK * 8 / PIXEL_FREQ);  // 1/8 * PIXEL_FREQ
+    sm_config_set_clkdiv(&c, 16 * rgb_divider());  // 1/8 * PIXEL_HZ
 
     // Map the state machine's OUT pin group to the sync signal pin
     sm_config_set_out_pins(&c, CONFIG_PIN_VSYNC, 1);
@@ -94,7 +100,7 @@ static void vga_data_setup(PIO pio, uint sm) {
     pio_sm_claim(pio, sm);
 
     pio_sm_config c = vga_data_program_get_default_config(program_offset);
-    sm_config_set_clkdiv(&c, CONFIG_SYSCLOCK / (2 * PIXEL_FREQ));  // 2 * PIXEL_FREQ
+    sm_config_set_clkdiv(&c, rgb_divider());  // 2 * PIXEL_HZ
 
     // Map the state machine's OUT pin group to the data pins
     sm_config_set_out_pins(&c, CONFIG_PIN_RGB_BASE, 9);

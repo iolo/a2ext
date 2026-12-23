@@ -3,7 +3,7 @@
 #include "a2ext_pins.h"
 #include "mb_core.h"
 #include "bus.pio.h"
-#include "hardware/clocks.h"
+#include "a2ext_clock.h"
 #include "hardware/gpio.h"
 
 #define TAG_START 0xffffffu
@@ -22,7 +22,7 @@ static __always_inline void mb_irq(bool asserted) {
 void mb_bus_run(void) {
     // Startup can occur after host reset. Recovery requires a physical reset.
     mb_reset_gate_t gate = {.reset_seen = true, .phi = gpio_get(A2EXT_GPIO_PHI0)};
-    const float divider = (float)clock_get_hz(clk_sys) / 126000000u;
+    const float divider = a2ext_pio_divider(A2EXT_BUS_HZ);
     pio_sm_claim(pio0, SM);
     pio_sm_claim(pio2, SM);
     if (pio_set_gpio_base(pio2, 16) != PICO_OK) panic("PIO2 GPIO base");
