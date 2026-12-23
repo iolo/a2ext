@@ -19,7 +19,11 @@ in [dependencies.json](dependencies.json) for reproduction. PIO assembly
 uses the matching SDK tool. Supply an installed picotool CMake package via
 `-Dpicotool_DIR=/path/to/picotool`; otherwise the SDK may download/build its
 matching tool. UART0 belongs to the a2ext library. Only the demo enables USB stdio.
-The default builds are self-contained. For either optional setup ROM, install
+The default builds are self-contained. Mockingboard uses a local copy of the
+core. Its [upstream change log](a2ext-mb/UPSTREAM.md) explains how to compare
+the optional `ref/a2picoMb` and `ref/mb-audit` checkouts.
+
+For either optional setup ROM, install
 ca65/ld65 and Python 3. Before configuring CMake, initialize the font
 submodule with `git submodule update --init ref/AppleII-VGA` for VGA or
 `git submodule update --init ref/A2DVI-Firmware` for DVI.

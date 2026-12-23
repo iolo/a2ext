@@ -26,6 +26,13 @@
   "a2picoMb": {
     "commit": "7e514040f546f5ec0573e4e7fc8c6800c52609c4",
     "url": "https://github.com/shunkita/a2picoMb",
-    "vendored": "fw/a2ext-mb/upstream"
+    "vendored": "fw/a2ext-mb/upstream",
+    "reference": "ref/a2picoMb"
+  },
+  "mb-audit": {
+    "version": "1.60",
+    "commit": "a397309e03872feddd65c75044255496d05fd736",
+    "url": "https://github.com/tomcw/mb-audit",
+    "reference": "ref/mb-audit"
   }
 }

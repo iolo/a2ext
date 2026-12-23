@@ -34,3 +34,9 @@
 [submodule "ref/WeActStudio.RP2350BCoreBoard"]
 	path = ref/WeActStudio.RP2350BCoreBoard
 	url = git@github.com:WeActStudio/WeActStudio.RP2350BCoreBoard.git
+[submodule "ref/a2picoMb"]
+	path = ref/a2picoMb
+	url = https://github.com/shunkita/a2picoMb.git
+[submodule "ref/mb-audit"]
+	path = ref/mb-audit
+	url = https://github.com/tomcw/mb-audit.git
