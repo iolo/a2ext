@@ -10,15 +10,8 @@
 #define SM 0u
 
 volatile uint32_t mb_missed_reads;
-volatile bool mb_bus_fault;
-#ifdef MB_RECOVER_SLOT
+volatile bool mb_bus_fault, mb_bus_running;
 volatile bool mb_slot_recovered;
-#endif
-#ifdef MB_CHECK
-volatile bool mb_bus_running, mb_saw_write, mb_missed_ifr;
-_Atomic uint8_t mb_levels[16];
-atomic_bool mb_swap;
-#endif
 
 // a2ext_init preloads the SIO latch low and the reset handler only
 // releases it. Toggle OE directly to keep the IRQ edge on the short path.
@@ -27,18 +20,8 @@ static __always_inline void mb_irq(bool asserted) {
 }
 
 void mb_bus_run(void) {
-#ifdef MB_CHECK
-    // Like the working ROM responder, wait for a live host out of reset.
-    unsigned edges = 0;
-    bool phi = gpio_get(A2EXT_GPIO_PHI0);
-    while (edges < 32) {
-        uint32_t pins = gpio_get_all();
-        bool next = pins & (1u << A2EXT_GPIO_PHI0);
-        if (!(pins & (1u << A2EXT_GPIO_RES_N))) edges = 0;
-        else if (phi != next) ++edges;
-        phi = next;
-    }
-#endif
+    // Startup can occur after host reset. Recovery requires a physical reset.
+    mb_reset_gate_t gate = {.reset_seen = true, .phi = gpio_get(A2EXT_GPIO_PHI0)};
     const float divider = (float)clock_get_hz(clk_sys) / 126000000u;
     pio_sm_claim(pio0, SM);
     pio_sm_claim(pio2, SM);
@@ -50,11 +33,14 @@ void mb_bus_run(void) {
     sm_config_set_in_shift(&ac, false, true, 32);
     sm_config_set_fifo_join(&ac, PIO_FIFO_JOIN_RX);
     sm_config_set_clkdiv(&ac, divider);
-#ifdef MB_RECOVER_SLOT
 restart_slot:
+    for (;;) {
+        uint32_t pins = gpio_get_all();
+        if (mb_reset_ready(&gate, !(pins & (1u << A2EXT_GPIO_RES_N)),
+                           (pins & (1u << A2EXT_GPIO_PHI0)) != 0)) break;
+    }
     // Reuse the claimed SMs and programs. Initialization clears both
     // FIFOs, including speculative replies from before the stall.
-#endif
     pio_sm_init(pio0, SM, addr_prog, &ac);
 
     pio_sm_config dc = mb_data_program_get_default_config(data_prog);
@@ -76,9 +62,9 @@ restart_slot:
     pio0->fdebug = rxstall;
     pio2->fdebug = rxstall;
     pio_enable_sm_multi_mask_in_sync(pio2, 0, 1u << SM, 1u << SM);
-#ifdef MB_CHECK
+    if (mb_bus_fault) mb_slot_recovered = true;
+    mb_bus_fault = false;
     mb_bus_running = true;
-#endif
     for (;;) {
         uint32_t early = pio_sm_get_blocking(pio0, SM);
         if ((pio0->fdebug | pio2->fdebug) & rxstall) break;
@@ -86,16 +72,9 @@ restart_slot:
         uint8_t offset = address;
         bool mapped = address >= 0xc100 && address < 0xc800 &&
                       (mb_via_window(offset) || mb_speech_window(offset, early & (1u << A2EXT_GPIO_RWB)));
-#ifdef MB_CHECK
-        bool diagnostic = address >= 0xc100 && address < 0xc800 && (offset & 0xf0) == 0xa0;
-        mapped |= diagnostic;
-#endif
         if (mapped && (early & (1u << A2EXT_GPIO_RWB)) &&
             (early & (1u << A2EXT_GPIO_RES_N))) {
             uint8_t value =
-#ifdef MB_CHECK
-                diagnostic ? atomic_load_explicit(&mb_levels[offset & 15], memory_order_relaxed) :
-#endif
                 mb_via_window(offset)
                 ? via6522_peek(&mb_vias[offset >> 7], offset)
                 : ssi263_bus_read(offset);
@@ -121,9 +100,6 @@ restart_slot:
         if (reset) {
             if (!in_reset) {
                 mb_core_reset();
-#ifdef MB_CHECK
-                atomic_store_explicit(&mb_swap, false, memory_order_relaxed);
-#endif
             }
             a2ext_irq(false);
         } else {
@@ -132,10 +108,6 @@ restart_slot:
             if (selected && read) {
                 if (!(late & (1u << 16))) {
                     ++mb_missed_reads;
-#ifdef MB_CHECK
-                    if (mb_via_window(offset) && (offset & 15) == REG_IFR)
-                        mb_missed_ifr = true;
-#endif
                 } else if (mb_acknowledges_via(offset)) {
                     via6522_finish_read(&mb_vias[offset >> 7], offset);
                     mb_core_bus_read_post(offset);
@@ -144,9 +116,6 @@ restart_slot:
             // An IFR write acknowledges previously latched events. A timer
             // expiring on this cycle must still be visible to the handler.
             if (selected && !read && deferred) {
-#ifdef MB_CHECK
-                mb_saw_write = true;
-#endif
                 mb_core_bus_write(offset, (uint8_t)(late >> 8));
             }
             if (deferred)
@@ -154,13 +123,6 @@ restart_slot:
             if (irq_level >= 0) mb_irq(irq_level != 0);
             if (selected) {
                 if (!read && !deferred) {
-#ifdef MB_CHECK
-                    mb_saw_write = true;
-                    if (diagnostic) {
-                        if (offset == 0xa0)
-                            atomic_store_explicit(&mb_swap, (uint8_t)(late >> 8) == 1, memory_order_relaxed);
-                    } else
-#endif
                     if (mb_via_window(offset))
                         mb_core_bus_write(offset, (uint8_t)(late >> 8));
                     else
@@ -178,23 +140,10 @@ restart_slot:
     pio_sm_set_enabled(pio0, SM, false);
     a2ext_irq(false);
     mb_core_reset();
-    mb_bus_fault = true;
-#ifdef MB_RECOVER_SLOT
     mb_bus_running = false;
-    mb_reset_gate_t gate = {0};
-    for (;;) {
-        uint32_t pins = gpio_get_all();
-        if (mb_reset_ready(&gate, !(pins & (1u << A2EXT_GPIO_RES_N)),
-                           (pins & (1u << A2EXT_GPIO_PHI0)) != 0)) break;
-    }
-    atomic_store_explicit(&mb_swap, false, memory_order_relaxed);
-    mb_missed_reads = 0;
-    mb_missed_ifr = false;
-    mb_saw_write = false;
-    mb_slot_recovered = true;
-    mb_bus_fault = false;
+    mb_bus_fault = true;
+    // A stall during reset already has a reset sample. Keep the missed
+    // read count across recovery so the UART report preserves evidence.
+    gate = (mb_reset_gate_t){.reset_seen = in_reset, .phi = gpio_get(A2EXT_GPIO_PHI0)};
     goto restart_slot;
-#else
-    for (;;) tight_loop_contents();
-#endif
 }

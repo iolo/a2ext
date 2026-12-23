@@ -53,8 +53,40 @@ as the primary compatibility check.
 (C/C, SP U). Both final screens showed “Reset tests passed” and “All tests
 passed”. Quick Audit reported $000373 (883) and Full Soak reported
 $03343F (209,983). Speech alternated unpredictably between voice and
-noise with no reliable link to boot type. These results do not establish hardware compatibility for the
-150 MHz standard image or the v26 diagnostic.
+noise with no reliable link to boot type. The former 150 MHz default image subsequently reported
+“No Mockingboard detected”. The first consolidated 252 MHz image restored detection, but the
+user reported persistent mixed noise. With v26, music was clean and
+speech was intermittently noisy.
+
+A host test with a final timed /s/ and no power-down command found
+nonzero PCM more than a second after the request for the next phoneme.
+The revised mixer routes speech left as in v26. Timed phonemes now use
+the release envelope at completion. The same test reached silence,
+but the connection to the audible noise remains unverified. Repeat music
+before and after speech, then Quick Audit and Full Soak on hardware.
+
+With the KEY comparison image and a passive stereo headset, music
+and reference tones both had noise. Digital silence was quiet.
+The noise cleared during the reference tones and music stayed clean
+after switching back. Without KEY, the noise cleared after 33 seconds
+of music. After a minute of idle time it still took about 30 seconds
+of playback. At −60 dBFS the 45-second startup tone coincided with
+startup noise. Music afterward was clean on one run and noisy for
+about 15 seconds on another. At −42.1 dBFS, startup noise lasted about
+25 seconds on powered speakers and 7 seconds on a passive headset.
+Music started cleanly in both cases. With added supply capacitance
+and the tone still enabled, music also started cleanly. With the tone removed, 47 µF and 100 nF across module VIN and GND
+gave about seven seconds of noise in one trial. Adding a second 47 µF
+did not reliably clear the noise. Power-off times varied.
+
+**The user reported successful playback after correcting the
+[rear jumper settings](../hw/a2ext-mb/README.md#rear-jumper-settings).**
+The initial module had only one soldered jumper. The specific input
+responsible and the effect of extra capacitance remain unconfirmed.
+A previous live jack reconnection coincided with a host freeze.
+Connect audio before power-up. Repeat cold-start music after an extended
+power-off, check speech, then record Quick Audit and Full Soak on this
+image. The v18 passes above remain historical.
 
 Earlier slot 4 testing reported failures on
 both VIAs in Tune Test v1.5A and an expected $60 versus actual $E0 in
@@ -184,8 +216,7 @@ The v26 diagnostic reinitializes it after physical reset and qualified
 host clocks. No reliable change was observed with v26. Speech returned after the
 audio plug was reseated on one occasion. A cable or jack contact issue
 is plausible. The cause remains unconfirmed, and slot recovery after a
-verified stall has not been demonstrated. Keep v26 as the diagnostic
-baseline. See the [checkout guide](../fw/a2ext-mb/README.md#current-diagnostic-image)
+verified stall has not been demonstrated. See the [checkout guide](../fw/a2ext-mb/README.md#checkout)
 and [earlier experiments](../fw/a2ext-mb/DIAGNOSTICS.md).
 
 Slot 4 passed the check v4 digital stereo test. With normal and swapped

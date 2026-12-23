@@ -19,7 +19,7 @@ assembled-board qualification remains open.
 | Carrier with direct Apple II bus connections | [KiCad project, PDF, BOM and assembly notes](hw/a2ext-carrier/) |
 | RGB333 VGA daughterboard | [KiCad project, PDF, BOM and DAC calculations](hw/a2ext-vga/) |
 | DVI over HDMI connector | [KiCad project, PDF, BOM and wiring](hw/a2ext-dvi/) |
-| Mockingboard with HiLetgo PCM5102A | [Breakout wiring](hw/a2ext-mb/README.md) and [prototype firmware](fw/a2ext-mb/README.md) |
+| Mockingboard with HiLetgo PCM5102A | [Breakout wiring and jumper settings](hw/a2ext-mb/README.md#rear-jumper-settings) and [prototype firmware](fw/a2ext-mb/README.md) |
 | Common capture, API and shadow library | [a2ext-lib](fw/a2ext-lib/README.md) |
 | Passive live debugger | [a2ext-debug](fw/a2ext-debug/README.md) and [serial CLI](tools/a2ext_debug.py) |
 | USB and slot ROM demo | [a2ext-demo](fw/a2ext-demo/README.md) |
@@ -118,7 +118,7 @@ late replies and reset races, are documented in the library and demo guides.
 | DVI | TMDS via PIO1/PWM, 640x480/60, experimental 252 MHz | [User confirmed working output](docs/VERIFICATION.md#dvi-bench-retest) with the revised IIe build. Signal margins and sustained operation remain unverified |
 | DVI setup ROM | Optional active slot ROM, 252 MHz system clock | 6502 replay in slots 1–7. Hardware test pending |
 | Active demo | Slot registers/ROM, C800 ownership, USB CDC, UART, IRQ/NMI | IIe slot 7 cold start, ROM and UART confirmed by user. Timing and interrupts unverified |
-| Mockingboard | Two VIAs, two AYs, SSI-263 model, stereo I²S to PCM5102A | [252 MHz check v18 passed Quick Audit and Full Soak](docs/VERIFICATION.md#mockingboard-prototype). Standard 150 MHz hardware verification pending |
+| Mockingboard | Two VIAs, two AYs, SSI-263 model, stereo I²S to PCM5102A | [252 MHz check v18 passed Quick Audit and Full Soak](docs/VERIFICATION.md#mockingboard-prototype). Current 252 MHz build (overclocked) plays audio with corrected jumpers. Full audit pending |
 
 US enhanced IIe and US II/II+ fonts are bundled. Unenhanced IIe-specific font,
 PAL color emulation, Videx/Video7 interfaces, IIc/IIgs, language-card/RamWorks

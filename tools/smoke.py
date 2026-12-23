@@ -52,7 +52,7 @@ with tempfile.TemporaryDirectory(prefix='a2ext-check-') as tmp:
     left = check + ['-DMB_SPEECH_LEFT_ONLY=1']
     compare = left + ['-DMB_COMPARE_PCM=1']
     reference = compare + ['-DMB_SPEECH_REFERENCE=1']
-    for speech_flags in ([], check, left, compare, reference, reference + ['-DMB_CLOCK_TEST=1'],
+    for speech_flags in (['-DMB_SPEECH_LEFT_ONLY=1'], check, left, compare, reference, reference + ['-DMB_CLOCK_TEST=1'],
                          left + ['-DMB_PAD_TEST=1', '-DMB_RECOVER_SLOT=1']):
         run(['cc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-fsanitize=undefined,bounds',
              '-Itests/host', *speech_flags, '-Ifw/a2ext-mb', '-Ifw/a2ext-lib/include', '-I'+str(mb/'include'), 'tests/test_mb_model.c',

@@ -294,6 +294,6 @@ bool ssi263_is_silent(const ssi263_t *ssi) {
     uint8_t amp = ssi->regs[SSI263_REG_CTRLAMP] & 0x0F;
     const ssi263_phoneme_spec_t *spec = &ssi263_phonemes[ssi->regs[SSI263_REG_DURPHON] & 0x3F];
     bool has_source = (spec->voiced_level > 0.0f) || (spec->fric_level > 0.0f);
-    bool quiet = ssi->power_down || (amp == 0) || !has_source;
+    bool quiet = !ssi263_excited(ssi) || (amp == 0) || !has_source;
     return quiet && (ssi->env_level < 0.001f);
 }

@@ -1,12 +1,10 @@
 # Mockingboard diagnostic history
 
-The [current checkout guide](README.md#current-diagnostic-image) covers v26.
-These notes preserve the experiments and explain which audit failures
-motivated the changes. Earlier targets share today's emulation code.
-Rebuilding a profile reproduces its diagnostic features, not necessarily
-its original binary. Only the standard image builds by default.
+Use the [single firmware build](README.md) for current hardware.
+The commands, register maps and LED codes below describe retired
+experiments at commit `fa281c8`. Their targets are no longer built.
 
-| Profile | Optional CMake target | Test |
+| Profile | Former CMake target | Test |
 | --- | --- | --- |
 | v19 | `a2ext-mb-check` | Startup tones and speech replay |
 | v20 | `a2ext-mb-check-quiet` | Quiet startup |
@@ -14,8 +12,8 @@ its original binary. Only the standard image builds by default.
 | v22 | `a2ext-mb-check-compare` | Captured PCM and register replay |
 | v23 | `a2ext-mb-check-reference` | Fixed speech commands |
 | v24 | `a2ext-mb-check-clock` | Clock halt trial |
-| v25 | `a2ext-mb-check-pad` | [Prerecorded speech and pin capture](README.md#key-playback-and-pin-check) |
-| v26 | `a2ext-mb-check-recover` | [Slot recovery](README.md#slot-recovery) |
+| v25 | `a2ext-mb-check-pad` | [Prerecorded speech and pin capture](#key-playback-and-pin-check) |
+| v26 | `a2ext-mb-check-recover` | [Slot recovery](#slot-recovery) |
 
 ## Original checkout without a serial adapter
 
@@ -332,3 +330,69 @@ remain active. The [PCM5102A data sheet](https://www.ti.com/lit/ds/symlink/pcm51
 describes automatic standby on clock halt. This trial cannot measure
 the DAC state directly. Record the three results in order, then repeat
 without rebooting to see whether any change persists.
+
+## Archived v26 checkout
+
+
+Use v26 for troubleshooting. It runs at an experimental 252 MHz with
+the bus PIO at 126 MHz. Keep the standard 150 MHz image for normal use.
+From the repository root, using the build directory configured above, run
+
+```sh
+cmake --build build/mb-prototype --target a2ext-mb-check-recover -j4
+```
+
+Flash `build/mb-prototype/fw/a2ext-mb/a2ext-mb-check-recover.uf2`
+using the same out-of-host procedure. Keep USB disconnected in the slot.
+Start with KEY released for quiet slot operation. Holding KEY at power-up
+selects continuous test tones and disables the slot responder.
+
+After the first four seconds, observe one two-second LED group outside
+the KEY playback window. Speech uses the left channel only.
+
+| LED | Status |
+| --- | --- |
+| One second on, one off | Mapped write seen or standalone tones active |
+| One short | Waiting for a mapped write |
+| Two short | VIN sense has not qualified audio |
+| Three short | Waiting for host clocks or slot responder stopped |
+| Four short, last stretched for IFR | Missed a mapped read |
+| Two half-second pulses | Slot recovery attempted since power-up |
+| Five short | No audio block consumed for over 50 ms |
+| Six or seven short | Standalone tone check lacks frames or expected samples |
+
+### KEY playback and pin check
+
+This target uses the host C compiler (`cc`) to render the v23 fixed
+phrase at build time. At Quick Audit’s reset prompt tap KEY once.
+One left-only recording plays. Two seconds after the tap the blue LED
+shows three groups of short flashes, then resumes normal status.
+Wait eight seconds between taps.
+
+* 1 means all 26,490 sampled stereo frames matched the reference.
+* 2 means the capture completed but did not match.
+* 3 means the capture did not complete in time.
+* 4 means VIN fell or the playback DMA ran out of queued audio.
+
+The existing receiver resynchronizes on alternate frames. A separate
+DMA channel collects 30,000 words, including queued audio before the
+clip. The comparison allows either parity and a variable start offset.
+A match does not verify the intervening frames, clock timing, signal
+quality at the DAC, or analog output. A mismatch may also reflect a
+receiver or alignment issue. Compare results on noisy and clear runs.
+
+### Slot recovery
+
+If Quick Audit reports
+"No Mockingboard detected!", note the LED before touching KEY, then
+press Apple II Ctrl+Reset and rerun Quick Audit.
+
+In this target only, a receive FIFO stall releases the bus and IRQ and
+waits for physical /RES assertion and 32 PHI0 transitions with /RES
+released. Both slot state machines then clear their FIFOs, reload their
+starting state and resume together. A software reboot alone cannot
+trigger this recovery. Two half-second pulses per two seconds indicate
+a restart after a stall since power-up. This replaces the ordinary
+running status until power-off or another stall. It confirms a restart
+attempt, not successful detection. KEY results take priority for eight
+seconds. Healthy resets retain the usual VIA reset behavior.

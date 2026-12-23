@@ -302,7 +302,7 @@ float ssi263_render_sample(ssi263_t *ssi) {
 
     bool has_source = (spec->voiced_level > 0.0f) || (spec->fric_level > 0.0f);
     uint8_t amp = ssi->regs[SSI263_REG_CTRLAMP] & 0x0F;
-    float target = (!ssi->power_down && has_source) ? ((float)amp / 15.0f) : 0.0f;
+    float target = (ssi263_excited(ssi) && has_source) ? ((float)amp / 15.0f) : 0.0f;
     float env_coef = (target > ssi->env_level) ? ssi->attack_coef : ssi->release_coef;
     ssi->env_level += env_coef * (target - ssi->env_level);
 

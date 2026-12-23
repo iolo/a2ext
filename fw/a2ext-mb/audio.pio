@@ -3,26 +3,26 @@
 .side_set 2
 ; Side-set bit 0 BCK, bit 1 LCK. MSB first, 16-bit slots. Word select
 ; changes one bit before the next MSB. FIFO words are left_bits:16 | right_bits:16.
-; Six ticks per bit. Drop BCK, then change LCK if needed, then drive
-; DIN. Separate the three edges even at the right-to-left boundary.
-.define public ticks_per_bit 6
+; Eight ticks per bit. Drop BCK, change LCK if needed, then drive DIN
+; halfway through BCK low. Leave two ticks of setup before BCK rises.
+.define public ticks_per_bit 8
 .wrap_target
-    set x, 14          side 1 [2]
+    set x, 14          side 1 [3]
 left_bits:
     nop                side 0 [1]
-    out pins, 1        side 0
-    jmp x-- left_bits  side 1 [2]
+    out pins, 1        side 0 [1]
+    jmp x-- left_bits  side 1 [3]
     nop                side 0
     nop                side 2
-    out pins, 1        side 2
-    set x, 14          side 3 [2]
+    out pins, 1        side 2 [1]
+    set x, 14          side 3 [3]
 right_bits:
     nop                side 2 [1]
-    out pins, 1        side 2
-    jmp x-- right_bits side 3 [2]
+    out pins, 1        side 2 [1]
+    jmp x-- right_bits side 3 [3]
     nop                side 2
     nop                side 0
-    out pins, 1        side 0
+    out pins, 1        side 0 [1]
 .wrap
 
 ; Diagnostic receiver on PIO1 SM1. Observe the input pads, without

@@ -26,7 +26,7 @@ def test_audio():
     sent, received, ws = 0, [], []
     data = None
     trace = []
-    while len(received) < len(bits) and len(trace) < 400:
+    while len(received) < len(bits) and len(trace) < 540:
         op, *args = code[pc]
         pc += 1
         delay = int(args.pop()[1:-1]) if args[-1].startswith("[") else 0
@@ -56,7 +56,11 @@ def test_audio():
         last_clock = clock
         if pc == len(code):
             pc = labels["wrap"]
-    assert [b for b, l, d in trace] == [1]*3 + ([0]*3 + [1]*3)*64
+    assert [b for b, l, d in trace] == [1]*4 + ([0]*4 + [1]*4)*64
+    # The final two low ticks must already carry the sampled data.
+    for i, bit in enumerate(bits):
+        edge = 8 * (i + 1)
+        assert trace[edge-2][2] == trace[edge-1][2] == bit
     assert received == bits
     assert ws == ([0]*15 + [1]*16 + [0])*2
     assert listen(trace) == [words[1]]
@@ -70,7 +74,7 @@ def listen(trace):
     pc = x = word = 0
     frames = []
     for bck, lck, din in trace:
-        for _ in range(29):  # 252 MHz receiver, 8.4672 MHz transmitter
+        for _ in range(22):  # 252 MHz receiver, 11.2896 MHz transmitter
             op, *args = code[pc]
             if op == "wait":
                 if {37:bck, 38:lck}[int(args[2])] != int(args[0]):

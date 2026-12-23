@@ -27,6 +27,12 @@ typedef struct {
 
 extern const ssi263_phoneme_spec_t ssi263_phonemes[SSI263_PHONEME_COUNT];
 
+// Mode 0 has no timer. In timed modes let the envelope release while
+// waiting for the next command, even if the amplitude register stays set.
+static inline bool ssi263_excited(const ssi263_t *ssi) {
+    return !ssi->power_down && (ssi->mode == 0 || ssi->phoneme_active);
+}
+
 void ssi263_reset_dsp(ssi263_t *ssi);
 
 #endif /* SSI263_INTERNAL_H */

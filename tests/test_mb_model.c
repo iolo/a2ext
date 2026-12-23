@@ -479,6 +479,38 @@ static void speech_timer_test(void) {
     mb_core_reset();
 }
 
+// A final fricative must release even when the host leaves amplitude high.
+static void speech_release_test(void) {
+    int16_t pcm[128];
+    for (unsigned mode = 0; mode < 4; ++mode) {
+        mb_core_reset();
+        ssi263_process_events(&mb_ssi263, 0);
+        ssi263_bus_write(0x40, mode << 6);
+        ssi263_bus_write(0x43, 0x7b);
+        ssi263_bus_write(0x42, 0xb8);
+        ssi263_bus_write(0x41, 0x52);
+        ssi263_bus_write(0x40, 0x70); // S
+        ssi263_process_events(&mb_ssi263, 0);
+        for (unsigned block = 0; block < 64; ++block) {
+            if (block == 10) ssi263_tick(&mb_ssi263, 200000);
+            mb_core_produce_pcm(pcm, 64);
+            unsigned audible = 0;
+            for (unsigned i = 0; i < 128; i += 2) {
+                audible += pcm[i] != 0;
+#ifdef MB_SPEECH_LEFT_ONLY
+                assert(pcm[i+1] == 0);
+#endif
+            }
+            if (block == 9 || block == 10 || !mode) assert(audible);
+            if (block == 63 && mode) assert(!audible);
+        }
+        assert(ssi263_is_silent(&mb_ssi263) == (mode != 0));
+        assert(mb_ssi263.ar_state == (mode != 0));
+    }
+    mb_core_reset();
+    ssi263_process_events(&mb_ssi263, 0);
+}
+
 // T263_6: clearing VIA B CA1 alone must not repeat the interrupt.
 // A register 1 acknowledgement lets the same phoneme complete again.
 static void speech_irq_test(void) {
@@ -554,7 +586,58 @@ static void via_reset_test(void) {
     }
 }
 
+static void startup_audio_test(void) {
+    mb_key_t key = {0};
+    int16_t wave[MB_TONE_FRAMES], pcm[2 * MB_AUDIO_FRAMES];
+    mb_init_tone(wave);
+    unsigned live = 0, tone = 0;
+    // With KEY released the idle synth must stay silent over a full tone period.
+    for (unsigned i = 0; i < MB_TONE_FRAMES; ++i) {
+        if (i % MB_AUDIO_FRAMES == 0) mb_core_produce_pcm(pcm, MB_AUDIO_FRAMES);
+        unsigned pos = 2 * (i % MB_AUDIO_FRAMES);
+        mb_output_t mode = mb_output_select(&key, false, i * 1000000u / MB_SAMPLE_RATE);
+        assert(mode == MB_LIVE);
+        live = mb_gain_step(live, mode == MB_LIVE);
+        tone = mb_gain_step(tone, mode == MB_REFERENCE);
+        assert(mb_output_sample(pcm[pos], wave[i], live, tone) == 0);
+        assert(mb_output_sample(pcm[pos+1], wave[2*i % MB_TONE_FRAMES], live, tone) == 0);
+    }
+    assert(mb_output_sample(12000, 1024, live, tone) == 12000);
+}
+
+static void output_test(void) {
+    mb_key_t key = {0};
+    uint32_t t = UINT32_MAX - 12000u;
+    assert(mb_output_select(&key, true, t) == MB_LIVE);
+    assert(mb_output_select(&key, false, t + 5000) == MB_LIVE);
+    assert(mb_output_select(&key, true, t + 6000) == MB_LIVE);
+    assert(mb_output_select(&key, true, t + 25999) == MB_LIVE);
+    assert(mb_output_select(&key, true, t + 26000) == MB_MUTE);
+    assert(mb_output_select(&key, true, t + 1000000) == MB_MUTE);
+    mb_output_t next[] = {MB_REFERENCE, MB_LIVE};
+    unsigned live = 256, tone = 0;
+    for (unsigned stage = 0; stage < 3; ++stage) {
+        if (stage) {
+            t += 1100000;
+            mb_output_select(&key, false, t);
+            mb_output_select(&key, false, t + 20000);
+            mb_output_select(&key, true, t + 30000);
+            assert(mb_output_select(&key, true, t + 50000) == next[stage-1]);
+        }
+        for (unsigned i = 0; i < 512; ++i) {
+            live = mb_gain_step(live, key.output == MB_LIVE);
+            tone = mb_gain_step(tone, key.output == MB_REFERENCE);
+            assert(live + tone <= 256);
+            if (i >= 255) {
+                int sample = mb_output_sample(INT16_MIN, 1024, live, tone);
+                assert(sample == (stage == 0 ? 0 : stage == 1 ? 1024 : INT16_MIN));
+            }
+        }
+    }
+}
+
 int main(void) {
+    output_test();
     // Every combination of late selects, phase, reset, direction and KEY.
     for (unsigned read = 0; read <= 1; ++read) {
         uint32_t early = (1u << A2EXT_GPIO_RES_N) | (read << A2EXT_GPIO_RWB);
@@ -567,9 +650,14 @@ int main(void) {
     assert(mb_peak(0, INT16_MIN) == 255);
     mb_core_init();
     mb_core_audio_init();
+    startup_audio_test();
     via_reset_test();
-#ifdef MB_CHECK
-#ifdef MB_RECOVER_SLOT
+    // Powering up with /RES already high must work without a reset keypress.
+    mb_reset_gate_t boot = {.reset_seen = true};
+    for (unsigned i = 0; i < 32; ++i)
+        assert(!mb_reset_ready(&boot, false, i & 1));
+    assert(mb_reset_ready(&boot, false, false));
+
     mb_reset_gate_t gate = {0};
     for (unsigned i = 0; i < 100; ++i)
         assert(!mb_reset_ready(&gate, false, i & 1));
@@ -582,7 +670,7 @@ int main(void) {
         }
     }
     assert(mb_reset_ready(&gate, false, false));
-#endif
+#ifdef MB_CHECK
     speech_replay_test();
 #endif
     for (unsigned off = 0; off < 256; ++off) {
@@ -590,6 +678,7 @@ int main(void) {
         assert(mb_speech_window(off, true) == lower);
         assert(mb_speech_window(off, false) == (lower || off >= 0xc0));
     }
+    speech_release_test();
     speech_irq_test();
     speech_timer_test();
     ay_reset_test(0);

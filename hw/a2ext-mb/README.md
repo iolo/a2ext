@@ -15,7 +15,40 @@ Use the six-pin HiLetgo breakout with its onboard stereo line jack and a P3 carr
 
 **Fit both sense resistors.** IDC19 (`+5V_DB`) feeds both M1 VIN and R1. Connect R1 (2.2 kΩ) from IDC19 to IDC6 and R2 (3.3 kΩ) from IDC6 to ground. IDC6 carries `VIN_SENSE` back to RP2350B GPIO40, a 3.3 V input. With 5 V on IDC19, expect about 3.0 V on IDC6 even if the DAC module is absent. With the divider disconnected the firmware keeps the audio pins high-impedance. Leave IDC17 (+3V3) open. The [wiring sheet](a2ext-mb.pdf) and [editable schematic](a2ext-mb.kicad_sch) show every connection.
 
-Use the breakout's factory straps first. The expected logic levels are FLT low, DEMP low, XSMT high and FMT low. If the clocks are present but the jack is silent, check XSMT and FMT against the module's own ground and regulated 3.3 V. HiLetgo board variants can have different H/L markings. The onboard jack feeds a line input or powered speakers. [Breakout notes](https://github.com/pschatzmann/arduino-audio-tools/wiki/External-DAC#hiletgo-pcm5102-i2s-iis-lossless-digital-audio-dac-decoder) · [PCM5102A clocking and output specifications](https://www.ti.com/lit/ds/symlink/pcm5102a.pdf)
+## Rear jumper settings
+
+**Check all four selectors before first power-up.** On the purple GY
+board shown in the [HiLetgo manual](https://manuals.plus/asin/B07Q9K5MT8)
+(section 4.2, figure 3), the jack is on the left and the six-pin header
+on the right when viewed from the back. The upper row is 2, 1 and the
+lower row is 4, 3. Identify each selector by its label.
+
+| Selector | Signal | Bridge center pad to | Function |
+|---|---|---|---|
+| H1L | FLT | L | Normal latency |
+| H2L | DEMP | L | De-emphasis off |
+| H3L | XSMT | H | Unmuted |
+| H4L | FMT | L | I²S |
+
+With power disconnected, check continuity before soldering. Keep any
+correct factory bridges. Connect the center pad to **one side only**.
+Bridging H to L can short the module supply. H is the breakout's local
+3.3 V rail. Use GND for L. Check the signal names and traces on other
+board revisions before applying this numbering. SCK needs its own
+connection to GND as shown above. [Board schematic](https://macsbug.wordpress.com/wp-content/uploads/2021/02/pcm5102a_dac_schematic.pdf)
+and [PCM5102A pin functions, page 5](https://www.ti.com/lit/ds/symlink/pcm5102a.pdf)
+
+Connect the jack to a line input or powered speakers with power off.
+Use a headphone amplifier for passive headphones. The DAC specifies
+a minimum load of 1 kΩ per channel. Leave the plug in place while testing.
+
+### Optional supply capacitors
+
+The prototype trials added a 47 µF electrolytic (10 V or higher) and
+a 100 nF ceramic (104) in parallel directly across the module's VIN
+and GND. Connect the electrolytic positive lead to VIN. Keep both
+capacitors off IDC6 (`VIN_SENSE`). Their independent effect remains
+unconfirmed. The base schematic and BOM omit these trial parts.
 
 ## First power and stereo check
 
@@ -31,4 +64,4 @@ Insert a switch between IDC19 and the junction feeding breakout VIN and R1.
 Scope VIN sense and BCK while opening and closing the switch. Clock output
 should resume only after VIN sense has been continuously high for at least 10 ms.
 
-The [slot 4 checkout record](../../docs/VERIFICATION.md#mockingboard-prototype) covers the diagnostic builds. Analog separation and the cause of intermittent speech noise remain open. This revision supplies a wiring schematic and a breakout prototype. Board dimensions and connector clearances for a future fabricated daughterboard need measurements of the actual module.
+The [slot 4 checkout record](../../docs/VERIFICATION.md#mockingboard-prototype) covers earlier diagnostics and the jumper correction. Repeat cold-start playback and speech checks on each assembly. This revision supplies a wiring schematic and a breakout prototype. Board dimensions and connector clearances for a future fabricated daughterboard need measurements of the actual module.

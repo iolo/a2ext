@@ -13,7 +13,7 @@ to check the generated firmware header. Use Pico SDK 2.2.0 (commit
 | DVI (exclusive with VGA) | PIO1 / 16 | SM0-2 | 2 shared words | 6 |
 | Demo and video ROM responder | PIO0 / 0 and PIO2 / 16 | SM0 in each | 5 and 32 respectively | CPU FIFO service |
 | Mockingboard slot | PIO0 / 0 and PIO2 / 16 | SM0 in each | 3 and 32 respectively | CPU FIFO service |
-| Mockingboard audio | PIO1 / 16 | SM0 TX, optional SM1 RX | 14 TX plus 9 for diagnostics | 1 TX, plus 1 RX for v25/v26 |
+| Mockingboard audio | PIO1 / 16 | SM0 TX | 14 | 1 TX |
 | Generic response/observer | PIO0 / 0 and PIO2 / 16 | SM0 in each | 27 | CPU FIFO service |
 | Active delayed paired sample | Same two blocks | SM1 in each | 3 additional | CPU FIFO service |
 
@@ -102,10 +102,9 @@ Sources: bundled VGA/DVI references and the
 
 ## Mockingboard clocks
 
-The standard image uses 150 MHz. All diagnostic images use 252 MHz
-and give the slot core bus priority. Both target a 126 MHz bus PIO
-clock and 44.1 kHz stereo output. Only the diagnostic firmware was
-tested with mb-audit on hardware. See the [build comparison](../fw/a2ext-mb/README.md#choosing-an-image).
+The single image uses a 252 MHz system clock with priority for core 1,
+126 MHz bus PIO and 44.1 kHz stereo output. The earlier v18 audit
+results apply to that build only. See the [firmware guide](../fw/a2ext-mb/README.md#firmware).
 
 ## Implemented clocks and scheduling
 
@@ -114,7 +113,7 @@ Both backends use a 25.2 MHz pixel clock, 800 pixels/line and 525 lines/frame:
 clock. Both setup ROMs run at 252 MHz with 126 MHz bus PIO. RGB PIO runs at 50.4 MHz and sync PIO at 3.15 MHz. DVI system
 and serializer run at 252 MHz, PWM divides by 10, and passive DVI capture divides by 3.
 All clock changes happen before UART/capture initialization. No voltage override
-is used. DVI, both setup ROMs and the demo exceed the rated 150 MHz; their actual
+is used. Mockingboard, DVI, both setup ROMs and the demo exceed the rated 150 MHz; their actual
 operating margin is unmeasured. PLL lock/build success is not qualification.
 
 Capture DMA uses high-priority channels and IRQ1 at highest priority on core 1.
@@ -138,8 +137,7 @@ P3 default IIe release build with SDK 2.3.1 (bytes, including minimum heap and b
 | VGA setup ROM | 352,344 | 0 | 180,136 |
 | Passive DVI | 273,012 | 31,744 | 227,724 |
 | DVI setup ROM | 370,980 | 31,744 | 129,756 |
-| Mockingboard standard | 71,164 | 0 | 461,316 |
-| Mockingboard check v26 | 302,660 | 0 | 229,820 |
+| Mockingboard | 78,312 | 0 | 454,168 |
 
 The DVI allowance covers 30,720 bytes of TMDS data plus 1 KiB for queues and
 allocation overhead; minimum heap already counted above makes this conservative.
