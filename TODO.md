@@ -9,13 +9,16 @@ Hardware, firmware and fabrication checks are recorded in
 - [x] Confirm P3 demo cold start, slot ROM, expansion probe and IDC UART on an enhanced IIe in slot 7.
 
 - [ ] Verify sockets, diode orientation and continuity on each new assembly.
-- [ ] Check Ctrl-T over USB with the card outside the Apple II.
+- [x] Confirm automatic IIe detection, concurrent tracing and `send`/`recv` on [P3 slot 7](docs/VERIFICATION.md#slot-7-uart-retest).
+- [ ] Log capture overflows and callback drops from cold start through terminal entry.
+- [ ] Check II/II+ detection, other slots, both entry paths, Escape and repeated `rom on/off` on hardware.
+- [ ] Check diagnostic Ctrl-T over USB outside the Apple II.
 - [ ] Test slot-powered operation with USB disconnected; record actual current, rails and temperature.
 - [ ] Compare paired capture with real host traffic, including D6/D7 on GPIO32/33 and induced overflow recovery.
 - [ ] Check both video ROMs on II/II+ and IIe, including screen modes, reset and redraw.
 - [ ] Repeat the slot 4 VGA ROM check at 252 MHz and test DVI ROM on hardware. Record missed replies and monitor stability.
 - [ ] Repeat mb-audit Quick Audit, music, speech and Full Soak after cold and warm starts at 252 MHz.
-- [ ] For the demo, inspect read/release timing and the documented late-enable/reset races.
+- [ ] For the diagnostic ROM, inspect read/release timing and the documented late-enable/reset races.
 - [ ] Record observations in `docs/hardware-results.csv`; leave unperformed checks NOT_RUN.
 
 Known practical limits: USB must be disconnected while installed, USB-only

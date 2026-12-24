@@ -3,14 +3,14 @@
 Apple II extension-card prototype built around the **WeAct Studio RP2350B Core
 Board V1.0**, with interchangeable VGA, DVI and Mockingboard daughterboards. It captures the
 full 16-bit address bus, shares a main/auxiliary RAM shadow between firmware
-backends, and provides UART and a USB stdio slot-ROM demo.
+backends, and provides diagnostics over UART and USB CDC.
 
-**Prototype status.** The five firmware images share an
+**Prototype status.** The four firmware images share an
 [experimental 252 MHz clock](docs/clock-policy.md). Software tests and all
 four schematic ERC checks pass. The [IIe VGA menu](docs/VERIFICATION.md#apple-iie-vga-setup-rom-v2)
 worked on earlier builds. The [DVI monitor test](docs/VERIFICATION.md#dvi-bench-retest)
-used the retired passive firmware. Current ROM builds still need bench
-verification. Power sequencing, bus timing and sustained operation remain open.
+used the retired passive firmware. [Unified diagnostics](docs/VERIFICATION.md#slot-7-uart-retest)
+passed a two-way UART test with concurrent tracing on an Apple IIe in slot 7. Power sequencing, bus timing and sustained operation remain open.
 
 ## Deliverables
 
@@ -21,8 +21,7 @@ verification. Power sequencing, bus timing and sustained operation remain open.
 | DVI over HDMI connector | [KiCad project, PDF, BOM and wiring](hw/a2ext-dvi/) |
 | Mockingboard with HiLetgo PCM5102A | [Breakout wiring and jumper settings](hw/a2ext-mb/README.md#rear-jumper-settings) and [prototype firmware](fw/a2ext-mb/README.md) |
 | Common capture, API and shadow library | [a2ext-lib](fw/a2ext-lib/README.md) |
-| Passive live debugger | [a2ext-debug](fw/a2ext-debug/README.md) and [serial CLI](tools/a2ext_debug.py) |
-| USB and slot ROM demo | [a2ext-demo](fw/a2ext-demo/README.md) |
+| Bus capture, slot ROM and text exchange | [a2ext-diag](fw/a2ext-diag/README.md) and [serial CLI](tools/a2ext_debug.py) |
 | VGA renderer, slot ROM and configuration disk interface | [a2ext-vga-rom](fw/a2ext-vga/rom/README.md) |
 | DVI renderer and native 6502 setup menu | [a2ext-dvi-rom](fw/a2ext-dvi/rom/README.md) |
 
@@ -42,27 +41,30 @@ are the shared hardware/firmware pin contract.
 ## Build and verify
 
 Use Pico SDK 2.2.0 or newer, picotool 2.3.1, ARM GCC/newlib and CMake. All ROMs require
-ca65, ld65 and Python 3. The demo also requires the SDK TinyUSB submodule. See [firmware build instructions](fw/README.md) for dependency
+ca65, ld65 and Python 3. Diagnostics also require the SDK TinyUSB submodule. See [firmware build instructions](fw/README.md) for dependency
 revisions, configuration options and flashing. The debugger CLI and serial replay
 tests require pyserial.
 
 ```sh
 git submodule update --init ref/AppleII-VGA ref/A2DVI-Firmware
-cmake -S . -B build/local -DPICO_SDK_PATH=/path/to/pico-sdk \
+cmake -S . -B build -DPICO_SDK_PATH=/path/to/pico-sdk \
   -DPICO_TOOLCHAIN_PATH=/path/to/arm-toolchain -DCMAKE_BUILD_TYPE=Release
-cmake --build build/local -j4
+cmake --build build -j4
 python3 tools/smoke.py
-python3 tools/smoke.py --erc --firmware-from build/local
+python3 tools/smoke.py --erc --firmware-from build
 ```
 
-The default build produces `a2ext-demo`, `a2ext-debug`, `a2ext-vga-rom`,
+Use `build/` for all four firmware images. The default build produces `a2ext-diag`, `a2ext-vga-rom`,
 `a2ext-dvi-rom` and `a2ext-mb` at the build root.
 CMake skips targets whose dependencies are missing. Both video images
 actively respond to slot reads and include diskless setup. Check the slot
-bytes and expansion probe before entering the menu. Only the demo enables USB stdio.
+bytes and expansion probe before entering the menu. [Diagnostics](fw/a2ext-diag/README.md) start with
+passive capture. Use `rom on` to enable the slot ROM while tracing. No KEY
+press or restart is needed.
 
 Both video outputs target 640×480 at 60 Hz. Use `A2EXT_APPLE_MODEL=IIPLUS`
-for II/II+ behavior.
+for II/II+ video. The same diagnostic UF2 works across both builds and
+identifies the host from [boot text](fw/a2ext-diag/README.md#automatic-model-detection).
 
 The [verification record](docs/VERIFICATION.md) separates host replay, clean
 builds and ERC from unperformed physical tests. Renderer replay writes images
@@ -110,6 +112,7 @@ covers read-only checks and redraw.
 |---|---|---|
 | Apple II / II+ | 40-column normal/inverse/flashing text, lores, hires, mixed, pages 1/2 | Host replay and builds; physical not run |
 | Apple IIe | Above plus main/aux banking, 80-column, alternate charset, double lores/hires, 80STORE and IOUDIS | [VGA bench results](docs/VERIFICATION.md#apple-iie-vga-bench-results) confirm native 40/80-column text, rapid flipping between HGR pages 1 and 2, mixed HGR, double lores and double hires |
+| Diagnostics | Universal UF2, automatic model detection, tracing and optional terminal ROM | [IIe slot 7](docs/VERIFICATION.md#slot-7-uart-retest) confirmed both directions with zero missed ROM or register reads |
 | VGA ROM | RGB333, 640×480/60, active slot ROM | [Menu confirmed on IIe in slots 1 and 7](docs/VERIFICATION.md#apple-iie-vga-setup-rom-v2) and [repeat saves confirmed with v3](docs/VERIFICATION.md#apple-iie-vga-setup-rom-v3). Slot 4 retest pending |
 | DVI ROM | TMDS via PIO1/PWM, 640×480/60, active slot ROM | 6502 replay in slots 1–7. Hardware test pending. The [earlier monitor test](docs/VERIFICATION.md#dvi-bench-retest) used retired passive firmware |
 | Mockingboard | Two VIAs, two AYs, SSI-263 model, stereo I²S to PCM5102A | [252 MHz check v18 passed Quick Audit and Full Soak](docs/VERIFICATION.md#mockingboard-prototype). The previous 252 MHz build played clean audio with corrected jumpers. [Intermittent 6522 checks at 200 MHz](docs/VERIFICATION.md#200-mhz-regression-testing) |

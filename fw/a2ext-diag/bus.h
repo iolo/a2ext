@@ -2,13 +2,17 @@
 #include "a2ext.h"
 #include "a2ext_pins.h"
 
+void rom_set_enabled(bool enabled);
+bool rom_enabled(void);
+const char *rom_fault(void);
 bool demo_bus_started(void);
 bool demo_slot_selected(void);
-const char *demo_bus_run(const uint8_t rom[4096]);
+void rom_worker(void);
 typedef struct {
     uint32_t cycles, rom_reads, queued, driven, late_diff, missed;
-    uint32_t c7_cycles, iosel_cycles, last_c7, last_iosel;
-    uint32_t c8_reads, c8_strobes, c8_owned, c8_queued, c8_driven, releases;
+    uint32_t slot_cycles, iosel_cycles, last_slot, last_iosel;
+    uint32_t c8_reads, c8_strobes, c8_owned, c8_queued, c8_driven, releases, rx_drops;
+    uint32_t status_reads, data_reads, data_writes, reg_missed, late_tx;
 } demo_rom_stats_t;
 demo_rom_stats_t demo_rom_stats(void);
 

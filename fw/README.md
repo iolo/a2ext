@@ -1,7 +1,7 @@
 # Firmware build and flashing
 
-Five default targets share `a2ext-lib`, covering the USB slot ROM demo,
-[passive debugger](a2ext-debug/README.md), [VGA ROM](a2ext-vga/rom/README.md),
+Four default targets share `a2ext-lib`, covering [diagnostics](a2ext-diag/README.md)
+(bus capture and optional slot ROM), [VGA ROM](a2ext-vga/rom/README.md),
 [DVI ROM](a2ext-dvi/rom/README.md) and the [Mockingboard I²S prototype](a2ext-mb/README.md).
 See [verification](../docs/VERIFICATION.md)
 and [hardware checks](../docs/HARDWARE-VALIDATION.md).
@@ -11,50 +11,50 @@ and [hardware checks](../docs/HARDWARE-VALIDATION.md).
 - Pico SDK **2.2.0 or newer**. The original P3 reference used 2.2.0. The latest [build checks](../docs/VERIFICATION.md#reproduce) used 2.3.1.
 - picotool 2.3.1 for UF2 generation; the verified binary hash is in `dependencies.json`.
 - CMake >=3.20, Make or Ninja, ARM GCC/newlib. Validation used GCC 14.2.1.
-- ca65, ld65 and Python 3 for the three slot ROMs. Only the demo needs the SDK TinyUSB submodule.
+- ca65, ld65 and Python 3 for the three slot ROMs. Only a2ext-diag needs the SDK TinyUSB submodule.
 - Host C11 compiler/pthreads and Python 3 with pyserial (POSIX pseudo-terminal) for tests; KiCad CLI 10 for schematic checks.
 
 Use the dependency revisions and verified tool versions
 in [dependencies.json](dependencies.json) for reproduction. PIO assembly
 uses the matching SDK tool. Supply an installed picotool CMake package via
 `-Dpicotool_DIR=/path/to/picotool`; otherwise the SDK may download/build its
-matching tool. UART0 belongs to the a2ext library. Only the demo enables USB stdio.
+matching tool. UART0 belongs to the a2ext library. Only a2ext-diag enables USB stdio.
 Mockingboard uses a local copy of the core. Its [upstream change log](a2ext-mb/UPSTREAM.md) explains how to compare
 the optional `ref/a2picoMb` and `ref/mb-audit` checkouts.
 
-Initialize both font submodules before configuring CMake for all five targets.
-The demo also needs `git -C "$PICO_SDK_PATH" submodule update --init lib/tinyusb`
+Initialize both font submodules before configuring CMake for all four targets.
+Diagnostics also need `git -C "$PICO_SDK_PATH" submodule update --init lib/tinyusb`
 in a fresh SDK checkout.
 
 ```sh
 git submodule update --init ref/AppleII-VGA ref/A2DVI-Firmware
-cmake -S . -B build/local -DPICO_SDK_PATH=/path/to/pico-sdk \
+cmake -S . -B build -DPICO_SDK_PATH=/path/to/pico-sdk \
   -DPICO_TOOLCHAIN_PATH=/path/to/arm-toolchain \
   -Dpicotool_DIR=/path/to/picotool -DCMAKE_BUILD_TYPE=Release
-cmake --build build/local -j4
+cmake --build build -j4
 ```
 
 Both video builds include the 6502 setup menu. CMake skips a video target
 if the ROM tools or its font submodule are missing. To build one image,
-use `cmake --build build/local --target a2ext-vga-rom` or substitute
+use `cmake --build build --target a2ext-vga-rom` or substitute
 `a2ext-dvi-rom`. Check the slot bytes before executing ROM code.
 
 Run at repository root. The toolchain directory contains `bin/arm-none-eabi-gcc`
 and its newlib installation. If the compiler is already on PATH, the explicit
 toolchain argument can be omitted. Choose a fresh build directory when changing
-SDK/toolchain paths. All five firmware targets write ELF, UF2 and map files
+SDK/toolchain paths. All four firmware targets write ELF, UF2 and map files
 directly to the build root.
 
 ## Configuration
 
 | CMake option | Default | Meaning |
 |---|---|---|
-| `A2EXT_APPLE_MODEL` | `IIE` | `IIE` or `IIPLUS` (also original Apple II); selects banking/font behavior |
+| `A2EXT_APPLE_MODEL` | `IIE` | `IIE` or `IIPLUS` (also original Apple II); selects VGA/DVI banking and fonts |
 
 The [clock policy](../docs/clock-policy.md) sets 252 MHz for all targets.
 This exceeds the RP2350 rating and awaits qualification. Firmware does not alter
 core voltage. Both video outputs default to 640x480/60 Hz with centered Apple
-content. Models are selected explicitly, not auto-detected. See each target's
+content. Diagnostics use one universal UF2 with boot banner detection. See each target's
 README for supported features and limitations.
 
 The P3 board definition targets RP2350B/ARM and 16 MiB firmware flash on an
@@ -63,16 +63,16 @@ output. SPI/I2C defaults are omitted because they overlap bus signals. Use this
 project's definition for its pin map. `tools/pinout.py` validates the generated
 header against `hw/pinout.json`. Old board/firmware combinations are unsupported.
 
-If TinyUSB is missing, CMake skips the demo. Without the ROM tools, the
-debugger and Mockingboard still build. The full verification run needs
-the demo dependencies and both font submodules.
+If TinyUSB or the ROM tools are missing, CMake skips a2ext-diag.
+Mockingboard builds without these dependencies. The full verification run needs
+the diagnostics dependencies and both font submodules.
 
 ## Verification
 
 ```sh
 python3 tools/smoke.py
-python3 tools/smoke.py --erc --firmware-from build/local
-python3 tools/memory_report.py build/local --size-tool /path/to/arm-none-eabi-size
+python3 tools/smoke.py --erc --firmware-from build
+python3 tools/memory_report.py build --size-tool /path/to/arm-none-eabi-size
 ```
 
 The matrix builds both Apple models in temporary directories and keeps
@@ -93,6 +93,6 @@ never flash the module. UF2 generation is not evidence of hardware operation.
 
 USB-only flashing does not power HDMI +5V_DB, which comes from the slot branch.
 For an off-host video test, disconnect USB and supply 5 V/GND at slot pins 25/26.
-Use the [demo USB console](a2ext-demo/README.md) off-host. Installed diagnostics use IDC 1/2 at 3.3 V, 115200 8N1.
+Use the [diagnostic USB console](a2ext-diag/README.md) off-host. Installed diagnostics use IDC 1/2 at 3.3 V, 115200 8N1.
 To recover an unsuitable firmware image, repeat the off-host BOOTSEL procedure.
 Apple /RES does not reset the RP2350; module RUN does.

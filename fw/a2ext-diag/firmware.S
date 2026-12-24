@@ -29,18 +29,23 @@ SOFTWARE.
 
 .segment "io_strb"
 
+; CnA0G reads the first eight bytes ("A2EXT DE") as a diagnostic.
 copyright:
-    .byte "A2EXT DEMO - BASED ON A2PICO", $0D
-    .byte $0D, $0D
-    .byte "COPYRIGHT (C) 2022", $0D
-    .byte "OLIVER SCHMIDT (HTTPS://A2RETRO.DE/)", $0D
-    .byte $0D, $00
+    .byte "A2EXT DEMO", $0D
+    .byte "COPYRIGHT (C) 2026 DONGSU JANG", $0D
+    .byte "HTTPS://GITHUB.COM/IOLO/A2EXT", $0D, $0D
+    .byte "BASED ON A2PICO", $0D
+    .byte "COPYRIGHT (C) 2022 OLIVER SCHMIDT", $0D
+    .byte "HTTPS://A2RETRO.DE/", $0D, $0D
+    .byte "PRESS ESC TO EXIT", $0D, $00
 copyright_len = * - copyright - 1
 .assert copyright_len < 256, error, "Banner must fit an 8-bit index"
 
 .repeat 7, count
 .scope
 slot  = count + 1
+datareg = $C080 + (slot << 4)
+statusreg = datareg + 1
 
 .segment .sprintf("io_sel%d",slot)
 
@@ -57,7 +62,9 @@ slot_start:
     bit $CFFF   ; CLRROM
     jsr banner
 
-    ; Save IRQ vector
+    ; Save caller flags and IRQ vector
+    php
+    sei
     lda $03FE   ; IRQLOCL
     ldx $03FF   ; IRQLOCH
     sta $0478 + slot
@@ -66,77 +73,72 @@ slot_start:
     ; Set IRQ vector
     lda #<interrupt
     ldx #>interrupt
-    sei
     sta $03FE   ; IRQLOCL
     stx $03FF   ; IRQLOCH
     cli
 
-    ; Try to read char from keyboard
-@1: jsr getkey
-    bcc @4
-    cmp #$1B    ; ESC
-    bne @2
+    ; Idle polling never pushes a return address. Service the mailbox
+    ; even when the keyboard is busy. BIT takes N/V from bits 7/6.
+poll:
+    lda $C000
+    bpl receive
+    bit $C010
+    and #$7F
+    cmp #$1B
+    beq leave
+    cmp #$0D
+    bne transmit
+    lda #$0A
+transmit:
+    bit statusreg
+    bpl full
+    sta datareg
+receive:
+    bit statusreg
+    bvc poll
+    lda datareg
+    ora #$80
+    jsr $FDED
+    jmp poll
+full:
+    jsr $FF3A
+    jmp receive
 
-    ; Restore IRQ vector
+leave:
+    sei
     lda $0478 + slot
     ldx $04F8 + slot
-    sei
-    sta $03FE   ; IRQLOCL
-    stx $03FF   ; IRQLOCH
-    cli
+    sta $03FE
+    stx $03FF
+    plp
     rts
 
-    ; Send char if TX FIFO not full
-@2: bit $C081 + slot << 4
-    bpl @3
-    sta $C080 + slot << 4
-    jmp @1
-
-    ; Complain about full TX FIFO
-@3: jsr $FF3A   ; BELL
-    jmp @1
-
-    ; Receive char if RX FIFO not empty
-@4: bit $C081 + slot << 4
-    bvc @1
-    lda $C080 + slot << 4
-    ora #$80
-    jsr $FDED   ; COUT
-    jmp @1
-
 interrupt:
-    sta $C081 + slot << 4
+    sta statusreg
     lda $07F7
     eor #$80
     sta $07F7
     lda $45
     rti
 
+    .res $80 - (* - slot_start), $00
 banner:
+    ; Discard the key latched before entry, including a stale Escape.
+    bit $C010
     ldx #$00
-    ; IIe COUT can change the C800 mapping. Return to Cnxx, release the
-    ; previous expansion ROM, then fetch LDA from Cnxx to select us again.
-@1: bit $CFFF
+    ; COUT may use X and change the expansion mapping. Keep the index
+    ; on the stack and reselect our slot before fetching each character.
+@1: txa
+    pha
+    bit $CFFF
     lda copyright,x
-    beq @2
     ora #$80
-    jsr $FDED   ; COUT
+    jsr $FDED
+    pla
+    tax
     inx
     cpx #copyright_len
     bcc @1
-@2: rts
-
-getkey:
-    lda $C000
-    bpl @2
-    bit $C010
-    and #$7F
-    cmp #$0D    ; CR
-    bne @1
-    lda #$0A    ; LF
-@1: sec
-    rts
-@2: clc
     rts
 
 ; Monitor entry CnA0G. Reselect before each byte. No loop branch or

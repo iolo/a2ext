@@ -45,7 +45,7 @@ Avoid executing ROM code while replies are missing.
 
 ## P3 slot 7 bench report (2026-12-15)
 
-The user tested the v2 demo on an enhanced Apple IIe in 40-column mode
+The user tested the standalone v2 demo (before the a2ext-diag merge) on an enhanced Apple IIe in 40-column mode
 with a stock WeAct RP2350B (R16 and R19 intact). The card started without
 pressing Pico RST. Slot reads were stable. A read-only check reported
 `rom_reads=15 queued=15 driven=15`, `missed=0` and `fault=none`.
@@ -56,17 +56,79 @@ establish a counter delta for the expansion reads.
 The [handoff](../HANDOFF.md) records the image hash and test procedure.
 Electrical margins, bus timing, IRQ/NMI and other slots remain unverified.
 
+## Combined diagnostics
+
+[Mailbox tests](../tests/test_diag.c) cover capacity, rejection and wrap.
+The serial replay uses a simulated responder to exercise the unified commands
+and check trace retention across ROM enable and disable. [Monitor replay](../tests/test_debug.c)
+covers the three boot titles, partial writes, reset, timeout, capture loss,
+manual model selection and returning to automatic detection.
+The matrix compares the diagnostic UF2 byte for byte across IIe and II/II+
+video settings. The Release diagnostic image allocates 351,232 bytes of SRAM.
+The banner credits changed since the archived P3 v2 demo. The
+[6502 demo test](../tests/test_demo_rom.py) checks the 40-column banner, two-way terminal traffic,
+Escape, IRQ vector restoration and the original expansion probe in slots 1–7.
+The terminal test starts with stale Escape, simulates an output routine that
+changes X and checks input and output progress under simultaneous traffic.
+The [reply tests](../tests/test_diag.c) check the packed PIO candidates over
+all addresses, readiness transitions and consumption after driven reads.
+
+### Slot 7 failure before responder timing changes (2026-12-24)
+
+The installed IIe reported 213 selected reads, 213 queued, 171 driven and
+42 missed. Both C8xx reads were driven. No status or data accesses were
+recorded. The last /IOSEL address was $C7C8. A fresh trace showed reads
+around $C27D–$C290 with /IOSEL inactive. Four capture overflows had
+already occurred, so this trace cannot reconstruct the first bad fetch.
+The snapshot came from USB CDC with VBUS connected. Use the unpowered
+UART adapter connection in the [diagnostic guide](../fw/a2ext-diag/README.md)
+for installed retests.
+
+The revised worker gives core 1 bus priority, checks TX overflow after
+submission and skips mailbox refresh during consecutive ROM fetches.
+The 6502 bytes, drive window and PIO select checks are unchanged.
+The earlier image lacked a TX occupancy counter. The test below cannot
+isolate which change resolved the missed reads.
+
+### Slot 7 UART retest
+
+On 2026-12-24 the combined image detected the Apple IIe automatically.
+The Python CLI used `/dev/ttyUSB0` at 115200 8N1 with the terminal already
+running in slot 7. The local Release UF2 had SHA-256
+`892a45552dd04cdb6d22524b0af92512e7f87be1dc4a4a283f2b034a2ea950f1`.
+The board image was not read back.
+
+| Observation | Result |
+|---|---|
+| `send HELLO FROM CODEX` | All 16 bytes appeared on screen. `data_reads` advanced from 5 to 21. |
+| `recv` | Received `HI FROM APPLE` followed by LF, 14 bytes in total. |
+| `arm w C0F0` during input, then `trace 3` | The last three selected writes were `4C 45 0A`, matching L, E and Return. |
+| Final ROM counters | 110,797,745 reads, queued and driven. All 162 expansion reads at C8xx were driven. |
+| Final mailbox counters | 9,232,727 status reads. Both queues empty. No receive drops. |
+| Response errors | `missed=0`, `reg_missed=0`, `late_tx=0`, `fault=none`. |
+
+Capture initially reported `lost`. The pre-existing `overflows=1` and
+`uart_drops=70096` stayed constant throughout the UART test. The latter
+counts dropped events in the shared callback queue. It cannot establish
+how many UART bytes were lost. Rearming recovered capture. A final `arm`
+restored unfiltered rolling history and the 8192-entry ring filled again.
+
+This confirms two-way traffic while tracing. Repeat from cold start to
+locate the earlier losses. Check each entry path, repeated enable/disable,
+other slots and II/II+ hardware separately.
+
 ## Passive debugger coverage
 
 [Debugger replay](../tests/test_debug.c) feeds paired samples through the
 firmware trace and shadow logic. [Serial tests](../tests/test_debug.py)
 exercise the same C command handler and Python client over a POSIX
-pseudo-terminal using pyserial. The slot 7 bench report above applies only
-to the demo. The debugger still needs installed UART and DMA checks.
+pseudo-terminal using pyserial. Sustained throughput and physical timing
+remain open. See the [slot 7 UART retest](#slot-7-uart-retest) for the
+installed test with concurrent capture and ROM service.
 
 ## Reproduce
 
-Follow the [build guide](../fw/README.md) to configure `build/local` first.
+Follow the [build guide](../fw/README.md) to configure `build` first.
 The unified 252 MHz Release checks used ARM GCC 14.2.1, picotool 2.3.1 and
 Pico SDK 2.3.1 (`079c6f39023649b154152db30f1d781e884879bc`). The local
 TinyUSB checkout for the demo was `ad7c83db8a11f7f05869eb39c10b0f158c77880b`,
@@ -74,14 +136,14 @@ which differs from the SDK's pinned revision. The original P3 SDK reference
 remains in [dependencies.json](../fw/dependencies.json).
 
 ```sh
-python3 tools/smoke.py --erc --firmware-from build/local
+python3 tools/smoke.py --erc --firmware-from build
 /usr/bin/python3 tools/check_pcbs.py --export
 python3 tools/render_pcbs.py --gerbv /path/to/gerbv
 ```
 
-The build matrix reads dependency paths from `build/local` and builds each
+The build matrix reads dependency paths from `build` and builds each
 Apple model in a temporary directory. Logs remain in `build/verification/`.
-With both font submodules present, the matrix checks five firmware images
+With both font submodules present, the matrix checks four firmware images
 and their SRAM budgets for each model. With py65 installed, the two
 host models exercise menu entry, expansion ROM selection and release,
 previews, save and return in slots 1–7. Host tests use undefined-behavior/bounds

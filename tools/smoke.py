@@ -20,10 +20,11 @@ def run(args,log=None):
     else: subprocess.run(list(map(str,args)),cwd=ROOT,check=True)
 run(['python3','tools/pinout.py'])
 with tempfile.TemporaryDirectory(prefix='a2ext-check-') as tmp:
-    clock = Path(tmp)/'clock'
-    run(['cc','-std=c11','-Wall','-Wextra','-Werror','-Itests/host','-Ifw/a2ext-lib/include',
-         'tests/test_clock.c','-o',clock])
-    run([clock])
+    for name in ('clock', 'diag'):
+        exe = Path(tmp)/name
+        run(['cc','-std=c11','-Wall','-Wextra','-Werror','-Itests/host','-Ifw/a2ext-lib/include',
+             f'tests/test_{name}.c','-o',exe])
+        run([exe])
     for name in ('capture','slot','shadow','shadow_load','shadow_video'):
         exe=Path(tmp)/name
         cmd=['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-fsanitize=undefined,bounds','-Ifw/a2ext-lib/include','-Ifw/a2ext-lib',f'tests/test_{name}.c']
@@ -31,7 +32,7 @@ with tempfile.TemporaryDirectory(prefix='a2ext-check-') as tmp:
         run(cmd+['-o',exe]);run([exe])
     config = Path(tmp)/'vga_config'
     run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-fsanitize=undefined,bounds',
-         '-Ifw/a2ext-lib/include','-Ifw/a2ext-demo','-Ifw/a2ext-vga','-Ifw/a2ext-vga/rom',
+         '-Ifw/a2ext-lib/include','-Ifw/a2ext-diag','-Ifw/a2ext-vga','-Ifw/a2ext-vga/rom',
          '-Itests/host','tests/test_vga_config.c','fw/a2ext-lib/shadow.c','fw/a2ext-vga/buffers.c','fw/a2ext-vga/colors.c',
          'fw/a2ext-vga/textfont/iiplus_us.c','fw/a2ext-vga/textfont/iie_us_enhanced.c','-o',config])
     run([config])
@@ -46,8 +47,8 @@ with tempfile.TemporaryDirectory(prefix='a2ext-check-') as tmp:
             run([config])
     debug = Path(tmp)/'debug'
     run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-fsanitize=undefined,bounds',
-         '-Ifw/a2ext-lib/include','-Ifw/a2ext-lib','-Ifw/a2ext-debug','tests/test_debug.c',
-         'fw/a2ext-debug/monitor.c','fw/a2ext-debug/console.c','fw/a2ext-lib/shadow.c','-o',debug])
+         '-Ifw/a2ext-lib/include','-Ifw/a2ext-lib','-Ifw/a2ext-diag','tests/test_debug.c',
+         'fw/a2ext-diag/monitor.c','fw/a2ext-diag/console.c','fw/a2ext-lib/shadow.c','-o',debug])
     run([debug])
     run(['python3','tests/test_debug.py',debug])
     mb = ROOT / 'fw/a2ext-mb/upstream'
@@ -69,15 +70,24 @@ if a.firmware_from:
     logs=ROOT/'build/verification'
     logs.mkdir(parents=True, exist_ok=True)
     print(f'Clean build logs: {logs}',flush=True)
+    diag_uf2 = None
     for model in ('IIE', 'IIPLUS'):
         name=model.lower()
         with tempfile.TemporaryDirectory(prefix='a2ext-firmware-') as tmp:
             dest=Path(tmp)
             run(['cmake','-S',ROOT,'-B',dest,'-DCMAKE_BUILD_TYPE=Release',*deps,f'-DA2EXT_APPLE_MODEL={model}'],logs/f'{name}-configure.log')
             run(['cmake','--build',dest,'-j4'],logs/f'{name}-build.log')
+            universal = (dest/'a2ext-diag.uf2').read_bytes()
+            if diag_uf2 is not None:
+                assert universal == diag_uf2, 'Diagnostic UF2 depends on video model'
+            diag_uf2 = universal
             rom = (dest/'firmware.rom').read_bytes()
-            image = (dest/'a2ext-demo.bin').read_bytes()
+            image = (dest/'a2ext-diag.bin').read_bytes()
             assert len(rom) == 4096 and rom in image
+            for credit in (b'Copyright (c) 2026 Dongsu Jang', b'Copyright (c) 2022 Oliver Schmidt'):
+                assert credit.upper() in rom and credit in image
+            if importlib.util.find_spec('py65'):
+                run(['python3','tests/test_demo_rom.py',dest/'firmware.rom'])
             for slot in range(1, 8):
                 probe = slot * 256 + 0xa0
                 assert rom[probe:probe+5] == bytes([0xa9, 0xc0+slot, 0x8d, 0xf8, 7])
@@ -85,7 +95,7 @@ if a.firmware_from:
                     start = probe + 5 + 9*i
                     assert rom[start:start+9] == bytes([0x2c,0xff,0xcf,0xad,i,0xc8,0x20,0xda,0xfd])
                 assert rom[probe+77] == 0x60
-            targets = ['demo','debug','mb']
+            targets = ['diag','mb']
             for video, font in [('vga', ROOT/'ref/AppleII-VGA/pico/textfont/textfont.c'),
                                 ('dvi', fonts/'iie_uk_enhanced.c')]:
                 if not font.is_file():

@@ -8,8 +8,8 @@ automated, and physical validation.
 
 - Adopted the no-module-rework requirement, with no old-pinout compatibility.
 - Current pin contract reserves KEY/LED, uses data GPIO26-33 and video GPIO37-47.
-- Five targets share the [252 MHz clock policy](docs/clock-policy.md). Both
-  video images include a slot ROM. The debugger remains passive.
+- Four targets share the [252 MHz clock policy](docs/clock-policy.md). Both
+  video images include a slot ROM. `a2ext-diag` captures continuously and enables slot replies on `rom on`.
 - Clean builds cover IIe and II/II+. Host tests cover capture and response,
   video event queues, renderer replay and Mockingboard audio.
 - Schematics, carrier routing, daughterboard revision, BOMs, fabrication
@@ -23,6 +23,18 @@ The dated entries below preserve implementation history; older module-removal
 and pin-map descriptions are superseded by the current PRD and P3 files.
 
 ## Work log
+
+### 2026-12-24 — Unified diagnostics
+
+- Merged the debugger and demo into one universal `a2ext-diag` image.
+  The console controls the ROM independently of capture. Boot text selects
+  the host model and `model` allows a manual override.
+- Shortened the response path after 42 missed reads in 213. Added
+  `late_tx` and separate mailbox counters. The [IIe slot 7 retest](docs/VERIFICATION.md#slot-7-uart-retest)
+  confirmed two-way text and tracing with zero missed replies.
+- Clean builds for both video models produced identical diagnostic UF2s.
+  The 6502 replay covered slots 1–7. The [debug bridge](docs/a2ext-diag-plan.md)
+  remains a proposal.
 
 ### Unified firmware builds
 

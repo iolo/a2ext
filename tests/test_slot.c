@@ -1,7 +1,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include "slot_policy.h"
-#include "../fw/a2ext-demo/bus.h"
+#include "../fw/a2ext-diag/bus.h"
 
 static void test_rom_read(void) {
     const uint32_t read = 1u << A2EXT_GPIO_RWB;

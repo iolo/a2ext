@@ -1,5 +1,5 @@
 set(fonts ${PROJECT_SOURCE_DIR}/ref/AppleII-VGA/pico/textfont)
-set(demo ${PROJECT_SOURCE_DIR}/fw/a2ext-demo)
+set(demo ${PROJECT_SOURCE_DIR}/fw/a2ext-diag)
 if(NOT CA65 OR NOT LD65 OR NOT Python3_Interpreter_FOUND OR NOT EXISTS "${fonts}/textfont.c")
     message(STATUS "Skipping a2ext-vga-rom (needs ca65, ld65, Python and ref/AppleII-VGA)")
     return()

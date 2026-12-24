@@ -1,7 +1,8 @@
 # Hobby prototype bring-up
 
-The [slot 7 bench report](VERIFICATION.md) covers demo operation on an
-enhanced IIe. The measurements in `hardware-results.csv` remain open.
+The [slot 7 UART retest](VERIFICATION.md#slot-7-uart-retest) covers the
+unified terminal and tracing on an Apple IIe. The electrical and sustained
+operation checks in `hardware-results.csv` remain open.
 The steps below are practical first-use/debugging guidance, not a product
 certification program or a prerequisite for downloading/building the project.
 
@@ -13,10 +14,12 @@ certification program or a prerequisite for downloading/building the project.
 2. With power off, check diode band/pad 1, module/socket orientation, supply
    shorts, ground continuity and IDC pin 1. Leave JP1 open for normal use.
 3. Keep the card outside the host. Hold BOOTSEL, attach USB, release BOOTSEL,
-   and copy the `a2ext-demo.uf2`. USB supplies power; no fixture is needed.
-4. Check the USB CDC console for the slot ROM banner. Press Ctrl-T to
-   request a status line. The demo leaves KEY unused.
+   and copy `a2ext-diag.uf2`. USB supplies power; no fixture is needed.
+4. Open USB CDC and press Ctrl-T. Check `"rom":"off"` in the reply.
 5. Unplug USB, insert the card into the powered-off Apple II, then power on.
+   Confirm passive capture with Ctrl-T over IDC UART. Cold-start
+   each host with the same UF2 and check that `model` matches the host.
+   Record any `unknown` result along with the visible boot title and overflows.
    Do not hot-plug or attach USB while installed. For a video test outside
    the host, use 5 V/GND at slot pins 25/26 with USB disconnected; USB alone
    does not power HDMI +5 V. See [power checks](../hw/a2ext-carrier/POWER-VALIDATION.md).
@@ -50,12 +53,16 @@ switching, and IIe 80-column/double modes with different main/aux content.
 Verify reset and redraw. A stopped responder requires a restart. Missing
 optional slot-7 SYNC must not stop either video backend.
 
-## Slot ROM demo
+## Diagnostic slot ROM
 
-The [demo](../fw/a2ext-demo/README.md) always drives selected read responses.
+Use [a2ext-diag](../fw/a2ext-diag/README.md) to arm a watch on the local
+slot page, then send `rom on`. Check `"rom":"running"` before testing reads.
+Compare trace samples with the known ROM, check that `missed`, `reg_missed`,
+`late_tx` and `overflows` stay flat, and verify `send` and `recv` while tracing. Exit with Apple Escape
+before `rom off`. Repeat enable and disable while checking capture continuity.
 It runs from SRAM at 252 MHz. Exercise ROM/register reads, writes, C800 ownership
 and CFFF release; verify that unrelated slots and ordinary RAM keep working.
-UART ESC asserts IRQ and Ctrl-N asserts NMI; register offset 1 releases them.
+Use `irq on` or `nmi on` for explicit assertions. Register offset 1 releases both.
 Install suitable host interrupt handlers before using those commands.
 
 The PIO checks tags and releases data at the end of the cycle, but a final-

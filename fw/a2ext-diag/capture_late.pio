@@ -1,0 +1,9 @@
+.pio_version 1
+; Diagnostic capture observes the bus after the responder starts driving.
+.program a2ext_capture_late
+.wrap_target
+    wait 0 gpio 22
+    wait 1 gpio 22 [31]
+    nop [12]
+    in pins, 32             ; tick 45
+.wrap

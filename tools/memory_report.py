@@ -7,8 +7,8 @@ p=argparse.ArgumentParser()
 p.add_argument('build',type=Path)
 p.add_argument('--size-tool',default='arm-none-eabi-size')
 a=p.parse_args()
-targets = ['debug', 'mb']
-for optional in ('demo', 'vga-rom', 'dvi-rom'):
+targets = ['mb']
+for optional in ('diag', 'vga-rom', 'dvi-rom'):
     if (a.build/f'a2ext-{optional}.elf').is_file():
         targets.append(optional)
 for name in targets:

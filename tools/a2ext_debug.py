@@ -18,7 +18,7 @@ def read_object(port, deadline):
     if remaining <= 0:
         raise TimeoutError("response deadline expired")
     port.timeout = remaining
-    line = port.read_until(b"\n", size=512)
+    line = port.read_until(b"\n", size=1024)
     if not line.endswith(b"\n"):
         raise TimeoutError("missing or truncated response")
     obj = json.loads(line)
@@ -74,8 +74,8 @@ def main():
     parser.add_argument("--timeout", type=float, default=5, help="seconds per reply, including transfer")
     parser.add_argument("--wait", type=float, help="watch only: poll for trigger for this many seconds")
     parser.add_argument("--rows", type=int, default=32, help="rows returned with --wait")
-    parser.add_argument("command", choices=["status", "help", "pins", "arm", "watch", "trace", "dump"])
-    parser.add_argument("args", nargs="*", help="hex addresses, decimal lengths. See device help")
+    parser.add_argument("command", choices=["status", "rom", "send", "recv", "irq", "nmi", "model", "help", "pins", "arm", "watch", "trace", "dump"])
+    parser.add_argument("args", nargs="*", help="command arguments or text. See device help")
     args = parser.parse_args()
     if not args.port:
         parser.error("specify --port or A2EXT_PORT")

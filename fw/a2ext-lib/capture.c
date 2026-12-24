@@ -10,12 +10,24 @@
 #include "a2ext_internal.h"
 #include "a2ext.pio.h"
 
+// Diagnostics reserve SM0 on PIO0/PIO2 for the independent ROM responder.
+#ifdef A2EXT_DIAG_CAPTURE
+#include "capture_late.pio.h"
+#define CAPTURE_SM 1u
+#define CAPTURE_HIGH pio1
+#define CAPTURE_PROGRAM a2ext_capture_late_program
+#define CAPTURE_CONFIG a2ext_capture_late_program_get_default_config
+#else
 #define CAPTURE_SM 0u
+#define CAPTURE_HIGH pio2
+#define CAPTURE_PROGRAM a2ext_capture_program
+#define CAPTURE_CONFIG a2ext_capture_program_get_default_config
+#endif
 #define BLOCK_WORDS A2EXT_CAPTURE_BLOCK_WORDS
 
 #define RXSTALL (1u << (PIO_FDEBUG_RXSTALL_LSB + CAPTURE_SM))
 
-static PIO const capture_pio[2] = {pio0, pio2};
+static PIO const capture_pio[2] = {pio0, CAPTURE_HIGH};
 static uint32_t blocks[2][2][BLOCK_WORDS];
 static int channels[2][2] = {{-1, -1}, {-1, -1}};
 static uint32_t channel_mask;
@@ -29,7 +41,7 @@ static uint32_t mismatches;
 uint32_t a2ext_block_mismatches(void) { return mismatches; }
 
 static bool capture_stalled(void) {
-    return ((pio0->fdebug | pio2->fdebug) & RXSTALL) != 0;
+    return ((pio0->fdebug | CAPTURE_HIGH->fdebug) & RXSTALL) != 0;
 }
 
 static void capture_halt(void) {
@@ -84,8 +96,10 @@ static void capture_reset_stream(void) {
     queue = (a2ext_capture_queue_t){0};
     fault = false;
     dma_start_channel_mask(start_mask);
-    /* PIO2's next block is PIO0. Restart dividers and enable on one edge. */
-    pio_enable_sm_multi_mask_in_sync(pio2, 0, 1u << CAPTURE_SM, 1u << CAPTURE_SM);
+    // PIO0 is the previous neighbor of PIO1 and next neighbor of PIO2.
+    const uint32_t mask = 1u << CAPTURE_SM;
+    pio_enable_sm_multi_mask_in_sync(CAPTURE_HIGH, CAPTURE_HIGH == pio1 ? mask : 0,
+                                      mask, CAPTURE_HIGH == pio2 ? mask : 0);
 }
 
 bool a2ext_capture_start(void) {
@@ -95,7 +109,7 @@ bool a2ext_capture_start(void) {
         PIO pio = capture_pio[lane];
         if (pio_sm_is_claimed(pio, CAPTURE_SM)) return false;
         if (pio_set_gpio_base(pio, lane * 16) != PICO_OK ||
-            !pio_can_add_program(pio, &a2ext_capture_program)) return false;
+            !pio_can_add_program(pio, &CAPTURE_PROGRAM)) return false;
     }
     for (unsigned lane = 0; lane < 2; ++lane)
         for (unsigned i = 0; i < 2; ++i)
@@ -114,8 +128,8 @@ bool a2ext_capture_start(void) {
     for (unsigned lane = 0; lane < 2; ++lane) {
         PIO pio = capture_pio[lane];
         pio_sm_claim(pio, CAPTURE_SM);
-        program_offset[lane] = pio_add_program(pio, &a2ext_capture_program);
-        pio_sm_config cfg = a2ext_capture_program_get_default_config(program_offset[lane]);
+        program_offset[lane] = pio_add_program(pio, &CAPTURE_PROGRAM);
+        pio_sm_config cfg = CAPTURE_CONFIG(program_offset[lane]);
         sm_config_set_in_pins(&cfg, lane * 16);
         sm_config_set_in_shift(&cfg, false, true, 32);
         sm_config_set_fifo_join(&cfg, PIO_FIFO_JOIN_RX);
@@ -153,7 +167,7 @@ void a2ext_capture_stop(void) {
             dma_channel_abort(channels[lane][i]);
             dma_channel_unclaim(channels[lane][i]);
         }
-        pio_remove_program(capture_pio[lane], &a2ext_capture_program, program_offset[lane]);
+        pio_remove_program(capture_pio[lane], &CAPTURE_PROGRAM, program_offset[lane]);
         pio_sm_unclaim(capture_pio[lane], CAPTURE_SM);
     }
     dma_hw->ints1 = channel_mask;

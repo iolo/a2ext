@@ -2,9 +2,21 @@
 from pathlib import Path
 from test_mb_pio import Bus
 
-DEMO = Path(__file__).resolve().parents[1] / 'fw/a2ext-demo'
+DEMO = Path(__file__).resolve().parents[1] / 'fw/a2ext-diag'
 SLOT, EXP, REG = 0x3b, 0x37, 0x3d
 START = 0x3ffff
+
+
+# SM1 on PIO0/PIO1 captures after SM0 on PIO2 enables the data pins.
+def words(source):
+    return [line for raw in source.splitlines()
+            if (line := raw.split(';')[0].strip()) and not line.startswith('.') and not line.endswith(':')]
+
+
+address, data = (DEMO/'rom.pio').read_text().split('.program rom_data')
+capture = words((DEMO/'capture_late.pio').read_text())
+assert len(words(address)) + len(capture) <= 32 and len(words(data)) <= 32
+assert capture == ['wait 0 gpio 22', 'wait 1 gpio 22 [31]', 'nop [12]', 'in pins, 32']
 
 
 def machine():

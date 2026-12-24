@@ -1,6 +1,6 @@
 # The diskless Apple II menu shares the VGA ROM's slot responder and bootstrap.
 set(fonts ${PROJECT_SOURCE_DIR}/ref/A2DVI-Firmware/firmware/fonts)
-set(demo ${PROJECT_SOURCE_DIR}/fw/a2ext-demo)
+set(demo ${PROJECT_SOURCE_DIR}/fw/a2ext-diag)
 set(shared ${PROJECT_SOURCE_DIR}/fw/a2ext-vga/rom)
 if(NOT CA65 OR NOT LD65 OR NOT Python3_Interpreter_FOUND OR NOT EXISTS "${fonts}/iie_uk_enhanced.c")
     message(STATUS "Skipping a2ext-dvi-rom (needs ca65, ld65, Python and ref/A2DVI-Firmware)")

@@ -7,7 +7,7 @@ reset observation. It initializes KEY/GPIO23 as input and LED/GPIO25 as output.
 `a2ext_key_pressed()` reads the button; `a2ext_led(bool)` controls the LED. Active data
 output is disabled by default.
 
-Call capture start/next/stop/stats on one owning core (normally core 1). The
+Call capture start/next/stop/stats on one owning core (normally core 1). The default
 capture engine owns PIO0 SM0 (base 0), PIO2 SM0 (base 16), four claimed
 DMA channels, and DMA IRQ1 on that core. The two PIOs start/restart in sync.
 Each captures a 32-bit GPIO window; paired blocks are published only after
@@ -15,7 +15,9 @@ both DMA lanes complete, and their GPIO16-31 overlap must match. `a2ext_next_cyc
 select sample. Select booleans mean asserted. Read-cycle data is observational
 only; the current sampling window guarantees no claim about CPU read values.
 
-The debugger uses `a2ext_next_block` from `capture_block.h` as an alternative
+The diagnostic build uses SM1 on PIO0/base0 and PIO1/base16, with core 0
+servicing DMA. It samples at tick 45 to observe replies from the separate
+SM0 responder. The debugger uses `a2ext_next_block` from `capture_block.h` as an alternative
 consumer. It copies both complete halves with IRQs enabled, checks for
 overwrite or pending completion and validates all overlapping samples.
 Use one consumer for the entire stream. Block reads leave the single-cycle
@@ -53,8 +55,8 @@ exclusive; PIO1 remains free for video. The handler sees
 selected reads early and writes after the delayed sample. Return true with
 `*reply` set to answer a read; false leaves the data bus released. Disable releases the data pads before stopping either SM.
 
-The [demo](../a2ext-demo/README.md) has its own PIO programs and dedicated
-core 1 loop in `fw/a2ext-demo/bus.c`. It shares the slot latch helpers, but
+The [diagnostic ROM](../a2ext-diag/README.md) has its own PIO programs and dedicated
+core 1 loop in `fw/a2ext-diag/bus.c`. It shares the slot latch helpers, but
 uses different FIFO formats and timing from the generic responder.
 
 `try_putdata` accepts requests only inside an eligible read callback, with

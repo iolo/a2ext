@@ -29,7 +29,8 @@ We tried [A2Pico's 200 MHz setting](../ref/a2pico/demo/main.c).
 demo reads, intermittent 6522 checks and inconsistent VGA ROM startup.
 The evidence does not isolate CPU latency, PIO timing or another cause.
 The previous 252 MHz successes apply to specific builds and hosts.
-The new binaries still need bench tests, including the slot 4 VGA ROM comparison.
+[Diagnostics passed on IIe slot 7](VERIFICATION.md#slot-7-uart-retest)
+after responder changes at 252 MHz. The slot 4 VGA ROM comparison remains open.
 
 ## Regression checks
 

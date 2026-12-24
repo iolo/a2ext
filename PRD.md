@@ -16,7 +16,7 @@ The host scope is Apple II/II+ and IIe, including IIe auxiliary-memory video.
 4. Shared capture, active-response, UART and shadow library in `fw/a2ext-lib`.
 5. ROM-enabled VGA firmware in `fw/a2ext-vga`.
 6. ROM-enabled DVI firmware in `fw/a2ext-dvi`.
-7. Active slot ROM demo in `fw/a2ext-demo` and passive debugger in `fw/a2ext-debug`.
+7. Diagnostics in `fw/a2ext-diag` with continuous capture and an optional slot ROM controlled by `rom on` and `rom off`.
 8. Mockingboard firmware in `fw/a2ext-mb` and wiring in `hw/a2ext-mb`.
 
 Keep reference trees unchanged and retain upstream licenses/attribution.
@@ -195,17 +195,18 @@ nominal 640x480/60 Hz. Audio, EDID and HDMI certification are outside scope.
 Follow the [firmware clock decision](docs/clock-policy.md). Use 252 MHz for
 all firmware targets. Keep default core voltage.
 
-## Shared firmware and demo
+## Shared firmware and diagnostics
 
-- Passive capture uses PIO0/base0 and PIO2/base16, synchronized on the same
+- Default library capture uses PIO0/base0 and PIO2/base16, synchronized on the same
   PHI0 edge. Capture the two 32-bit windows together after the existing
   29-cycle delay at 126 MHz. Combine full address/data/control information,
   check the overlapping GPIO16-31 samples, and invalidate both streams on
-  FIFO loss or overwrite. No legacy packed-cycle input format is required.
+  FIFO loss or overwrite. Diagnostics use PIO0/PIO1 SM1 at tick 45 for
+  concurrent capture while PIO0/PIO2 SM0 handle optional ROM replies.
 - Use bounded paired DMA buffers (four channels). Publish a block only after
   both halves finish; retain nonblocking atomic bus-cycle reads, overflow
   counters, epochs and a coherent last-cycle getter interface.
-- The demo and both video ROMs use an early address sample on PIO0,
+- The diagnostic ROM and both video ROMs use an early address sample on PIO0,
   tagged replies on PIO2 and a paired delayed sample for writes. Only PIO2 drives GPIO26-33, all eight data
   pins together. Reject stale/zero replies, enforce selected reads and C800
   ownership/CFFF release, and release the bus before disabling PIO.
@@ -223,8 +224,10 @@ all firmware targets. Keep default core voltage.
   that capture cannot reconstruct earlier host writes. Support 40-column text,
   lores/hires, mixed mode, both pages, and IIe 80-column/alternate-character,
   double-lores/double-hires and relevant banking/80STORE/IOUDIS behavior.
-- Provide passive diagnostics in the debugger and active slot ROM, UART and
-  IRQ/NMI support in the demo. Retain host renderer replay tests.
+- Provide one diagnostic console with tracing, optional slot ROM, text
+  queues and explicit IRQ/NMI controls. Use one II/II+/IIe diagnostic UF2
+  with boot title detection and a manual model override. Retain host
+  renderer replay tests.
 
 ## References
 

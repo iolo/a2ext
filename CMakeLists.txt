@@ -29,55 +29,38 @@ function(a2ext_firmware_outputs target)
 endfunction()
 
 add_subdirectory(fw/a2ext-lib)
-# The slot ROMs use cc65. Only the demo requires TinyUSB.
 find_program(CA65 ca65)
 find_program(LD65 ld65)
 find_package(Python3 QUIET COMPONENTS Interpreter)
-set(apps debug)
+set(A2EXT_APPLE_MODEL "IIE" CACHE STRING "Video host model: IIE or IIPLUS (also original II)")
+set_property(CACHE A2EXT_APPLE_MODEL PROPERTY STRINGS IIE IIPLUS)
 if(TARGET pico_stdio_usb AND CA65 AND LD65 AND Python3_Interpreter_FOUND)
-    list(PREPEND apps demo)
-else()
-    message(WARNING "Skipping a2ext-demo. Install ca65, ld65, Python 3 and the Pico SDK TinyUSB submodule to build it.")
-endif()
-foreach(app IN LISTS apps)
-    add_executable(a2ext-${app} fw/a2ext-${app}/main.c)
-    target_link_libraries(a2ext-${app} PRIVATE a2ext-lib pico_multicore)
-    target_compile_options(a2ext-${app} PRIVATE -Wall -Wextra -Werror)
-    # Firmware uses C only; no C++ allocation support or libstdc++ required.
-    target_compile_definitions(a2ext-${app} PRIVATE PICO_CXX_DISABLE_ALLOCATION_OVERRIDES=1)
-    pico_enable_stdio_uart(a2ext-${app} 0)
-    if(app STREQUAL "demo")
-        pico_enable_stdio_usb(a2ext-demo 1)
-        target_compile_definitions(a2ext-demo PRIVATE
-            PICO_STDIO_USB_CONNECT_WAIT_TIMEOUT_MS=0 PICO_STDIO_USB_STDOUT_TIMEOUT_US=2000)
-    else()
-        pico_enable_stdio_usb(a2ext-${app} 0)
-    endif()
-    a2ext_firmware_outputs(a2ext-${app})
-endforeach()
-
-if(TARGET a2ext-demo)
+    set(diag ${CMAKE_CURRENT_SOURCE_DIR}/fw/a2ext-diag)
     add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/firmware_rom.h
         BYPRODUCTS firmware.o firmware.rom
-        COMMAND ${CA65} ${CMAKE_CURRENT_SOURCE_DIR}/fw/a2ext-demo/firmware.S -o firmware.o
-        COMMAND ${LD65} -C ${CMAKE_CURRENT_SOURCE_DIR}/fw/a2ext-demo/firmware.cfg firmware.o -o firmware.rom
+        COMMAND ${CA65} ${diag}/firmware.S -o firmware.o
+        COMMAND ${LD65} -C ${diag}/firmware.cfg firmware.o -o firmware.rom
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/embed_rom.py firmware.rom firmware_rom.h
-        DEPENDS fw/a2ext-demo/firmware.S fw/a2ext-demo/firmware.cfg tools/embed_rom.py
+        DEPENDS ${diag}/firmware.S ${diag}/firmware.cfg tools/embed_rom.py
         VERBATIM)
-    target_sources(a2ext-demo PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/firmware_rom.h)
-    target_include_directories(a2ext-demo PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
-    pico_set_binary_type(a2ext-demo copy_to_ram)
-    target_sources(a2ext-demo PRIVATE fw/a2ext-demo/bus.c)
-    target_include_directories(a2ext-demo PRIVATE fw/a2ext-lib)
-    pico_generate_pio_header(a2ext-demo ${CMAKE_CURRENT_LIST_DIR}/fw/a2ext-demo/rom.pio)
+    add_executable(a2ext-diag ${diag}/main.c
+        ${diag}/monitor.c ${diag}/console.c
+        ${diag}/bus.c ${CMAKE_CURRENT_BINARY_DIR}/firmware_rom.h)
+    target_link_libraries(a2ext-diag PRIVATE a2ext-lib pico_multicore)
+    target_include_directories(a2ext-diag PRIVATE fw/a2ext-lib ${CMAKE_CURRENT_BINARY_DIR})
+    target_compile_options(a2ext-diag PRIVATE -Wall -Wextra -Werror)
+    target_compile_definitions(a2ext-diag PRIVATE
+        PICO_CXX_DISABLE_ALLOCATION_OVERRIDES=1
+        A2EXT_DIAG_CAPTURE=1 PICO_STDIO_USB_CONNECT_WAIT_TIMEOUT_MS=0 PICO_STDIO_USB_STDOUT_TIMEOUT_US=10000)
+    pico_enable_stdio_uart(a2ext-diag 0)
+    pico_enable_stdio_usb(a2ext-diag 1)
+    pico_set_binary_type(a2ext-diag copy_to_ram)
+    pico_generate_pio_header(a2ext-diag ${diag}/rom.pio)
+    pico_generate_pio_header(a2ext-diag ${diag}/capture_late.pio)
+    a2ext_firmware_outputs(a2ext-diag)
+else()
+    message(WARNING "Skipping a2ext-diag. Install ca65, ld65, Python 3 and the Pico SDK TinyUSB submodule to build it.")
 endif()
-
-set(A2EXT_APPLE_MODEL "IIE" CACHE STRING "Host model: IIE or IIPLUS (also original II)")
-set_property(CACHE A2EXT_APPLE_MODEL PROPERTY STRINGS IIE IIPLUS)
-target_sources(a2ext-debug PRIVATE fw/a2ext-debug/monitor.c fw/a2ext-debug/console.c)
-target_include_directories(a2ext-debug PRIVATE fw/a2ext-lib)
-target_compile_definitions(a2ext-debug PRIVATE APPLE_MODEL_${A2EXT_APPLE_MODEL}=1)
-pico_set_binary_type(a2ext-debug copy_to_ram)
 if(NOT A2EXT_APPLE_MODEL MATCHES "^(IIE|IIPLUS)$")
     message(FATAL_ERROR "A2EXT_APPLE_MODEL must be IIE or IIPLUS")
 endif()
