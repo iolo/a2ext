@@ -46,7 +46,7 @@ The bundled libdvi program uses the lower GPIO for the positive conductor when
 generator uses the shared PWM slice for even/odd GPIO44/45. This is the
 reference's resistor-driven signaling approach, not a claim of HDMI compliance.
 
-Initially use direct carrier mating. No ribbon cable length is qualified.
+For direct mating fit a [straight carrier J2 header](../a2ext-carrier/README.md#choose-j2). No ribbon cable length is qualified.
 Validate a fixed 640x480 timing mode, pair polarity, eye/edge quality, connector
 +5 V, and lock on multiple monitors with a real board. No EDID negotiation or
 hotplug handling is implemented by this schematic. Carrier power comes from

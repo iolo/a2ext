@@ -37,7 +37,7 @@ supplies about 5.23 mA. Firmware pad drive settings must support this load;
 start with 8 mA drive and verify voltage and edge quality on hardware. Real
 GPIO output impedance changes these ideal values.
 
-R10/R11 are 47 ohm series resistors on sync. Use direct mating to the carrier
+R10/R11 are 47 ohm series resistors on sync. Use a [straight J2 header](../a2ext-carrier/README.md#choose-j2) for direct mating
 for initial qualification; an IDC ribbon cable has no validated length.
 
 Validation: KiCad ERC and exported named-net checks; physical levels and

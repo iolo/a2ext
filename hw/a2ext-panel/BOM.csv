@@ -1,0 +1,31 @@
+Board,Reference,Value,Footprint,Assembly note
+MB,J1,P3 carrier IDC20,A2Ext:Socket20,Mount female socket on bottom; align pin 1 with carrier J2
+MB,M1,HiLetgo PCM5102A breakout,A2Ext:PCM5102A_Wires,Six short wires to matching M1 pads. Use the onboard stereo line jack.
+MB,R1,2.2k 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+MB,R2,3.3k 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+MB,C1,47uF,A2Ext:CP_Radial_6.3,"Radial electrolytic rated at least 10 V, 6.3 mm diameter, 2.5 mm pitch. Pin 1 (+) to M1 VIN and pin 2 (-) to M1 GND."
+MB,C2,100nF,A2Ext:C_Radial_5,"100nF radial ceramic, >=10V; 5.0 mm lead pitch; nonpolar; <=7.0x4.5 mm body"
+VGA,J1,Carrier IDC20,A2Ext:Socket20,Mount female socket on bottom; align pin 1 with carrier J2
+VGA,J2,DE-15HD female,A2Ext:VGA_DE15,"Right-angle female DE-15HD: 2.29x1.90 mm pins, 25 mm shell holes, 3.03 mm edge offset"
+VGA,R1,2k 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+VGA,R2,1k 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+VGA,R3,500R 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+VGA,R4,2k 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+VGA,R5,1k 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+VGA,R6,500R 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+VGA,R7,2k 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+VGA,R8,1k 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+VGA,R9,500R 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+VGA,R10,47R,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+VGA,R11,47R,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+DVI,J1,Carrier IDC20,A2Ext:Socket20,Mount female socket on bottom; align pin 1 with carrier J2
+DVI,J2,HDMI Type A THT,A2Ext:HDMI_Kycon_THT,Kycon KDMIX-SL1-NS-WS-B15; all 19 signals and four SH/GND shell contacts through-hole
+DVI,R1,270R 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+DVI,R2,270R 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+DVI,R3,270R 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+DVI,R4,270R 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+DVI,R5,270R 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+DVI,R6,270R 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+DVI,R7,270R 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+DVI,R8,270R 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+DVI,C1,100nF,A2Ext:C_Radial_5,"100nF radial ceramic, >=10V; 5.0 mm lead pitch; nonpolar; <=7.0x4.5 mm body"

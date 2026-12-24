@@ -1,0 +1,19 @@
+{
+  "hw/a2ext-panel/a2ext-panel.kicad_pcb": "4760b6c1bf397675795fe917f9cc1e5a2097118ad5dcab9316b966e98bedb359",
+  "hw/a2ext-panel/gerbers/a2ext-panel-B_Cu.gbl": "89cf236b6beede09cdf7e9041977f1fa2d7fd4608dd454cd4054fde1741505ac",
+  "hw/a2ext-panel/gerbers/a2ext-panel-B_Mask.gbs": "de3c67f2a911cb89116d0e4306e09d016472f2930bca15caf25480f48b5f8cca",
+  "hw/a2ext-panel/gerbers/a2ext-panel-B_Paste.gbp": "931c9d434abb852c82c7df4372b83ceb7f2cd8703a78ec58d07861f0ce1895da",
+  "hw/a2ext-panel/gerbers/a2ext-panel-B_Silkscreen.gbo": "6d53cac6caf393baffd72d66734729b25490b09ece07166b89f2ac1253c53cff",
+  "hw/a2ext-panel/gerbers/a2ext-panel-Edge_Cuts.gm1": "8635bde1a1477baea502b4917749a424d0570d24dd1b7332c2d98bab6c2ca6df",
+  "hw/a2ext-panel/gerbers/a2ext-panel-F_Cu.gtl": "29d8e9f2953479b4a28588029c9d4fc3ccf90b4455e4256cd71bf0e7f15c6198",
+  "hw/a2ext-panel/gerbers/a2ext-panel-F_Mask.gts": "76a60469085b14e9e7203a4e496395d59e9cf4050209c295cbd50f3f9fbb5cb9",
+  "hw/a2ext-panel/gerbers/a2ext-panel-F_Paste.gtp": "9d81fca3e0588efd290eb222d77a8263670a686dbcf16d7e1903b795a2df1ae5",
+  "hw/a2ext-panel/gerbers/a2ext-panel-F_Silkscreen.gto": "643613967bf873eaf7ae830ccfd3b18a2f276ac33936e5567169583498e8fad0",
+  "hw/a2ext-panel/gerbers/a2ext-panel-NPTH.drl": "bdd6490b39b57b73230452b5637a5d1f2112c05824c85b41bde49c3858e335c8",
+  "hw/a2ext-panel/gerbers/a2ext-panel-PTH.drl": "109eee2096c44af9d4e676e4c572932807386972b3b2d6b7779518e6d866c18c",
+  "hw/a2ext-panel/gerbers/a2ext-panel-V-CUT.gbr": "1cb6a3decf0294eeb7de3f33232ea88278bc7a7595f3f43cf7fac3c8d85e3f65",
+  "hw/a2ext-panel/gerbers/a2ext-panel-job.gbrjob": "f8fdd46328f2316a0a6fe1397b119f6d160f894ba6c2c602b98f4f00db940291",
+  "hw/a2ext-mb/a2ext-mb.kicad_pcb": "b28ae2c1090ed4be163dd3840e1c9bf02f052266a8bfc8b3ef7aa3548a93ba94",
+  "hw/a2ext-vga/a2ext-vga.kicad_pcb": "f0c4aa3119cde5a3348ad0435eed3453295308b4d854ebddc5378a6c2895a04b",
+  "hw/a2ext-dvi/a2ext-dvi.kicad_pcb": "b91c0dba7c478c491cabf66f6cf8fd6a97f5071938639728c1747964a0ad520b"
+}

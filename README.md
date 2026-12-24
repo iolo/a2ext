@@ -19,17 +19,22 @@ passed a two-way UART test with concurrent tracing on an Apple IIe in slot 7. Po
 | Carrier with direct Apple II bus connections | [KiCad project, PDF, BOM and assembly notes](hw/a2ext-carrier/) |
 | RGB333 VGA daughterboard | [KiCad project, PDF, BOM and DAC calculations](hw/a2ext-vga/) |
 | DVI over HDMI connector | [KiCad project, PDF, BOM and wiring](hw/a2ext-dvi/) |
-| Mockingboard with HiLetgo PCM5102A | [Breakout wiring and jumper settings](hw/a2ext-mb/README.md#rear-jumper-settings) and [prototype firmware](fw/a2ext-mb/README.md) |
+| Mockingboard with HiLetgo PCM5102A | [PCB, wiring and jumper settings](hw/a2ext-mb/README.md) and [prototype firmware](fw/a2ext-mb/README.md) |
 | Common capture, API and shadow library | [a2ext-lib](fw/a2ext-lib/README.md) |
 | Bus capture, slot ROM and text exchange | [a2ext-diag](fw/a2ext-diag/README.md) and [serial CLI](tools/a2ext_debug.py) |
 | VGA renderer, slot ROM and configuration disk interface | [a2ext-vga-rom](fw/a2ext-vga/rom/README.md) |
 | DVI renderer and native 6502 setup menu | [a2ext-dvi-rom](fw/a2ext-dvi/rom/README.md) |
 
-The carrier uses the **99.695 x 78.74 mm compact prototyping-card envelope**;
-the two video daughterboards are 45 x 45 mm. The Mockingboard prototype is hand-wired. Download the
+The carrier uses the **94.695 x 74.74 mm P3 compact outline**;
+all three daughterboards are 45 x 45 mm. The Mockingboard PCB connects to a
+separate DAC by six short wires. Order the boards individually using the
 [carrier Gerbers](hw/a2ext-carrier/a2ext-carrier-gerbers.zip),
-[VGA Gerbers](hw/a2ext-vga/a2ext-vga-gerbers.zip), and
-[DVI Gerbers](hw/a2ext-dvi/a2ext-dvi-gerbers.zip). Editable boards, layer previews,
+[VGA Gerbers](hw/a2ext-vga/a2ext-vga-gerbers.zip),
+[DVI Gerbers](hw/a2ext-dvi/a2ext-dvi-gerbers.zip), and
+[Mockingboard Gerbers](hw/a2ext-mb/a2ext-mb-gerbers.zip). The
+[V-score panel](hw/a2ext-panel/README.md) is an optional production reference.
+
+Editable boards, layer previews,
 and validation reports are alongside each schematic. Read the
 [fabrication and assembly notes](hw/PCB-FABRICATION.md) for finishes, connector
 selection, socket orientation, and remaining physical tests.
@@ -92,7 +97,8 @@ For flashing, turn off the host, remove the card, hold BOOTSEL and connect USB;
 USB powers the stock module. Copy the UF2, then unplug USB before reinstalling.
 No slot-power fixture is needed to flash. Do not hot-plug the card.
 
-Use direct daughterboard mating first. HDMI +5 V comes from the fused slot
+Choose a [right-angle ribbon header or straight stacking header](hw/a2ext-carrier/README.md#choose-j2) before soldering J2.
+HDMI +5 V comes from the fused slot
 branch, so USB-only flashing does not power that rail. See the
 [hobby bring-up checks](docs/HARDWARE-VALIDATION.md) for first use. See the
 [slot 7 bench report](docs/VERIFICATION.md) for the tested setup.

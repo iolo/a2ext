@@ -83,10 +83,11 @@ responses. Keep unperformed measurements marked NOT_RUN. There is no assembled
 hardware in the workspace; do not invent physical results or block delivery of
 the reviewed implementation on a product-grade qualification program.
 
-## 6. Mockingboard wired prototype
+## 6. Mockingboard prototype and daughterboard
 
-Use the P3 IDC20 header and a hand-wired HiLetgo PCM5102A breakout for
-stereo line output. Use the breakout's labelled terminals and adapt the
+Use the P3 IDC20 header and a HiLetgo PCM5102A breakout for stereo line
+output. Support the wired prototype and the 45 x 45 mm daughterboard with
+47 µF and 100 nF across the DAC supply. Use the breakout's labelled terminals and adapt the
 a2picoMb emulation core to a Pico SDK I²S output at 44.1 kHz. Supply the
 wiring sheet, a standalone left/right tone mode and an AppleSoft slot checkout.
 Verify the netlist, PIO framing, register behavior and firmware builds in

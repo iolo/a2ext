@@ -8,6 +8,7 @@ Hardware, firmware and fabrication checks are recorded in
 
 - [x] Confirm P3 demo cold start, slot ROM, expansion probe and IDC UART on an enhanced IIe in slot 7.
 
+- [ ] Check the compact carrier tab fit and right-angle IDC20 plug clearance in the IIe chassis with adjacent slots populated. Check the straight header and spacer fit separately.
 - [ ] Verify sockets, diode orientation and continuity on each new assembly.
 - [x] Confirm automatic IIe detection, concurrent tracing and `send`/`recv` on [P3 slot 7](docs/VERIFICATION.md#slot-7-uart-retest).
 - [ ] Log capture overflows and callback drops from cold start through terminal entry.

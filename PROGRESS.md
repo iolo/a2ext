@@ -24,6 +24,17 @@ and pin-map descriptions are superseded by the current PRD and P3 files.
 
 ## Work log
 
+### 2026-12-24 — Compact carrier and Mockingboard PCB
+
+- Reduced the carrier to 94.695 × 74.74 mm and narrowed the slot tab by
+  0.508 mm to 65.532 mm. Retained the P3 pinout and stacking holes and
+  moved the right-angle IDC20 header inward for chassis clearance.
+- Added the 45 × 45 mm Mockingboard PCB with 47 µF and 100 nF across VIN
+  and six wires to the DAC. Keep individual fabrication packages as the
+  default and the V-score panel as an optional reference.
+- Corrected footprint links on all four boards. Automated checks passed.
+  [Physical checks](docs/VERIFICATION.md#compact-carrier-and-mockingboard-pcb) remain open.
+
 ### 2026-12-24 — Unified diagnostics
 
 - Merged the debugger and demo into one universal `a2ext-diag` image.

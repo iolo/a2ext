@@ -1,6 +1,22 @@
-# HiLetgo PCM5102A wired prototype
+# Mockingboard daughterboard with HiLetgo PCM5102A
 
-Use the six-pin HiLetgo breakout with its onboard stereo line jack and a P3 carrier with the stock WeAct module. The prototype uses short point-to-point wires or a through-hole prototyping board. Connect by the printed signal names. Other PCM5102A boards use different headers. [HiLetgo board photo, header and straps](https://github.com/pschatzmann/arduino-audio-tools/wiki/External-DAC#hiletgo-pcm5102-i2s-iis-lossless-digital-audio-dac-decoder)
+[KiCad PCB](a2ext-mb.kicad_pcb) · [Gerbers and drills](a2ext-mb-gerbers.zip) · [BOM](BOM.csv) · [Assembly drawing](previews/assembly-top.svg) · [Validation](validation/summary.json)
+
+The 45 × 45 mm board supports [both compact carrier J2 options](../a2ext-carrier/README.md#choose-j2). Fit the 2 × 10
+female socket (2.54 mm pitch) on the **bottom** at J1. Align its square
+pad with carrier J2 pin 1. Use the two 2.7 mm holes for M2.5 supports when stacking.
+See the [fabrication notes](../PCB-FABRICATION.md) for the stack and hardware.
+
+Mount the six-pin HiLetgo breakout separately and secure it so plugging
+in the stereo cable cannot pull on the wires. Run six short insulated
+wires between the matching labels on M1 and the breakout. M1 has 1 mm
+plated holes on 2.54 mm centers. Verify the terminal names on your module
+before soldering. The PCB provides no mechanical support for the DAC.
+Check the capacitor lead spacing in the BOM and allow clearance above C1.
+
+![Component side from exported Gerbers](previews/gerber-top.png)
+
+[HiLetgo board photo, header and straps](https://github.com/pschatzmann/arduino-audio-tools/wiki/External-DAC#hiletgo-pcm5102-i2s-iis-lossless-digital-audio-dac-decoder)
 
 ## Wiring
 
@@ -42,13 +58,13 @@ Connect the jack to a line input or powered speakers with power off.
 Use a headphone amplifier for passive headphones. The DAC specifies
 a minimum load of 1 kΩ per channel. Leave the plug in place while testing.
 
-### Optional supply capacitors
+### Supply capacitors
 
-The prototype trials added a 47 µF electrolytic (10 V or higher) and
-a 100 nF ceramic (104) in parallel directly across the module's VIN
-and GND. Connect the electrolytic positive lead to VIN. Keep both
-capacitors off IDC6 (`VIN_SENSE`). Their independent effect remains
-unconfirmed. The base schematic and BOM omit these trial parts.
+Connect C1 (47 µF electrolytic, rated at least 10 V) and C2 (100 nF
+ceramic, marked 104) in parallel directly across M1 VIN and GND.
+Connect C1's positive lead to VIN (`+5V_DB`) and its negative lead to
+GND. Keep both capacitors off IDC6 (`VIN_SENSE`). Their independent
+effect on startup noise remains unconfirmed.
 
 ## First power and stereo check
 
@@ -64,4 +80,6 @@ Insert a switch between IDC19 and the junction feeding breakout VIN and R1.
 Scope VIN sense and BCK while opening and closing the switch. Clock output
 should resume only after VIN sense has been continuously high for at least 10 ms.
 
-The [slot 4 checkout record](../../docs/VERIFICATION.md#mockingboard-prototype) covers earlier diagnostics and the jumper correction. Repeat cold-start playback and speech checks on each assembly. This revision supplies a wiring schematic and a breakout prototype. Board dimensions and connector clearances for a future fabricated daughterboard need measurements of the actual module.
+The [slot 4 checkout record](../../docs/VERIFICATION.md#mockingboard-prototype) covers the wired prototype and its jumper correction. Physical fit and audio
+performance of this PCB remain unverified. Repeat cold-start playback and
+speech checks on each assembly.

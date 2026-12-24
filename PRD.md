@@ -1,7 +1,7 @@
 # a2ext
 
 GOAL: A beginner-assemblable hobby Apple II extension card using a stock WeAct
-Studio RP2350B Core Board, with VGA, DVI and wired Mockingboard daughterboards.
+Studio RP2350B Core Board, with VGA, DVI and Mockingboard daughterboards.
 
 Revision **P3 / stock module**, 2026-10-19. Replace the earlier implementation;
 there is no old-pinout firmware mode or backward-compatibility requirement.
@@ -17,7 +17,7 @@ The host scope is Apple II/II+ and IIe, including IIe auxiliary-memory video.
 5. ROM-enabled VGA firmware in `fw/a2ext-vga`.
 6. ROM-enabled DVI firmware in `fw/a2ext-dvi`.
 7. Diagnostics in `fw/a2ext-diag` with continuous capture and an optional slot ROM controlled by `rom on` and `rom off`.
-8. Mockingboard firmware in `fw/a2ext-mb` and wiring in `hw/a2ext-mb`.
+8. Mockingboard firmware in `fw/a2ext-mb` and the PCB and DAC wiring in `hw/a2ext-mb`.
 
 Keep reference trees unchanged and retain upstream licenses/attribution.
 Produce ELF, UF2 and linker maps with documented dependencies. Verify the
@@ -28,7 +28,7 @@ prototype, not a certification or product-compliance exercise.
 
 ## Assembly and stock module
 
-- All soldering on the three custom boards is through-hole. Any separate ICs
+- All soldering on the four custom boards is through-hole. Any separate ICs
   must be DIP; use sockets for the module and appropriate ICs. Never require
   component removal, trace cuts, SMD pad bridges, or SMD soldering on the module.
 - Use the WeAct V1.0 board with primary firmware flash U6 fitted and optional
@@ -43,9 +43,10 @@ prototype, not a certification or product-compliance exercise.
 - BOOTSEL, RUN/reset, SWD, USB and primary flash remain usable.
 - The module uses two 2x15 2.54 mm headers, not Pico headers; its body is about
   41.4 x 41.1 mm. Preserve USB/button access and check header orientation.
-- Retain the compact 99.695 x 78.74 mm carrier and 45 x 45 mm daughterboard
-  envelopes where practical, through-hole video connectors, and direct IDC20
-  mating with spacer support. Larger geometry is acceptable if assembly needs it.
+- Retain the compact 94.695 x 74.74 mm carrier and 45 x 45 mm daughterboard
+  envelopes where practical, through-hole video connectors, and a 65.532 mm slot tab.
+  Support a right-angle IDC20 ribbon header or a straight stacking header
+  with spacers. Larger geometry is acceptable if assembly needs it.
 
 ## Practical power arrangement
 

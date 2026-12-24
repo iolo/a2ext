@@ -1,0 +1,28 @@
+Drill report for a2ext-panel.kicad_pcb
+Created on 2026-12-24T16:26:13
+
+Copper Layer Stackup:
+    =============================================================
+    L1 :  F.Cu                      front
+    L2 :  B.Cu                      back
+
+
+Drill file 'a2ext-panel-PTH.drl' contains
+    plated through holes:
+    =============================================================
+    T1  0.550mm  0.0217"  (19 holes))
+    T2  0.800mm  0.0315"  (48 holes))
+    T3  0.900mm  0.0354"  (4 holes)  (with 4 slots)
+    T4  1.000mm  0.0394"  (81 holes))
+    T5  3.200mm  0.1260"  (2 holes))
+
+    Total plated holes count 154
+
+
+Drill file 'a2ext-panel-NPTH.drl' contains
+    unplated through holes:
+    =============================================================
+    T1  1.700mm  0.0669"  (2 holes))
+    T2  2.700mm  0.1063"  (6 holes))
+
+    Total unplated holes count 8

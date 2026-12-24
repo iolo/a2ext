@@ -1,0 +1,24 @@
+{
+  "panel_mm": [
+    90,
+    90
+  ],
+  "score_offsets_mm": [
+    45,
+    45
+  ],
+  "score_clearance_mm": {
+    "pads_and_holes": 3.1,
+    "tracks": 3.738299,
+    "planes": 0.6
+  },
+  "source_boards": [
+    "mb",
+    "vga",
+    "dvi"
+  ],
+  "drc_violations": 0,
+  "unconnected_items": 0,
+  "pads_and_holes": 162,
+  "tracks": 290
+}

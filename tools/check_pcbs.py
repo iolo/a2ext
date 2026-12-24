@@ -13,9 +13,10 @@ import re
 import subprocess
 import zipfile
 import pcbnew as p
+from pcbs import schematic_data
 
 ROOT=Path(__file__).resolve().parents[1]
-BOARDS=['a2ext-carrier','a2ext-vga','a2ext-dvi']
+BOARDS=['a2ext-carrier','a2ext-vga','a2ext-dvi','a2ext-mb']
 
 def run(*args):
     subprocess.run(list(map(str,args)),check=True)
@@ -32,6 +33,9 @@ def check(name, export=False):
     assert board.GetCopperLayerCount()==2
     assert board.GetDesignSettings().GetBoardThickness()==p.FromMM(1.6)
     footprints={f.GetReference():f for f in board.GetFootprints()}
+    paths,_=schematic_data(folder)
+    for ref,path in paths.items():
+        assert footprints[ref].GetPath().AsString()==path,(name,ref,'wrong schematic link')
     # All user-assembled components must have plated leads. The card-edge
     # contacts are the only intentional surface copper pads on the carrier.
     leaded_pads=0
@@ -49,21 +53,66 @@ def check(name, export=False):
         assert actual==wanted,(name,net,actual,wanted)
     assert all(t.GetLayer() in [p.F_Cu,p.B_Cu] for t in board.GetTracks())
     if name=='a2ext-carrier':
+        edges=board.GetBoardEdgesBoundingBox()
+        # Bounding box includes the 0.05 mm outline stroke.
+        assert (edges.GetSize()-p.VECTOR2I(p.FromMM(94.745),p.FromMM(74.79))).EuclideanNorm()<=2
+        # Measure the parallel sides above the chamfers, independently of J1 pads.
+        sides={tuple(sorted((item.GetStart().y,item.GetEnd().y))) + (item.GetStart().x,)
+               for item in board.GetDrawings() if item.GetLayer()==p.Edge_Cuts
+               and item.GetStart().x==item.GetEnd().x}
+        tab=sorted(x for y1,y2,x in sides if (y1,y2)==(118580000,127470000))
+        assert tab==[73114000,138646000],tab
+        header=footprints['J2']
+        assert header.GetFPID().GetLibItemName()=='IDC20_RA' and header.GetLayer()==p.F_Cu
+        assert 'H3' in footprints and header.GetOrientationDegrees()==0
+        holes=[pad for pad in header.Pads() if pad.GetAttribute()==p.PAD_ATTRIB_NPTH]
+        assert len(holes)==2 and all(h.GetDrillSize()==p.VECTOR2I(2700000,2700000) for h in holes)
+        standoffs={h.GetPosition().y:h.GetPosition() for h in holes}
+        # Component view, mating face toward the right edge. Pin 1 upper left.
+        pins={int(pad.GetNumber()):pad for pad in header.Pads() if pad.GetNumber()}
+        assert set(pins)==set(range(1,21))
+        for number,pad in pins.items():
+            x=128.36 if number%2 else 130.9
+            y=65.5+((number-1)//2)*2.54
+            assert pad.GetPosition()==p.VECTOR2I(round(x*1e6),round(y*1e6)),number
+        # A vertical header at J2 mates with the daughterboard in its original orientation.
+        origin=pins[1].GetPosition()
+        for daughter in BOARDS[1:]:
+            other=p.LoadBoard(str(ROOT/'hw'/daughter/(daughter+'.kicad_pcb')))
+            parts={f.GetReference():f for f in other.GetFootprints()}
+            socket={int(a.GetNumber()):a.GetPosition() for a in parts['J1'].Pads()}
+            translation=origin-socket[1]
+            for n,pad in pins.items():
+                assert socket[n]+translation==pad.GetPosition(),(daughter,n)
+            for h in ('H1','H2'):
+                expected=parts[h].GetPosition()+translation
+                assert standoffs.get(expected.y)==expected,(daughter,h)
+        print('All 20 pins and both stacking holes align on all three daughterboards')
         pads={pad.GetNumber():pad for pad in footprints['J1'].Pads()}
         assert len(pads)==50
         for i in range(1,26):
             assert pads[str(i)].GetPosition()==pads[str(51-i)].GetPosition()
+            assert pads[str(i)].GetPosition()==p.VECTOR2I(p.FromMM(75.4)+(i-1)*p.FromMM(2.54),p.FromMM(123.66))
             assert pads[str(i)].IsOnLayer(p.F_Cu) and not pads[str(i)].IsOnLayer(p.B_Cu)
             assert pads[str(51-i)].IsOnLayer(p.B_Cu) and not pads[str(51-i)].IsOnLayer(p.F_Cu)
             assert not pads[str(i)].IsOnLayer(p.F_Paste)
         assert len(list(footprints['M1'].Pads()))==60
         assert {z.GetLayer() for z in board.Zones() if z.GetIsRuleArea()}=={p.F_Cu,p.B_Cu}
-        assert all(max(t.GetStart().y,t.GetEnd().y)+t.GetWidth()/2 <= p.FromMM(120.5)
+        assert all(max(t.GetStart().y,t.GetEnd().y)+(t.GetWidth(p.F_Cu) if isinstance(t,p.PCB_VIA) else t.GetWidth())/2 <= p.FromMM(120.5)
                    for t in board.GetTracks()), 'routing in slot-contact wiping area'
     else:
-        assert footprints['J1'].GetLayer()==p.B_Cu
-        assert footprints['J2'].GetLayer()==p.F_Cu
-    stats={'board':name,'revision':'PCB-P3-STOCK',
+        socket=footprints['J1']
+        assert socket.GetLayer()==p.B_Cu
+        assert {pad.GetNumber() for pad in socket.Pads()}=={str(n) for n in range(1,21)}
+        for pad in socket.Pads():
+            n=int(pad.GetNumber())
+            x=70 if n%2 else 72.54
+            y=73+((n-1)//2)*2.54
+            assert pad.GetPosition()==p.VECTOR2I(round(x*1e6),round(y*1e6)),(name,n)
+        for ref,y in [('H1',67),('H2',104)]:
+            assert footprints[ref].GetPosition()==p.VECTOR2I(p.FromMM(80),p.FromMM(y))
+        assert footprints['M1' if name=='a2ext-mb' else 'J2'].GetLayer()==p.F_Cu
+    stats={'board':name,'revision':'P3-compact' if name=='a2ext-carrier' else 'PCB-P3-STOCK',
            'assembly':'through-hole; socketed stock module' if name=='a2ext-carrier' else 'through-hole',
            'through_hole_component_pads':leaded_pads,'smd_component_pads':0,
            'copper_layers':2,'thickness_mm':1.6,
@@ -72,6 +121,15 @@ def check(name, export=False):
            'tracks':sum(not isinstance(t,p.PCB_VIA) for t in board.GetTracks()),
            'vias':sum(isinstance(t,p.PCB_VIA) for t in board.GetTracks()),
            'routing_lengths_mm':{net:round(sum(t.GetLength()/1e6 for t in board.GetTracks() if not isinstance(t,p.PCB_VIA) and t.GetNetname()=='/'+net),4) for net in contract}}
+    if name=='a2ext-carrier':
+        stats['stacking_geometry_checked']=BOARDS[1:]
+        stats['outline_mm']=[94.695,74.74]
+        stats['slot_tab_width_mm']=(tab[1]-tab[0])/1e6
+        rules=json.loads((folder/(name+'.kicad_pro')).read_text())['board']['design_settings']['rules']
+        stats['minimum_clearance_mm']=rules['min_clearance']
+        stats['minimum_track_mm']=min(t.GetWidth() for t in board.GetTracks()
+                                      if not isinstance(t,p.PCB_VIA))/1e6
+        assert min(rules['min_clearance'],rules['min_track_width'],stats['minimum_track_mm'])>=.20
     if name=='a2ext-dvi':
         stats['tmds_output_pairs']={}
         for lane in ['D0','D1','D2','CLK']:
@@ -131,14 +189,7 @@ def main():
     parser.add_argument('boards',nargs='*',default=BOARDS,choices=BOARDS)
     parser.add_argument('--export',action='store_true')
     args=parser.parse_args()
-    verified={name:check(name,args.export) for name in args.boards}
-    if set(verified)==set(BOARDS):
-        carrier={f.GetReference():f for f in verified['a2ext-carrier'].GetFootprints()}
-        c={pad.GetNumber():pad.GetPosition() for pad in carrier['J2'].Pads()}
-        for name in ['a2ext-vga','a2ext-dvi']:
-            db={f.GetReference():f for f in verified[name].GetFootprints()}
-            for pad in db['J1'].Pads(): assert c[pad.GetNumber()]-pad.GetPosition()==p.VECTOR2I(p.FromMM(65),0)
-            for hole in ['H1','H2']: assert carrier[hole].GetPosition()-db[hole].GetPosition()==p.VECTOR2I(p.FromMM(65),0)
-        print('Direct-mating pin positions and mounting holes align on both daughterboards')
+    for name in args.boards:
+        check(name,args.export)
 
 if __name__=='__main__':main()

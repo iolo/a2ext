@@ -1,5 +1,7 @@
 Reference,Value,Footprint,Assembly note
-J1,P3 carrier IDC20,,
-M1,HiLetgo PCM5102A breakout,,Use the six labelled terminals and onboard stereo line jack
-R1,2.2k 1%,,
-R2,3.3k 1%,,
+J1,P3 carrier IDC20,A2Ext:Socket20,Mount female socket on bottom; align pin 1 with carrier J2
+M1,HiLetgo PCM5102A breakout,A2Ext:PCM5102A_Wires,Six short wires to matching M1 pads. Use the onboard stereo line jack.
+R1,2.2k 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+R2,3.3k 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+C1,47uF,A2Ext:CP_Radial_6.3,"Radial electrolytic rated at least 10 V, 6.3 mm diameter, 2.5 mm pitch. Pin 1 (+) to M1 VIN and pin 2 (-) to M1 GND."
+C2,100nF,A2Ext:C_Radial_5,"100nF radial ceramic, >=10V; 5.0 mm lead pitch; nonpolar; <=7.0x4.5 mm body"

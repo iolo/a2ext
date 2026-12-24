@@ -1,17 +1,49 @@
 # a2ext-carrier — stock-module revision
 
-Revision **1.0-stock / PCB-P3-STOCK** uses an unmodified WeAct RP2350B V1.0
+Revision **P3-compact** uses an unmodified WeAct RP2350B V1.0
 module and through-hole components. Open the KiCad 10 project; symbols and
 footprints are local. `BOM.csv` and `connections.json` describe the implemented
 parts and wiring. No compatibility mode for the former pin map is provided.
 
-The two-layer carrier is 99.695 x 78.74 mm including the Apple II insertion tab.
-M1 uses two 2x15 female sockets. J2 is a top-mounted shrouded IDC20 header; the
-45 x 45 mm daughterboard mates directly using its bottom-mounted female socket
-and M2.5 spacers. PCB holes H1/H2 are unrelated to module header names H1/H2.
+The two-layer carrier is 94.695 × 74.74 mm including the Apple II insertion
+tab. The insertion tab is now 65.532 mm wide, 0.508 mm narrower than the
+original. The P3 slot contacts and electrical pin map are unchanged. M1 uses
+two 2×15 female sockets. The original carrier was 5 mm wider and 4 mm taller.
 See [fabrication/assembly notes](../PCB-FABRICATION.md),
 [Gerbers/drills](a2ext-carrier-gerbers.zip), [top](previews/top.svg),
 [bottom](previews/bottom.svg), and [assembly](previews/assembly-top.svg).
+
+## Choose J2
+
+Install one 2×10 male header on the component side, with 2.54 mm pitch
+and tails that fit the 1 mm plated holes. Viewed with the slot fingers
+down, pin 1 is the upper-left square pad. Pin 2 is to its right.
+Pins 19 and 20 form the bottom row.
+
+- **Ribbon cable** — Fit the shrouded right-angle IDC20 shown in the
+  [assembly plot](previews/assembly-top.svg). Its opening faces the right
+  edge. Align the red stripe with pin 1 at the top. Check the actual
+  header drawing against the footprint before ordering. The nominal face
+  sits 3.055 mm inside the right edge after moving J2 and both spacer holes
+  2.54 mm left. Check that the plug clears the board lip and seats fully
+  with the chassis closed. The shroud partly covers the empty
+  H1 hole, so leave both standoffs off. With the specified female J1 socket
+  on the daughterboard, use a straight-through cable with a female carrier
+  end and a male daughterboard end, or a pin-for-pin adapter. Verify
+  continuity before use.
+- **Direct stacking** — Fit a straight unshrouded header on the same pads.
+  Keep the daughterboard in its original front-view orientation. Its bottom
+  socket mates with J2 and both 2.7 mm holes align with H1/H2. Use M2.5
+  spacers matched to the engaged connector height. The 45 mm board extends
+  23.665 mm past the right edge of the carrier, before allowing for
+  connectors. Check side clearance and adjacent slots.
+
+The H1/H2 bores belong to the local J2 footprint. Keep that footprint for
+both builds so the drill file retains the holes.
+
+The pin and hole locations are verified in KiCad. Test the actual connector
+fit, cable bend and signal quality on the intended machine. The compact
+revision has no physical checkout yet.
 
 ## Choose and install the module
 

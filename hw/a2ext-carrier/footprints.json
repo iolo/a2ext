@@ -1,7 +1,7 @@
 {
   "J1": "AppleII_Edge50",
   "M1": "WeAct_RP2350B_V1",
-  "J2": "IDC20",
+  "J2": "IDC20_RA",
   "JP1": "SYNC",
   "F1": "PTC_MF_R050",
   "D1": "Schottky_DO41",

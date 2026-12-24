@@ -175,7 +175,8 @@ def idc_nets(mode=None):
 
 def carrier():
     b = base("a2ext-carrier")
-    b.revision = "1.0-stock"
+    b.revision = "P3-compact"
+    b.date = "2026-12-24"
     # Labels extend away from symbols so names do not overlap pin numbers.
     b.outward_labels = True
     gpio_nets = carrier_gpio_nets()
@@ -212,7 +213,8 @@ def carrier():
            note="Stock module, primary flash fitted and U7 absent. Keep R16/R19/R14/U2 intact. H1.2 is VSYS; H1.1 NC on carrier. USB flashing off-host.")
     b.symbol("IDC20", [(p["pin"],p["signal"],"passive") for p in PINS["idc"] if p["pin"] % 2],
              [(p["pin"],p["signal"],"passive") for p in PINS["idc"] if not p["pin"] % 2], 30.48)
-    b.part("J2", "IDC20", "Daughterboard IDC20", 241.3, 134.62, idc_nets())
+    b.part("J2", "IDC20", "Daughterboard IDC20", 241.3, 134.62, idc_nets(),
+           note="2x10 male header, 2.54 mm pitch. Right-angle shrouded for ribbon (opening toward right), straight for stacking. Pin 1 upper left. Fit H1/H2 spacers only when stacking.")
     b.two("R4","10k","+3V3","RUN_N",38.1,160.02)
     b.two("D1","1N5819","VSYS","+5V_FUSED",96.52,137.16,"D")
     b.two("F1","500mA PTC","+5V_SLOT","+5V_FUSED",38.1,137.16,"Fuse")
@@ -283,17 +285,26 @@ def dvi():
 
 def mockingboard():
     b = base("a2ext-mb")
-    b.date = "2026-12-03"
-    b.revision = "P1-wire"
+    b.date = "2026-12-24"
+    b.revision = "PCB-P3-STOCK"
     b.part("J1", "IDC20", "P3 carrier IDC20", 60.96, 76.2, idc_nets("mb"))
     # Use breakout silkscreen labels as terminal identifiers.
     labels = ("SCK", "BCK", "DIN", "LCK", "GND", "VIN")
     b.symbol("HiLetgo_PCM5102A", [(pin, pin, "passive") for pin in labels], [], 35.56)
     b.part("M1", "HiLetgo_PCM5102A", "HiLetgo PCM5102A breakout", 205.74, 76.2,
            dict(SCK="GND", BCK="BCK", DIN="DIN", LCK="LCK", GND="GND", VIN="+5V_DB"),
-           note="Use the six labelled terminals and onboard stereo line jack")
+           note="Six short wires to matching M1 pads. Use the onboard stereo line jack.")
     b.two("R1", "2.2k 1%", "+5V_DB", "VIN_SENSE", 66.04, 132.08)
     b.two("R2", "3.3k 1%", "VIN_SENSE", "GND", 152.4, 132.08)
+    b.symbol("C_Polarized", [(1, "+", "passive")], [(2, "-", "passive")], 7.62)
+    b.two("C1", "47uF", "+5V_DB", "GND", 228.6, 124.46, "C_Polarized",
+          note="Radial electrolytic rated at least 10 V, 6.3 mm diameter, 2.5 mm pitch. Pin 1 (+) to M1 VIN and pin 2 (-) to M1 GND.")
+    b.two("C2", "100nF", "+5V_DB", "GND", 228.6, 147.32, "C",
+          note="Radial ceramic (104), >=10 V, 5 mm pitch, <=7 x 4.5 mm body.")
+    b.text("M1 supply capacitors", 198.12, 99.06, 2.54)
+    b.text("Fit both across M1 VIN and GND.", 198.12, 106.68)
+    b.text("Electrolytic (10 V minimum), + to VIN", 198.12, 129.54)
+    b.text("Ceramic (104)", 198.12, 152.4)
     b.text("Mockingboard stereo line output", 17.78, 17.78, 2.54)
     b.text("Connect by printed terminal name. Use the onboard jack for powered speakers or line input.", 17.78, 27.94)
     b.text("I2S mode: FMT low, XSMT high, DEMP low, FLT low. SCK is grounded.", 17.78, 35.56)

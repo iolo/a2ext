@@ -8,8 +8,10 @@ exception; the original [license document](LICENSE.md) is retained here.
 | Local name | Original library / footprint |
 |---|---|
 | R_Axial_7.62 | Resistor_THT / R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal |
+| CP_Radial_6.3 | Capacitor_THT / CP_Radial_D6.3mm_P2.50mm |
 | C_Radial_5 | Capacitor_THT / C_Rect_L7.0mm_W4.5mm_P5.00mm |
 | Schottky_DO41 | Diode_THT / D_DO-41_SOD81_P10.16mm_Horizontal |
+| IDC20_RA | Connector_IDC / IDC-Header_2x10_P2.54mm_Horizontal |
 | IDC20 | Connector_IDC / IDC-Header_2x10_P2.54mm_Vertical |
 | Socket20 | Connector_PinSocket_2.54mm / PinSocket_2x10_P2.54mm_Vertical |
 | SYNC | Connector_PinHeader_2.54mm / PinHeader_1x02_P2.54mm_Vertical |
@@ -31,3 +33,10 @@ Old PCB-P1 SMD footprint copies have been removed.
 using measurements documented in [PCB-FABRICATION.md](../PCB-FABRICATION.md).
 M1's pads retain schematic names H1.n/H2.n. Connector shell pads retain SH,
 including repeated SH pads where the shell has multiple contacts.
+
+`PCM5102A_Wires` is an original six-wire termination pattern with 1 mm plated holes at 2.54 mm pitch. Its courtyard covers the wire pads only.
+
+The carrier's `IDC20_RA` adds two 2.7 mm nonplated stacking holes at
+(10, −6) and (10, 31) mm relative to pin 1. The silkscreen clears H1.
+The shroud and standoffs are alternative assemblies. Install the spacers
+only with a straight header.

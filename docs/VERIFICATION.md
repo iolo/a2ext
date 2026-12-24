@@ -2,6 +2,17 @@
 
 Revision **PCB-P3-STOCK**. The original October checks were software-only.
 
+## Compact carrier and Mockingboard PCB
+
+On 2026-12-24, KiCad 10.0.9 reported zero ERC and DRC violations, unconnected
+items or schematic parity issues. The checks also matched footprint links and
+all named nets on the carrier (58), VGA (17), DVI (18) and Mockingboard (6).
+See the [individual fabrication packages](../hw/PCB-FABRICATION.md#deliverables).
+
+Earlier bench results cover the original carrier and wired audio prototype.
+Slot fit, IDC20 access, stacking clearance and audio on the new hardware
+still need physical checks.
+
 ## Current video images
 
 The default video targets are `a2ext-vga-rom` and `a2ext-dvi-rom`. Both
