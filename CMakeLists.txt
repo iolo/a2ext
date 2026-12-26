@@ -78,3 +78,5 @@ add_subdirectory(fw/a2ext-dvi/rom)
 
 # Dedicated, experimental Mockingboard personality for the wired PCM5102A.
 add_subdirectory(fw/a2ext-mb)
+
+add_subdirectory(fw/a2ext-ssc)

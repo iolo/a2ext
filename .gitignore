@@ -6,3 +6,8 @@ __pycache__/
 *-backups/
 ~*.lck
 fp-info-cache
+
+# Local Apple SSC ROM and firmware containing it
+341-0065-A.bin
+ssc_rom.h
+a2ext-ssc*.uf2

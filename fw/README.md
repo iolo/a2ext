@@ -3,6 +3,7 @@
 Four default targets share `a2ext-lib`, covering [diagnostics](a2ext-diag/README.md)
 (bus capture and optional slot ROM), [VGA ROM](a2ext-vga/rom/README.md),
 [DVI ROM](a2ext-dvi/rom/README.md) and the [Mockingboard I²S prototype](a2ext-mb/README.md).
+[a2ext-ssc](a2ext-ssc/README.md) is an optional fifth target for a bare carrier with a local SSC ROM.
 See [verification](../docs/VERIFICATION.md)
 and [hardware checks](../docs/HARDWARE-VALIDATION.md).
 
@@ -22,7 +23,7 @@ matching tool. UART0 belongs to the a2ext library. Only a2ext-diag enables USB s
 Mockingboard uses a local copy of the core. Its [upstream change log](a2ext-mb/UPSTREAM.md) explains how to compare
 the optional `ref/a2picoMb` and `ref/mb-audit` checkouts.
 
-Initialize both font submodules before configuring CMake for all four targets.
+Initialize both font submodules before configuring CMake for the four default targets.
 Diagnostics also need `git -C "$PICO_SDK_PATH" submodule update --init lib/tinyusb`
 in a fresh SDK checkout.
 
@@ -42,7 +43,7 @@ use `cmake --build build --target a2ext-vga-rom` or substitute
 Run at repository root. The toolchain directory contains `bin/arm-none-eabi-gcc`
 and its newlib installation. If the compiler is already on PATH, the explicit
 toolchain argument can be omitted. Choose a fresh build directory when changing
-SDK/toolchain paths. All four firmware targets write ELF, UF2 and map files
+SDK/toolchain paths. All firmware targets write ELF, UF2 and map files
 directly to the build root.
 
 ## Configuration
@@ -50,6 +51,8 @@ directly to the build root.
 | CMake option | Default | Meaning |
 |---|---|---|
 | `A2EXT_APPLE_MODEL` | `IIE` | `IIE` or `IIPLUS` (also original Apple II); selects VGA/DVI banking and fonts |
+| `A2EXT_SSC_ROM` | empty | Path to local 341-0065-A.bin. Enables [a2ext-ssc](a2ext-ssc/README.md#build) |
+| `A2EXT_SSC_LOOPBACK` | `OFF` | Echo SSC bytes internally instead of using UART0 |
 
 The [clock policy](../docs/clock-policy.md) sets 252 MHz for all targets.
 This exceeds the RP2350 rating and awaits qualification. Firmware does not alter

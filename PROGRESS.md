@@ -8,7 +8,7 @@ automated, and physical validation.
 
 - Adopted the no-module-rework requirement, with no old-pinout compatibility.
 - Current pin contract reserves KEY/LED, uses data GPIO26-33 and video GPIO37-47.
-- Four targets share the [252 MHz clock policy](docs/clock-policy.md). Both
+- Four default targets and optional `a2ext-ssc` share the [252 MHz clock policy](docs/clock-policy.md). Both
   video images include a slot ROM. `a2ext-diag` captures continuously and enables slot replies on `rom on`.
 - Clean builds cover IIe and II/II+. Host tests cover capture and response,
   video event queues, renderer replay and Mockingboard audio.
@@ -23,6 +23,15 @@ The dated entries below preserve implementation history; older module-removal
 and pin-map descriptions are superseded by the current PRD and P3 files.
 
 ## Work log
+
+### Super Serial Card v1
+
+- Added a [bare-carrier SSC](fw/a2ext-ssc/README.md), 6502 and Applesoft
+  checkout programs, PC transfer helper and host replay tests.
+- Verified slot 2 detection, ROM entry, 32 KiB loopback and UART transfers
+  on an enhanced IIe. ADTPro imaging passed on the original build.
+  [Bootstrapping passed](docs/VERIFICATION.md#ssc-adtpro-compatibility)
+  after UART speed selection was added.
 
 ### 2026-12-24 — Compact carrier and Mockingboard PCB
 

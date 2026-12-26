@@ -5,12 +5,16 @@ Board V1.0**, with interchangeable VGA, DVI and Mockingboard daughterboards. It 
 full 16-bit address bus, shares a main/auxiliary RAM shadow between firmware
 backends, and provides diagnostics over UART and USB CDC.
 
-**Prototype status.** The four firmware images share an
+**Prototype status.** All firmware images share an
 [experimental 252 MHz clock](docs/clock-policy.md). Software tests and all
 four schematic ERC checks pass. The [IIe VGA menu](docs/VERIFICATION.md#apple-iie-vga-setup-rom-v2)
 worked on earlier builds. The [DVI monitor test](docs/VERIFICATION.md#dvi-bench-retest)
 used the retired passive firmware. [Unified diagnostics](docs/VERIFICATION.md#slot-7-uart-retest)
-passed a two-way UART test with concurrent tracing on an Apple IIe in slot 7. Power sequencing, bus timing and sustained operation remain open.
+passed a two-way UART test with concurrent tracing on an Apple IIe in slot 7.
+The optional [Super Serial Card](fw/a2ext-ssc/README.md) runs on the bare
+carrier. Slot 2 tests on an enhanced IIe include 32 KiB loopback and UART
+transfers, plus [ADTPro disk imaging and serial bootstrapping](docs/VERIFICATION.md#ssc-adtpro-compatibility).
+Power sequencing, bus timing and sustained operation remain open.
 
 ## Deliverables
 
@@ -22,6 +26,7 @@ passed a two-way UART test with concurrent tracing on an Apple IIe in slot 7. Po
 | Mockingboard with HiLetgo PCM5102A | [PCB, wiring and jumper settings](hw/a2ext-mb/README.md) and [prototype firmware](fw/a2ext-mb/README.md) |
 | Common capture, API and shadow library | [a2ext-lib](fw/a2ext-lib/README.md) |
 | Bus capture, slot ROM and text exchange | [a2ext-diag](fw/a2ext-diag/README.md) and [serial CLI](tools/a2ext_debug.py) |
+| Optional polling Super Serial Card, bare carrier | [a2ext-ssc](fw/a2ext-ssc/README.md) and [PC transfer tool](tools/ssc_check.py) |
 | VGA renderer, slot ROM and configuration disk interface | [a2ext-vga-rom](fw/a2ext-vga/rom/README.md) |
 | DVI renderer and native 6502 setup menu | [a2ext-dvi-rom](fw/a2ext-dvi/rom/README.md) |
 
@@ -59,7 +64,7 @@ python3 tools/smoke.py
 python3 tools/smoke.py --erc --firmware-from build
 ```
 
-Use `build/` for all four firmware images. The default build produces `a2ext-diag`, `a2ext-vga-rom`,
+Use `build/` for all firmware images. The default build produces `a2ext-diag`, `a2ext-vga-rom`,
 `a2ext-dvi-rom` and `a2ext-mb` at the build root.
 CMake skips targets whose dependencies are missing. Both video images
 actively respond to slot reads and include diskless setup. Check the slot
@@ -103,7 +108,8 @@ branch, so USB-only flashing does not power that rail. See the
 [hobby bring-up checks](docs/HARDWARE-VALIDATION.md) for first use. See the
 [slot 7 bench report](docs/VERIFICATION.md) for the tested setup.
 
-UART0 is 115200 8N1, 3.3 V, on IDC pins 1 (TX) and 2 (RX), with ground on 16/20.
+UART0 defaults to 115200 8N1, 3.3 V, on IDC pins 1 (TX) and 2 (RX), with ground on 16/20.
+The [SSC control register](fw/a2ext-ssc/README.md#adtpro-bootstrap) can change the UART rate.
 Send `?` for video diagnostics. Missing slot-7 SYNC does not gate video.
 The video ROMs queue display writes and switch accesses. They cannot
 reconstruct earlier RAM writes. IIe video assumes 80STORE and RAMWRT off

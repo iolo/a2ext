@@ -4,9 +4,19 @@ Current video builds include the slot ROM. Use [VGA ROM](fw/a2ext-vga/rom/README
 or [DVI ROM](fw/a2ext-dvi/rom/README.md). The passive video results below
 apply to earlier images.
 
-The four UF2s now share the build root and run at [252 MHz](docs/clock-policy.md).
+The four default UF2s now share the build root and run at [252 MHz](docs/clock-policy.md).
 Start with the [slot 4 VGA ROM comparison](docs/VERIFICATION.md#200-mhz-regression-testing)
 and repeat mb-audit. The 200 MHz trials are retired.
+
+## Super Serial Card
+
+Build the optional [a2ext-ssc](fw/a2ext-ssc/README.md) with a local ROM.
+Keep the ROM and containing UF2s out of Git. The bare carrier passed
+[ADTPro bootstrap](docs/VERIFICATION.md#ssc-adtpro-compatibility) after
+the UART baud update. The earlier build passed disk imaging. Repeat
+disk imaging and the 32 KiB UART checkout on the revised build before
+expanding [SSC compatibility](PLAN-ssc.md). Close the Python helper and
+terminal before starting ADTPro. Keep module USB disconnected in the slot.
 
 ## DVI
 

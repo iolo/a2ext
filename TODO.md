@@ -22,6 +22,13 @@ Hardware, firmware and fabrication checks are recorded in
 - [ ] For the diagnostic ROM, inspect read/release timing and the documented late-enable/reset races.
 - [ ] Record observations in `docs/hardware-results.csv`; leave unperformed checks NOT_RUN.
 
+## Super Serial Card
+
+- [x] Verify slot 2 ROM entry, loopback and 32 KiB PC transfers on an enhanced IIe.
+- [x] Confirm [ADTPro disk imaging and serial bootstrapping](docs/VERIFICATION.md#ssc-adtpro-compatibility) across the two firmware revisions.
+- [ ] Repeat disk imaging and CHECKOUT on the baud-switching build after reset. Record rates and counters.
+- [ ] Check polling terminal text, overload recovery, a second slot and II/II+ operation. Scope bus timing.
+
 Known practical limits: USB must be disconnected while installed, USB-only
 flashing does not power HDMI +5 V, the direct bus lacks power-off isolation,
 and the unified 252 MHz clock is experimental. Populated U7 module

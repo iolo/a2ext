@@ -4,6 +4,7 @@ import argparse
 import importlib.util
 import os
 import subprocess
+import shutil
 import tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
@@ -12,6 +13,13 @@ p=argparse.ArgumentParser()
 p.add_argument('--erc',action='store_true')
 p.add_argument('--firmware-from',type=Path,help='Read dependency paths from an existing CMake build; build both Apple models')
 a=p.parse_args()
+cache = {}
+if a.firmware_from:
+    for line in (a.firmware_from/'CMakeCache.txt').read_text().splitlines():
+        if '=' in line and ':' in line and not line.startswith(('#','//')):
+            key,value=line.split('=',1)
+            cache[key.split(':')[0]]=value
+ssc_rom = cache.get('A2EXT_SSC_ROM')
 def run(args,log=None):
     if log:
         with log.open('w') as f:
@@ -51,6 +59,18 @@ with tempfile.TemporaryDirectory(prefix='a2ext-check-') as tmp:
          'fw/a2ext-diag/monitor.c','fw/a2ext-diag/console.c','fw/a2ext-lib/shadow.c','-o',debug])
     run([debug])
     run(['python3','tests/test_debug.py',debug])
+    run(['cc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-fsanitize=undefined,bounds',
+         '-Ifw/a2ext-ssc', '-Ifw/a2ext-diag', '-Ifw/a2ext-lib/include', 'tests/test_ssc.c', '-o', Path(tmp)/'ssc'])
+    run([Path(tmp)/'ssc'])
+    if shutil.which('ca65') and shutil.which('ld65') and importlib.util.find_spec('py65'):
+        obj, binary, bridge = (Path(tmp)/f'checkout.{ext}' for ext in ('o', 'bin', 'so'))
+        run(['ca65', 'fw/a2ext-ssc/checkout.s', '-o', obj])
+        run(['ld65', '-t', 'none', '-S', '0x0c00', obj, '-o', binary])
+        run(['cc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-fPIC', '-shared',
+             '-Ifw/a2ext-ssc', '-Ifw/a2ext-diag', '-Ifw/a2ext-lib/include', 'tests/ssc_bridge.c', '-o', bridge])
+        run(['python3', '-B', 'tests/test_ssc_checkout.py', binary, bridge] + ([ssc_rom] if ssc_rom else []))
+    else:
+        print('Skipping SSC checkout execution (requires ca65, ld65 and py65)')
     mb = ROOT / 'fw/a2ext-mb/upstream'
     run(['cc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-fsanitize=undefined,bounds',
          '-Itests/host', '-Ifw/a2ext-mb', '-Ifw/a2ext-lib/include', '-I'+str(mb/'include'),
@@ -62,10 +82,6 @@ run(['python3','-B','tests/test_rom_pio.py'])
 run(['python3','tools/test_render.py'])
 if a.erc: run(['python3','tools/check_schematics.py','a2ext-carrier','a2ext-vga','a2ext-dvi','a2ext-mb'])
 if a.firmware_from:
-    cache={}
-    for line in (a.firmware_from/'CMakeCache.txt').read_text().splitlines():
-        if '=' in line and ':' in line and not line.startswith(('#','//')):
-            key,value=line.split('=',1);cache[key.split(':')[0]]=value
     deps=[f'-D{k}={cache[k]}' for k in ('PICO_SDK_PATH','PICO_TINYUSB_PATH','PICO_TOOLCHAIN_PATH','picotool_DIR') if k in cache]
     logs=ROOT/'build/verification'
     logs.mkdir(parents=True, exist_ok=True)
@@ -75,6 +91,7 @@ if a.firmware_from:
         name=model.lower()
         with tempfile.TemporaryDirectory(prefix='a2ext-firmware-') as tmp:
             dest=Path(tmp)
+            # Keep the default matrix; check both SSC variants separately below.
             run(['cmake','-S',ROOT,'-B',dest,'-DCMAKE_BUILD_TYPE=Release',*deps,f'-DA2EXT_APPLE_MODEL={model}'],logs/f'{name}-configure.log')
             run(['cmake','--build',dest,'-j4'],logs/f'{name}-build.log')
             universal = (dest/'a2ext-diag.uf2').read_bytes()
@@ -118,6 +135,17 @@ if a.firmware_from:
             for target in targets:
                 for suffix in ('elf','elf.map','bin','hex','dis','uf2'):
                     assert (dest/f'a2ext-{target}.{suffix}').stat().st_size>0
+            if ssc_rom and model == 'IIE':
+                images = []
+                for loop in ('OFF', 'ON'):
+                    run(['cmake', '-S', ROOT, '-B', dest, f'-DA2EXT_SSC_ROM={ssc_rom}',
+                         f'-DA2EXT_SSC_LOOPBACK={loop}'], logs/f'ssc-{loop}-configure.log')
+                    run(['cmake', '--build', dest, '--target', 'a2ext-ssc', '-j4'], logs/f'ssc-{loop}-build.log')
+                    assert Path(ssc_rom).read_bytes() in (dest/'a2ext-ssc.bin').read_bytes()
+                    assert (dest/'ssc-checkout.bin').stat().st_size < 1024
+                    images.append((dest/'a2ext-ssc.uf2').read_bytes())
+                assert all(images) and images[0] != images[1]
+                print('SSC: verified embedded ROM and distinct UART/loopback images')
             print(f'{name}: clean build and ELF/UF2/map checks passed',flush=True)
 run(['git','diff','--check'])
 print('Software checks passed. See docs/VERIFICATION.md for separate hardware results.')

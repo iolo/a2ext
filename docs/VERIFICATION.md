@@ -155,7 +155,9 @@ python3 tools/render_pcbs.py --gerbv /path/to/gerbv
 The build matrix reads dependency paths from `build` and builds each
 Apple model in a temporary directory. Logs remain in `build/verification/`.
 With both font submodules present, the matrix checks four firmware images
-and their SRAM budgets for each model. With py65 installed, the two
+and their SRAM budgets for each model. If the source build specifies
+`A2EXT_SSC_ROM`, the matrix also builds both SSC variants and checks
+the embedded ROM. With py65 installed, the two
 host models exercise menu entry, expansion ROM selection and release,
 previews, save and return in slots 1–7. Host tests use undefined-behavior/bounds
 sanitizers. References are not modified and tests do not flash hardware.
@@ -514,3 +516,168 @@ removal instructions: use U7 absent, keep R16/R19/R14/U2, flash by USB outside
 the host and disconnect USB before installing. See
 [bring-up notes](HARDWARE-VALIDATION.md) and
 [fabrication/assembly instructions](../hw/PCB-FABRICATION.md).
+
+## SSC v1
+
+2026-12-25 · [Build, wiring and checkout](../fw/a2ext-ssc/README.md).
+Initial software checks are listed first. The following sections cover
+enhanced IIe slot 2 tests, UART troubleshooting and the ADTPro retest.
+
+- `PYTHONPATH=$PWD/build/rom-test-deps python3 tools/smoke.py --firmware-from build`
+  passed with py65. Clean IIe and II/II+ builds produced the four default
+  images without a ROM path. Enabling SSC in the IIe build produced distinct
+  UART and loopback images containing the verified 2 KiB ROM. Separate
+  configure attempts rejected a missing file, a five-byte file and an
+  incorrect 2,048-byte file.
+- Synthetic-ROM C replay checked all seven slot windows, expansion ownership,
+  release, switch values, register widths, reset, wraparound, full queues
+  and missed reads. Shared PIO replay tested select gating, tag rollover,
+  stale replies and 1,024 consecutive reads.
+- py65 ran the slot 2 checkout against the C register model. Both internal
+  echo and the Python PC verifier passed 32 KiB in each direction. Mismatch
+  and timeout paths passed. File transfers passed at 1, 128, 257 and
+  32,768 bytes each way. The PC port was simulated. This exercise bypasses
+  the Apple ROM, physical UART, multicore scheduling and PIO timing.
+- a2kit 4.5.0 catalogued CHECKOUT on the nonbootable ProDOS data disk as
+  BIN, 307 bytes at $0C00. Extracted bytes matched the linker output.
+
+Original fixed-rate Release images at 252 MHz, SHA-256
+
+| Image | Digest |
+|---|---|
+| UART0 | `0a5adc75ecb482a14da77eecbba9853d790802232fb4513e88142ccf3298298f` |
+| Loopback | `703edc5cf4b7be751b947dc529658d6c7c52f303dbf538497b4d08a0a08058e9` |
+
+### SSC slot 2 detection and ROM entry
+
+On an enhanced Apple IIe with a 65C02, the user's photo shows Card Cat
+1.95 identifying slot 2 as `Super Serial Card`. The user also reported
+that entering `IN#2` in BASIC and pressing Ctrl-I displayed `APPLE SSC:`.
+The user confirmed the loopback variant. The flashed image hash is unknown.
+
+### SSC one-byte loopback
+
+The slot 2 Applesoft BASIC test passed on the enhanced IIe. The photo
+shows DIP values 238 and 112 at $C0A1 and $C0A2. Status at $C0A9 changed
+from 16 (TX space) to 24 (TX space and RX ready) after `POKE 49320,65`.
+Reading $C0A8 with `PEEK(49320)` returned 65 (ASCII A).
+
+### SSC checkout retest
+
+The user reported no visible output with the slot 2 loopback UF2 and the
+original 307-byte CHECKOUT. The cause remains open. The original program
+printed a single letter only at completion or failure.
+
+The revised 507-byte CHECKOUT prints a banner before accessing the card.
+The ProDOS disk extraction matched the assembled binary at $0C00. With
+monitor output stubbed, py65 reached PASS after 16 dots in 6,641,900
+cycles. Tests also covered both timeout messages, a mismatch, return to
+the caller and the four file sizes above. The revised program passed the slot 2 hardware retest below.
+
+### SSC Applesoft loopback replay
+
+[LOOP32](../fw/a2ext-ssc/loop32.bas) passed a2kit verification. The
+combined ProDOS image returned byte-identical copies of LOOP32 and
+CHECKOUT on extraction. A local py65 run used the enhanced IIe Applesoft
+ROM from Apple2TS, stubbed monitor input and output, and the C model
+from `tests/ssc_bridge.c` in echo mode. It printed `PASS 32768 BYTES`
+after 32,768 data writes and 652,540,977 simulated CPU cycles. Separate
+runs injected a wrong byte and missing RX-ready bit at block 1, byte 4.
+Both stopped at that position and reported the observed value.
+
+### SSC 32 KiB hardware loopback
+
+The user's enhanced IIe ran LOOP32 with the loopback firmware in slot 2.
+The photo shows `PASS 32768 BYTES` and the BASIC prompt. LOOP32 checked
+status 16 before each write, status 24 before each read and the returned
+byte for all 256 values repeated 128 times. This run exercised one byte
+at a time.
+
+The follow-up photo shows `BRUN CHECKOUT` after LOOP32 on the same
+enhanced IIe. The revised assembly test displayed the slot 2 banner,
+progress dots and `PASS`, then returned to BASIC. It sent and verified
+256 blocks of 128 bytes each through internal loopback. Neither photo
+provides elapsed time or firmware counter readings.
+
+### SSC first UART attempt
+
+On the slot 2 UART run the photo shows `RUN CHECKOUT` rejected as a
+file type mismatch, LOOP32 reporting status 16 on the first byte, then
+`BRUN CHECKOUT` reporting DATA MISMATCH before the first progress dot.
+The cause is unresolved. A simulated serial port passed a clean 32 KiB
+exchange. Prefixing an extra zero as sent by LOOP32 reproduced a PC-side
+block $00 byte $01 error. The helper then withheld the echo, so that
+extra zero alone does not explain the Apple-side mismatch.
+
+The PC photo shows PuTTY on `/dev/ttyUSB0` displaying printable bytes
+consistent with the first pattern block. This confirms Apple-to-PC
+traffic. The block contains ENQ ($05), which normally triggers PuTTY's
+[answerback](https://the.earth.li/~sgtatham/putty/0.85/htmldoc/Chapter4.html#config-answerback).
+A reply of `PuTTY` would give $50 instead of $00 at byte zero. The
+actual reply was not captured. Close PuTTY before using the PC helper.
+
+The 708-byte CHECKOUT detects pending input before the pattern and reports
+mismatch offsets and values. py65 replay passed the clean tests and
+identified injected stale input and corrupt replies. The hardware retest below used the earlier 507-byte binary.
+
+### SSC slot 2 UART retest
+
+The first user-run helper verified and echoed block $00 before the
+Apple reported DATA MISMATCH. During a later coordinated test, the PC
+received $41 from `POKE 49320,65`. Sending $42 back produced the Apple
+status, data and status sequence 24, 66, 16.
+
+The enhanced IIe in slot 2 ran the 507-byte CHECKOUT on the UART UF2.
+The PC used a Prolific 067B:2303 adapter at 115200 8N1 on
+`/dev/ttyUSB0`. With a 1 ms delay after each byte returned by the PC
+(`--paced`), all 256 blocks passed. The PC verified 32,768 bytes each
+way and received the final acknowledgement. The Apple displayed PASS.
+Firmware counters and the flashed UF2 hash were not captured.
+
+A second run with no added delay returned each verified 128-byte
+block in a single write. The PC verified another 32,768 bytes each way
+and received the Apple acknowledgement. The IIe displayed PASS again.
+The initial mismatch did not recur, so this comparison does not establish
+a pacing requirement.
+
+### SSC ADTPro compatibility
+
+The user confirmed a successful ADTPro disk image transfer with a2ext-ssc
+following the slot 2 UART tests. The transfer direction and ADTPro version
+were not recorded. The subsequent serial bootstrap failed with the PC
+starting at 9600 and the original card UART fixed at 115200.
+
+The revised [UART build](../fw/a2ext-ssc/README.md#adtpro-bootstrap)
+selects the physical baud from the control register. Its UF2 SHA-256 is
+`e97c7f7dce04d0dfb62c27941d65adb6d3eedf62e6452e799c233c3a43f14b12`.
+The original UF2 is preserved locally as
+`build/ssc-local/a2ext-ssc-fixed115200.uf2`.
+
+- ADTPro revision [3580637](https://github.com/ADTPro/adtpro/tree/3580637b53fa6fba64cd0277bdf35404f6c5a4fa)
+  offers [2400 or 9600 for bootstrap](https://github.com/ADTPro/adtpro/blob/3580637b53fa6fba64cd0277bdf35404f6c5a4fa/src/org/adtpro/gui/SerialConfig.java#L120-L127).
+  Its [ProDOS SSC driver](https://github.com/ADTPro/adtpro/blob/3580637b53fa6fba64cd0277bdf35404f6c5a4fa/src/client/prodos/serial/ssc.asm#L125-L130)
+  uses $1F for 19200 and $10 for 115200.
+- Host tests covered an RX-only speed change, old-rate queued bytes,
+  programmed and physical reset, and CHECKOUT. With the local ROM, py65
+  entered $C200 with the slot 2 input vector set and monitor routines
+  stubbed. Ctrl-I followed by 10B, 14B or 15B selected 2400, 9600 or 19200.
+- In a separate replay, ca65 and ld65 assembled ADTPro's
+  `src/client/prodos/serial/grub2/grub2.asm` with `grub2.cfg`. The loader
+  was placed directly at $7000. It found slot 2, wrote $10 and sent the
+  seven-byte ProDOS request. With simulated input at 115200 8N1 and
+  1.023 MHz CPU timing, it received all 17,128 bytes of `PDSpeed.raw`
+  intact and reached $2000. This bypassed the initial text download and
+  stopped before ProDOS execution.
+
+**Hardware retest passed.** The user confirmed that ADTPro bootstrapped
+successfully after the baud-switching update. The earlier disk image
+transfer passed on the fixed-rate build. Repeating that transfer on the
+new build is still open. The UF2 digest above identifies the local build.
+The flashed image was not independently read back.
+
+**Remaining bench checks.** Scope data setup and release on a fixture.
+Repeat detection and ROM entry in a second slot. Check two-way text,
+polling terminal compatibility, sustained transfers, overload recovery
+and a fresh transfer after reset. Record host, slot, terminal version,
+driver, pacing, throughput and counter deltas. Require zero unexpected
+drops, misses and restarts. Qualify II/II+ separately.
