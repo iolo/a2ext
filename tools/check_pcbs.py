@@ -16,7 +16,7 @@ import pcbnew as p
 from pcbs import schematic_data
 
 ROOT=Path(__file__).resolve().parents[1]
-BOARDS=['a2ext-carrier','a2ext-vga','a2ext-dvi','a2ext-mb']
+BOARDS=['a2ext-carrier','a2ext-vga','a2ext-dvi','a2ext-mb','a2ext-ssc']
 
 def run(*args):
     subprocess.run(list(map(str,args)),check=True)
@@ -87,7 +87,7 @@ def check(name, export=False):
             for h in ('H1','H2'):
                 expected=parts[h].GetPosition()+translation
                 assert standoffs.get(expected.y)==expected,(daughter,h)
-        print('All 20 pins and both stacking holes align on all three daughterboards')
+        print('All 20 pins and both stacking holes align on', len(BOARDS)-1, 'daughterboards')
         pads={pad.GetNumber():pad for pad in footprints['J1'].Pads()}
         assert len(pads)==50
         for i in range(1,26):
@@ -111,7 +111,26 @@ def check(name, export=False):
             assert pad.GetPosition()==p.VECTOR2I(round(x*1e6),round(y*1e6)),(name,n)
         for ref,y in [('H1',67),('H2',104)]:
             assert footprints[ref].GetPosition()==p.VECTOR2I(p.FromMM(80),p.FromMM(y))
-        assert footprints['M1' if name=='a2ext-mb' else 'J2'].GetLayer()==p.F_Cu
+        assert footprints['M1' if name in ('a2ext-mb', 'a2ext-ssc') else 'J2'].GetLayer()==p.F_Cu
+    if name == 'a2ext-ssc':
+        assert set(footprints) == {'J1', 'M1', 'R1', 'R2', 'D1', 'D2', 'H1', 'H2'}
+        assert leaded_pads == 44 and socket.GetFPID().GetLibItemName() == 'Socket20'
+        assert all(f.GetLayer() == p.F_Cu for ref, f in footprints.items() if ref != 'J1')
+        carrier = p.LoadBoard(str(ROOT/'hw/a2ext-carrier/a2ext-carrier.kicad_pcb'))
+        header = carrier.FindFootprintByReference('J2')
+        offset = header.FindPadByNumber('1').GetPosition() - socket.FindPadByNumber('1').GetPosition()
+        for pad in socket.Pads():
+            assert pad.GetPosition() + offset == header.FindPadByNumber(pad.GetNumber()).GetPosition()
+        def bores(parts, delta):
+            return sorted((pad.GetPosition().x + delta.x, pad.GetPosition().y + delta.y)
+                          for part in parts for pad in part.Pads()
+                          if pad.GetAttribute() == p.PAD_ATTRIB_NPTH and pad.GetDrillSize() == p.VECTOR2I(2700000,2700000))
+        mounts = bores([footprints['H1'], footprints['H2']], offset)
+        assert len(mounts) == 2 and mounts == bores([header], p.VECTOR2I(0,0))
+        for x, row in [(89, '5V GND 3V3 4 3 2 1 0'), (104.24, '5 6 7 8 9 10 20 21')]:
+            for i, pin in enumerate(row.split()):
+                pad = footprints['M1'].FindPadByNumber(pin)
+                assert pad.GetPosition() == p.VECTOR2I(round(x*1e6), 82000000+i*2540000)
     stats={'board':name,'revision':'P3-JP2' if name=='a2ext-carrier' else 'PCB-P3-STOCK',
            'assembly':'through-hole; socketed stock module' if name=='a2ext-carrier' else 'through-hole',
            'through_hole_component_pads':leaded_pads,'smd_component_pads':0,
@@ -121,6 +140,9 @@ def check(name, export=False):
            'tracks':sum(not isinstance(t,p.PCB_VIA) for t in board.GetTracks()),
            'vias':sum(isinstance(t,p.PCB_VIA) for t in board.GetTracks()),
            'routing_lengths_mm':{net:round(sum(t.GetLength()/1e6 for t in board.GetTracks() if not isinstance(t,p.PCB_VIA) and t.GetNetname()=='/'+net),4) for net in contract}}
+    if name == 'a2ext-ssc':
+        stats['revision'] = 'AT-3'
+        stats['stacking_geometry_checked'] = 'P3 J2 pins 1-20 and both 2.7 mm mounting holes'
     if name=='a2ext-carrier':
         stats['stacking_geometry_checked']=BOARDS[1:]
         stats['outline_mm']=[94.695,74.74]

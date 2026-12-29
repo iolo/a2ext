@@ -14,7 +14,7 @@ import tempfile
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-BOARDS = ['a2ext-carrier', 'a2ext-vga', 'a2ext-dvi', 'a2ext-mb']
+BOARDS = ['a2ext-carrier', 'a2ext-vga', 'a2ext-dvi', 'a2ext-mb', 'a2ext-ssc']
 
 
 def slots_gerber(drill):
@@ -90,15 +90,16 @@ def main():
 
 
 def overview():
-    canvas = Image.new('RGB', (2255, 820), '#f2f1ec')
+    canvas = Image.new('RGB', (2710, 820), '#f2f1ec')
     draw = ImageDraw.Draw(canvas)
     font_path = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
     font, small = ImageFont.truetype(font_path, 24), ImageFont.truetype(font_path, 18)
-    for board, x, width in [('a2ext-carrier', 20, 850), ('a2ext-vga', 885, 440), ('a2ext-dvi', 1340, 440), ('a2ext-mb', 1795, 440)]:
+    for board, x, width in [('a2ext-carrier', 20, 850), ('a2ext-vga', 885, 440), ('a2ext-dvi', 1340, 440), ('a2ext-mb', 1795, 440), ('a2ext-ssc', 2250, 440)]:
         picture = Image.open(ROOT/'hw'/board/'previews/gerber-top.png').convert('RGB')
         picture.thumbnail((width, 710))
         canvas.paste(picture, (x+(width-picture.width)//2, 80+(710-picture.height)//2))
-        draw.text((x+5, 20), 'a2ext '+board.removeprefix('a2ext-').upper()+(' / P3 COMPACT JP2' if board=='a2ext-carrier' else ' / P3 STOCK'), fill='#18222c', font=font)
+        revision = {'a2ext-carrier': 'P3 COMPACT JP2', 'a2ext-ssc': 'AT-3'}.get(board, 'P3 STOCK')
+        draw.text((x+5, 20), 'a2ext '+board.removeprefix('a2ext-').upper()+' / '+revision, fill='#18222c', font=font)
         draw.text((x+5, 53), '94.695 x 74.74 mm' if board == 'a2ext-carrier' else '45 x 45 mm', fill='#41515b', font=small)
     canvas.save(ROOT/'hw/pcb-overview.png')
 

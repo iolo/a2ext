@@ -1,13 +1,13 @@
 # a2ext
 
 Apple II extension-card prototype built around the **WeAct Studio RP2350B Core
-Board V1.0**, with interchangeable VGA, DVI and Mockingboard daughterboards. It captures the
+Board V1.0**, with interchangeable VGA, DVI, Mockingboard and SSC Wi-Fi daughterboards. It captures the
 full 16-bit address bus, shares a main/auxiliary RAM shadow between firmware
 backends, and provides diagnostics on USB CDC1.
 
 **Prototype status.** All firmware images share an
 [experimental 252 MHz clock](docs/clock-policy.md). Software tests and all
-four schematic ERC checks pass. The [IIe startup tests](docs/VERIFICATION.md#clock-qualified-iie-images)
+five schematic ERC checks pass. The [IIe startup tests](docs/VERIFICATION.md#clock-qualified-iie-images)
 covered VGA and DVI display updates and slot ROMs, plus Mockingboard
 register access and mb-audit. [Unified diagnostics](docs/VERIFICATION.md#slot-7-uart-retest)
 previously passed a two-way UART test with concurrent tracing on an Apple IIe in slot 7.
@@ -27,17 +27,19 @@ Power sequencing, bus timing and sustained operation remain open.
 | Common capture, API and shadow library | [a2ext-lib](fw/a2ext-lib/README.md) |
 | Bus capture, slot ROM and text exchange | [a2ext-diag](fw/a2ext-diag/README.md) and [serial CLI](tools/a2ext_debug.py) |
 | Optional polling Super Serial Card, bare carrier | [a2ext-ssc](fw/a2ext-ssc/README.md) and [PC transfer tool](tools/ssc_check.py) |
+| Optional SSC Wi-Fi adapter, power testing pending | [ESP32-C3 SuperMini with stock ESP-AT](hw/a2ext-ssc/README.md) |
 | VGA renderer, slot ROM and configuration disk interface | [a2ext-vga-rom](fw/a2ext-vga/rom/README.md) |
 | DVI renderer and native 6502 setup menu | [a2ext-dvi-rom](fw/a2ext-dvi/rom/README.md) |
 
 The carrier uses the **94.695 x 74.74 mm P3 compact outline**;
-all three daughterboards are 45 x 45 mm. The Mockingboard PCB connects to a
+all four daughterboards are 45 x 45 mm. The Mockingboard PCB connects to a
 separate DAC by six short wires. Order the boards individually using the
 [carrier Gerbers](hw/a2ext-carrier/a2ext-carrier-gerbers.zip),
 [VGA Gerbers](hw/a2ext-vga/a2ext-vga-gerbers.zip),
-[DVI Gerbers](hw/a2ext-dvi/a2ext-dvi-gerbers.zip), and
-[Mockingboard Gerbers](hw/a2ext-mb/a2ext-mb-gerbers.zip). The
-[V-score panel](hw/a2ext-panel/README.md) is an optional production reference.
+[DVI Gerbers](hw/a2ext-dvi/a2ext-dvi-gerbers.zip),
+[Mockingboard Gerbers](hw/a2ext-mb/a2ext-mb-gerbers.zip), and
+[SSC AT-3 Gerbers](hw/a2ext-ssc/a2ext-ssc-gerbers.zip). The
+[V-score panel](hw/a2ext-panel/README.md) excludes SSC.
 
 Editable boards, layer previews,
 and validation reports are alongside each schematic. Read the
@@ -107,7 +109,9 @@ USB powers the stock module. Copy the UF2, then unplug USB before reinstalling.
 No slot-power fixture is needed to flash. Do not hot-plug the card.
 
 Choose a [right-angle ribbon header or straight stacking header](hw/a2ext-carrier/README.md#choose-j2) before soldering J2.
-HDMI +5 V comes from the fused slot
+For [SSC AT-3](hw/a2ext-ssc/README.md), use straight J2, close JP2, and verify
+the 100 mA F2 branch under Wi-Fi load before installation. Remove the
+daughterboard before flashing the carrier. HDMI +5 V comes from the fused slot
 branch, so USB-only flashing does not power that rail. See the
 [hobby bring-up checks](docs/HARDWARE-VALIDATION.md) for first use. See the
 [slot 7 bench report](docs/VERIFICATION.md) for the tested setup.

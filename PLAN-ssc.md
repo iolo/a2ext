@@ -20,6 +20,18 @@ These results predate the [dual CDC retest](docs/JP2-TESTS.md).
 The shared library now provides CDC1 debug and routes SSC payload via
 CDC0 with JP2 open or UART0 with JP2 closed.
 
+## Wi-Fi prototype · 2026-12-29
+
+[AT-3](hw/a2ext-ssc/README.md) connects P3 UART0 directly to a socketed
+ESP32-C3 SuperMini running stock ESP-AT. Apple software issues ESP-AT
+commands. The SSC firmware stays unchanged. The archived D.2 selector
+design remains on `feature/ssc-layout-d2`.
+
+The schematic, routed board and Gerbers are ready for prototype review.
+Check F2 under Wi-Fi load, module and spacer fit, then the slot 2 AT test.
+Steps 6 and 7 below describe an earlier Hayes modem proposal. They are
+outside the AT-3 design. A Hayes-compatible BBS session remains unverified.
+
 ## What to port
 
 Start from Oliver Schmidt's [Super Serial Card at 4ddb403](https://github.com/oliverschmidt/super-serial-card/tree/4ddb4036aafdb6476e06345adfc6f220cf88d5fc).

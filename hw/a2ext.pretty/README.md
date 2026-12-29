@@ -10,6 +10,7 @@ exception; the original [license document](LICENSE.md) is retained here.
 | R_Axial_7.62 | Resistor_THT / R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal |
 | CP_Radial_6.3 | Capacitor_THT / CP_Radial_D6.3mm_P2.50mm |
 | C_Radial_5 | Capacitor_THT / C_Rect_L7.0mm_W4.5mm_P5.00mm |
+| LED_D3mm | LED_THT / LED_D3.0mm |
 | Schottky_DO41 | Diode_THT / D_DO-41_SOD81_P10.16mm_Horizontal |
 | IDC20_RA | Connector_IDC / IDC-Header_2x10_P2.54mm_Horizontal |
 | IDC20 | Connector_IDC / IDC-Header_2x10_P2.54mm_Vertical |
@@ -17,6 +18,10 @@ exception; the original [license document](LICENSE.md) is retained here.
 | SYNC | Connector_PinHeader_2.54mm / PinHeader_1x02_P2.54mm_Vertical |
 | HDMI_Kycon_THT | Connector_Video / HDMI_A_Kycon_KDMIX-SL1-NS-WS-B15_VerticalRightAngle |
 | VGA_DE15 | Connector_Dsub / DSUB-15-HD_Socket_Horizontal_P2.29x1.90mm_EdgePinOffset3.03mm_Housed_MountingHolesOffset4.94mm |
+
+`C3_SuperMini` is a project footprint for the [SSC Wi-Fi board](../a2ext-ssc/README.md).
+Pad names match the module header labels. Check row spacing and pin order
+against the actual module before assembly.
 
 VGA connector silkscreen endpoints are shortened to clear the board edge. Pad and
 body geometry remain those of the source footprints. The connector source

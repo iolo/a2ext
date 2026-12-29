@@ -1,0 +1,7 @@
+Reference,Value,Footprint,Assembly note
+J1,Carrier IDC20,A2Ext:Socket20,"Bottom female 2x10, 2.54 mm pitch. Mate to straight P3 J2 with M2.5 spacers."
+M1,ESP32-C3 SuperMini,A2Ext:C3_SuperMini,"Two 1x8 sockets, 2.54 mm pitch, 15.24 mm apart. USB toward top."
+R1,3.3k,A2Ext:R_Axial_7.62,"1/4 W axial, 7.62 mm pitch"
+D1,TX green,A2Ext:LED_D3mm,"High efficiency 3 mm, 2.54 mm pitch. Cathode on square pad 1"
+R2,3.3k,A2Ext:R_Axial_7.62,"1/4 W axial, 7.62 mm pitch"
+D2,RX red,A2Ext:LED_D3mm,"High efficiency 3 mm, 2.54 mm pitch. Cathode on square pad 1"

@@ -85,7 +85,7 @@ run(['python3','tests/test_mb_pio.py'])
 run(['python3','tests/test_response.py'])
 run(['python3','-B','tests/test_rom_pio.py'])
 run(['python3','tools/test_render.py'])
-if a.erc: run(['python3','tools/check_schematics.py','a2ext-carrier','a2ext-vga','a2ext-dvi','a2ext-mb'])
+if a.erc: run(['python3','tools/check_schematics.py','a2ext-carrier','a2ext-vga','a2ext-dvi','a2ext-mb','a2ext-ssc'])
 if a.firmware_from:
     deps=[f'-D{k}={cache[k]}' for k in ('PICO_SDK_PATH','PICO_TINYUSB_PATH','PICO_TOOLCHAIN_PATH','picotool_DIR') if k in cache]
     logs=ROOT/'build/verification'

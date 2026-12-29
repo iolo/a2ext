@@ -25,6 +25,17 @@ def check(board):
         for name, nodes in expected.items():
             # KiCad omits virtual power flags from physical netlist nodes.
             assert nets.get(name) == {tuple(n) for n in nodes if not n[0].startswith("#")}, (name, nets.get(name), nodes)
+        if board == "a2ext-ssc":
+            assert {n: pins for n, pins in nets.items() if len(pins) > 1} == {
+                "UART_TX": {("J1", "1"), ("M1", "6"), ("D1", "1")},
+                "UART_RX": {("J1", "2"), ("M1", "7"), ("D2", "1")},
+                "+5V_DB": {("J1", "19"), ("M1", "5V")},
+                "GND": {("J1", "20"), ("M1", "GND")},
+                "C3_3V3": {("M1", "3V3"), ("R1", "1"), ("R2", "1")},
+                "TX_A": {("R1", "2"), ("D1", "2")},
+                "RX_A": {("R2", "2"), ("D2", "2")}}
+            values = {c.get("ref"): c.findtext("value") for c in tree.findall(".//components/comp")}
+            assert values["R1"] == values["R2"] == "3.3k"
         if board == "a2ext-carrier":
             pins = json.loads((ROOT / "hw/pinout.json").read_text())
             gpio_nets = {p["gpio"]: p["signal"] for p in pins["bus"]}
@@ -73,6 +84,6 @@ def check(board):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("boards", nargs="+", choices=["a2ext-carrier", "a2ext-vga", "a2ext-dvi", "a2ext-mb"])
+    parser.add_argument("boards", nargs="+", choices=["a2ext-carrier", "a2ext-vga", "a2ext-dvi", "a2ext-mb", "a2ext-ssc"])
     for board in parser.parse_args().boards:
         check(board)

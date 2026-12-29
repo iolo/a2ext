@@ -293,6 +293,54 @@ def build(name):
         text(b,'JP1 OPEN',106,96,.85)
         text(b,'1',J2_ORIGIN[0]-4.1,J2_ORIGIN[1],1)
         text(b,'IDC20',J2_ORIGIN[0]+.1,92,1)
+    elif name == 'a2ext-ssc':
+        holes = [(70+dx, 73+dy) for dx, dy in STACK_HOLES]
+        # Keep the antenna cutout clear of the H2 spacer.
+        outline = [(65,62),(110,62),(110,107),(102,107),(102,95),
+                   (91,95),(91,107),(65,107)]
+        add('J1','Socket20',70,73,bottom=True)
+        text(b, 'J1 SOCKET', 71, 65)
+        text(b, 'ON BOTTOM', 71, 67)
+        text(b, '1', 67.5, 73)
+        text(b, 'H1', 80, 63.4, .85)
+        text(b, 'H2', 75.5, 104, .85)
+        add('M1','C3_SuperMini',89,82).Reference().SetPosition(v(96.62,78))
+        for i, label, y in [(1, 'TX', 69), (2, 'RX', 75)]:
+            led = add(f'D{i}', 'LED_D3mm', 85.5, y)
+            led.Reference().SetPosition(v(85.5, y-2.7))
+            text(b, label, 88.3, y-2.7, .95)
+            resistor = add(f'R{i}', 'R_Axial_7.62', 99.62, y, 180)
+            resistor.Reference().SetPosition(v(95.81, y-2.5))
+        text(b, 'a2ext', 105, 68, 1.1)
+        text(b, 'SSC AT-3', 105, 70.5, .9)
+        text(b, 'USB ^', 96.62, 80)
+        text(b, '5V', 86, 82)
+        text(b, 'G', 86, 84.54)
+        text(b, '6 RX', 107.5, 84.54, .8)
+        text(b, '7 TX', 107.5, 87.08, .8)
+        def route(net, layer, width, points):
+            for start, end in zip(points, points[1:]):
+                t = p.PCB_TRACK(b)
+                t.SetStart(v(*start))
+                t.SetEnd(v(*end))
+                t.SetLayer(layer)
+                t.SetWidth(MM(width))
+                t.SetNet(nets[net])
+                b.Add(t)
+        route('UART_TX', p.F_Cu, .25, [(70,73),(72,71),(83.5,71),(85.5,69),(88,66.5),
+                                       (100,66.5),(108,74.5),(108,82),
+                                       (105.46,84.54),(104.24,84.54)])
+        route('UART_RX', p.B_Cu, .25, [(72.54,73),(83.5,73),(85.5,75),
+                                       (88.5,72),(100,72),(106.5,78.5),
+                                       (106.5,86),(105.42,87.08),(104.24,87.08)])
+        route('C3_3V3', p.F_Cu, .3, [(89,87.08),(92,84.08),(92,82.62),
+                                     (99.62,75),(99.62,69)])
+        route('TX_A', p.F_Cu, .3, [(92,69),(88.04,69)])
+        route('RX_A', p.F_Cu, .3, [(92,75),(88.04,75)])
+        route('+5V_DB', p.B_Cu, .75, [(70,95.86),(72.54,98.4),(81,98.4),
+                                      (85,94.4),(85,86),(89,82)])
+        route('GND', p.F_Cu, .75, [(72.54,95.86),(80,95.86),(86,89.86),
+                                    (86,87.54),(89,84.54)])
     else:
         dvi=name.endswith('dvi')
         outline=[(65,65),(110,65),(110,110),(65,110)]
@@ -351,6 +399,8 @@ def build(name):
         project['net_settings']['classes'].append({'name':'Power','clearance':clearance,'track_width':.5,'via_diameter':.8,'via_drill':.4})
         project['net_settings']['netclass_patterns']=[{'netclass':'Power','pattern':pattern} for pattern in ['/+5V_*','/VSYS']]
     (folder/(name+'.kicad_pro')).write_text(json.dumps(project,indent=2)+'\n')
+    if name == 'a2ext-ssc':
+        return  # Fully routed above.
     # Reload project before DSN export to use persisted rules.
     b=p.LoadBoard(str(folder/(name+'.kicad_pcb')))
     target=ROOT/'build/pcb'/name;target.mkdir(parents=True,exist_ok=True)
@@ -450,6 +500,9 @@ def main():
             file=ROOT/'hw'/name/(name+'.kicad_pcb');b=p.LoadBoard(str(file))
             assert p.ImportSpecctraSES(b,str(args.import_session/name/(name+'.ses')))
             b.BuildConnectivity();p.SaveBoard(str(file),b)
+        return
+    if args.boards == ['a2ext-ssc']:
+        build('a2ext-ssc')
         return
     if args.boards==['a2ext-mb']:
         mb_libraries()

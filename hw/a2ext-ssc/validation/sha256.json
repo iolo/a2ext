@@ -1,0 +1,16 @@
+{
+  "a2ext-ssc.kicad_pcb": "59cde37bc20bd60aae330260348875a2648c576b2e14db405403734380cc8c1e",
+  "a2ext-ssc.kicad_sch": "546831ca6707e920c5186f36c6f3bf9e94938bab2fe641f7f534c00dc3dff623",
+  "gerbers/a2ext-ssc-B_Cu.gbl": "64497361bee42bf587928f384ad3565958413ea93a2fe034a922af183828636e",
+  "gerbers/a2ext-ssc-B_Mask.gbs": "f786ef65f5bf19990d840d72e79e99ea3f6c2385e50ae05fa737b25bbdf2cd83",
+  "gerbers/a2ext-ssc-B_Paste.gbp": "8946eaef220cc289bda1b6980507f766e2dcfed3f5785f7fa4315a746f57fb67",
+  "gerbers/a2ext-ssc-B_Silkscreen.gbo": "3301a8b44da4a5daa2286289f33c1fbfe5364fc1296100a06576cda0f1cf4845",
+  "gerbers/a2ext-ssc-Edge_Cuts.gm1": "694df9c62d18e05818455f921d39f89eea94b2fc4a573fafdc8a8389c078b43b",
+  "gerbers/a2ext-ssc-F_Cu.gtl": "36a66b550d5bb533dcd2c8677a695c557c586863658ab21c08ebe62712e0bed1",
+  "gerbers/a2ext-ssc-F_Mask.gts": "b3505b17a25ccdfb9f0600a885aff15e76dd5638ed8f13ceb471048dde1c15a3",
+  "gerbers/a2ext-ssc-F_Paste.gtp": "5a28bdbe9bf2ed6344fa7620446c7bbcc8d60d5ab4a22ab9e44ce49501769805",
+  "gerbers/a2ext-ssc-F_Silkscreen.gto": "41145708dfe4e3c95132b68375d39dec47627c1ba2793bc2e0b63f70d3f34f1c",
+  "gerbers/a2ext-ssc-NPTH.drl": "871ced540c6669b0ae435437b25144f9ab710f13c35e2896f426f0857ff20bdf",
+  "gerbers/a2ext-ssc-PTH.drl": "f8ce0022ebbcaaa4c15c0e446552ed07f0b45ec5a48817b63985fa0ca79e3c31",
+  "gerbers/a2ext-ssc-job.gbrjob": "4e0bd4a860c309cfb553299797313af940cf0c2c8a1f380695da64918206f98a"
+}

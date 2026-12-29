@@ -1,6 +1,7 @@
 # Two-layer prototype fabrication and assembly
 
-Carrier **P3-JP2**, daughterboards **PCB-P3-STOCK**, 2026-12-29. All four boards use through-hole
+Carrier **P3-JP2**, VGA/DVI/Mockingboard **PCB-P3-STOCK** and SSC **AT-3**,
+2026-12-29. All five boards use through-hole
 components and the carrier accepts an unmodified WeAct V1.0 primary-flash-only
 module. P3 changes the carrier pin map and retains the stock USB power path;
 use P3 firmware. The power arrangement remains simple: slot power when installed,
@@ -17,9 +18,16 @@ Order each board separately using its own Gerber ZIP.
 | VGA | 45 x 45 mm | [KiCad PCB](a2ext-vga/a2ext-vga.kicad_pcb) | [Gerbers/drills](a2ext-vga/a2ext-vga-gerbers.zip) |
 | DVI | 45 x 45 mm | [KiCad PCB](a2ext-dvi/a2ext-dvi.kicad_pcb) | [Gerbers/drills](a2ext-dvi/a2ext-dvi-gerbers.zip) |
 | [Mockingboard](a2ext-mb/README.md) | 45 x 45 mm | [KiCad PCB](a2ext-mb/a2ext-mb.kicad_pcb) | [Gerbers/drills](a2ext-mb/a2ext-mb-gerbers.zip) |
+| [SSC Wi-Fi AT-3](a2ext-ssc/README.md) | 45 x 45 mm with antenna cutout | [KiCad PCB](a2ext-ssc/a2ext-ssc.kicad_pcb) | [Gerbers/drills](a2ext-ssc/a2ext-ssc-gerbers.zip) |
+
+**SSC power qualification is pending.** Before installing AT-3 in an Apple,
+check the fused IDC19 supply under sustained Wi-Fi traffic. F2 has a
+100 mA hold rating. See the [bench procedure](a2ext-ssc/README.md).
+Keep the antenna cutout when routing the outline. AT-3 uses 0.75 mm
+power and ground tracks and has no vias or copper pours.
 
 The [90 × 90 mm V-score panel](a2ext-panel/README.md) is an optional production
-reference. The instructions below apply to individual boards.
+reference that excludes AT-3. The instructions below apply to individual boards.
 
 Each ZIP contains top/bottom copper, mask, silk and paste Gerbers, a closed
 outline, a Gerber job file and separate plated/nonplated Excellon drills.
@@ -76,7 +84,9 @@ into that region. Do not remove these keepouts during manual routing.
 | Carrier J1 | 50-contact Apple II edge; pins 1-25 component side, 50-26 opposite |
 | Carrier M1 | Stock WeAct RP2350B V1.0 (U7 absent); two top-mounted 2x15, 2.54 mm female sockets |
 | Carrier J2 | 2x10 male, 2.54 mm pitch. Shrouded right-angle for ribbon or straight unshrouded for stacking |
-| VGA/DVI/MB J1 | **Bottom-mounted** vertical 2x10, 2.54 mm female socket |
+| VGA/DVI/MB/SSC J1 | **Bottom-mounted** vertical 2x10, 2.54 mm female socket |
+| SSC M1 | ESP32-C3 SuperMini in two 1×8 sockets, 2.54 mm pitch, 15.24 mm between rows |
+| SSC D1/D2 | 3 mm low-current green TX and red RX LEDs with cathodes on square pads. Fit 3.3 kΩ for R1/R2 |
 | VGA J2 | Right-angle female DE-15HD, 2.29 x 1.90 mm signal pitch, 25 mm shell-hole spacing, 3.03 mm edge-pin offset / 4.94 mm shell-hole-to-edge offset |
 | DVI J2 | **Kycon KDMIX-SL1-NS-WS-B15**, upright right-angle HDMI Type A; all 19 signal pins and four SH/GND shell tabs through-hole |
 | Carrier D1 | **1N5819**, axial DO-41, leads formed to 10.16 mm pitch; pad 1 cathode/band, pad 2 anode |
@@ -155,8 +165,10 @@ pin 18 with the intended monitor, including fuse heating and recovery.
 
 ## Reproduction
 
+[AT-3 regeneration](a2ext-ssc/README.md#regenerate-and-check) includes routing in the PCB generator. Skip the external router and pour steps for SSC.
+
 ```sh
-python3 tools/check_schematics.py a2ext-carrier a2ext-vga a2ext-dvi a2ext-mb
+python3 tools/check_schematics.py a2ext-carrier a2ext-vga a2ext-dvi a2ext-mb a2ext-ssc
 /usr/bin/python3 tools/check_pcbs.py --export
 ```
 
