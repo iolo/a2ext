@@ -1,6 +1,6 @@
 # a2ext-carrier — stock-module revision
 
-Revision **P3-compact** uses an unmodified WeAct RP2350B V1.0
+Revision **P3-JP2** retains the P3-compact dimensions and uses an unmodified WeAct RP2350B V1.0
 module and through-hole components. Open the KiCad 10 project; symbols and
 footprints are local. `BOM.csv` and `connections.json` describe the implemented
 parts and wiring. No compatibility mode for the former pin map is provided.
@@ -12,6 +12,36 @@ two 2×15 female sockets. The original carrier was 5 mm wider and 4 mm taller.
 See [fabrication/assembly notes](../PCB-FABRICATION.md),
 [Gerbers/drills](a2ext-carrier-gerbers.zip), [top](previews/top.svg),
 [bottom](previews/bottom.svg), and [assembly](previews/assembly-top.svg).
+
+## JP2 serial selection
+
+JP2 sits between R4 and R5 along the top edge. Fit R5 and R6 even
+when leaving the shunt off. R4 remains the RUN pull-up. JP1 remains the separate slot-7 SYNC jumper.
+
+```text
++3V3 ── JP2 ── R5 1 kΩ ──┬── GPIO25 (M1 H2.29, J2 pin 15)
+                         └── R6 4.7 kΩ ── GND
+```
+
+| JP2 at module startup | GPIO25 | Intended interface | Bench test flashes |
+|---|---|---|---|
+| Open (default) | Low | Native USB CDC | 1 |
+| Closed | High | UART0 on J2 pins 1 and 2 | 2 |
+
+The standalone blink test passed on a hand-patched carrier. **Current
+application firmware ignores JP2.** The selector requires firmware to read
+GPIO25 as an input with internal pulls disabled before driving the LED.
+Latch the result until module reset. Apple II /RES is separate from RUN.
+JP2 controls neither power nor USB wiring. Keep USB disconnected in the host.
+
+R5 limits current when the LED output goes low with JP2 closed. Never
+bridge R5. R6 provides the default low even with the factory LED and R19
+installed. Leave J2 pin 15 undriven on daughterboards. Older carriers
+without the patch lack this external pull-down.
+
+To retrofit a P3 carrier with power disconnected, connect J2 pin 17
+(+3V3) through JP2 and R5 to pin 15, and R6 from pin 15 to pin 16 (GND).
+See the [bench check](POWER-VALIDATION.md#jp2-bench-check).
 
 ## Choose J2
 
@@ -67,7 +97,7 @@ are direct connections to non-ADC pads. /INT and /DMA chains pass through;
 unused supplies and auxiliary bus signals are NC. Firmware only asserts
 IRQ/NMI low or releases them. Apple /RES is observed separately from module RUN.
 
-GPIO23/KEY is an active-low input, on IDC14. GPIO25/LED is an output with its
+GPIO23/KEY is an active-low input, on IDC14. GPIO25/LED doubles as a startup input and retains its
 factory LED load, on IDC15. Never externally drive KEY high or use either pin
 as a video output. The demo lights the LED during C800 ownership and blinks it on a responder fault.
 UART0 is GPIO0/1 (IDC1/2), 115200 8N1 at 3.3 V. Eleven video/general signals
@@ -106,6 +136,6 @@ Reserve the IDC 3.3 V output for light loads.
 Run `python3 tools/pinout.py` and
 `python3 tools/check_schematics.py a2ext-carrier` from the repository root.
 PCB checks and fabrication exports use `tools/check_pcbs.py`. Automated results
-are recorded in `validation/`; actual power, bus timing and video have not been
-tested on assembled hardware. Use the [basic power checks](POWER-VALIDATION.md)
+are recorded in `validation/`; power, bus timing and video still need
+verification on the P3-JP2 layout. Use the [basic power checks](POWER-VALIDATION.md)
 and [bring-up guide](../../docs/HARDWARE-VALIDATION.md) when building a prototype.

@@ -4,6 +4,9 @@ JP1,SYNC: OPEN except verified slot 7,A2Ext:SYNC,
 M1,WeAct RP2350B V1.0 (stock module),A2Ext:WeAct_RP2350B_V1,"Stock module, primary flash fitted and U7 absent. Keep R16/R19/R14/U2 intact. H1.2 is VSYS; H1.1 NC on carrier. USB flashing off-host."
 J2,Daughterboard IDC20,A2Ext:IDC20_RA,"2x10 male header, 2.54 mm pitch. Right-angle shrouded for ribbon (opening toward right), straight for stacking. Pin 1 upper left. Fit H1/H2 spacers only when stacking."
 R4,10k,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+JP2,SERIAL,A2Ext:SYNC,"Vertical 1x2 header, 2.54 mm pitch. Open for CDC, fit shunt for UART0 with selector firmware."
+R5,1k 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
+R6,4.7k 1%,A2Ext:R_Axial_7.62,"Axial DIN0207, 1/4 W, 7.62 mm formed lead pitch; retain stated tolerance"
 D1,1N5819,A2Ext:Schottky_DO41,"1N5819, DO-41, 10.16 mm formed lead pitch; band/cathode is pad 1"
 F1,500mA PTC,A2Ext:PTC_MF_R050,Bourns MF-R050; 5.1 mm lead pitch; upright radial body
 F2,100mA PTC,A2Ext:PTC_MF_R010,Bourns MF-R010; 5.1 mm lead pitch; upright radial body

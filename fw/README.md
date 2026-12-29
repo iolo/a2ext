@@ -62,7 +62,9 @@ README for supported features and limitations.
 
 The P3 board definition targets RP2350B/ARM and 16 MiB firmware flash on an
 unmodified WeAct V1.0 module with U7 absent. GPIO23 is KEY input; GPIO25 is LED
-output. SPI/I2C defaults are omitted because they overlap bus signals. Use this
+output. Current applications do not read the [P3-JP2 serial jumper](../hw/a2ext-carrier/README.md#jp2-serial-selection).
+The standalone blink test only verifies the startup input and LED.
+SPI/I2C defaults are omitted because they overlap bus signals. Use this
 project's definition for its pin map. `tools/pinout.py` validates the generated
 header against `hw/pinout.json`. Old board/firmware combinations are unsupported.
 

@@ -38,7 +38,8 @@ prototype, not a certification or product-compliance exercise.
   absent, R14 can remain and any R13 pull-up is on 3.3 V UART TX, not a 5 V bus
   line. No module memory rework is part of assembly.
 - GPIO23 remains the active-low KEY input; never configure or externally drive
-  it as a push-pull output. GPIO25 remains the user LED/status output, including
+  it as a push-pull output. On P3-JP2, sample GPIO25 with pulls disabled at startup
+  (open = CDC, closed = UART0), then restore the status LED output with
   its factory LED load. Export both through IDC20 as dedicated functions.
 - BOOTSEL, RUN/reset, SWD, USB and primary flash remain usable.
 - The module uses two 2x15 2.54 mm headers, not Pico headers; its body is about

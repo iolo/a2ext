@@ -28,7 +28,9 @@ Set GPIO bases before adding programs. The SDK relocates the program's physical
 helpers. PIO0 observes GPIO0-31 and PIO2 observes GPIO16-47. Only PIO2's response
 SM owns the eight data outputs, GPIO26-33. The lower response SM has OUT count
 zero and receives no TX requests, so KEY/LED and other observer pins are not
-configured as PIO outputs. GPIO23 remains KEY input and GPIO25 LED output.
+configured as PIO outputs. GPIO23 remains the KEY input. GPIO25 drives the LED.
+The [JP2 circuit](../hw/a2ext-carrier/README.md#jp2-serial-selection)
+shares GPIO25 during startup and requires no extra GPIO or PIO resources.
 
 Video uses GPIO37-47 in PIO1's window; use 64-bit masks for high pins. DVI clock
 GPIO44/45 shares a PWM slice. HSTX is not used. UART0 uses GPIO0/1 on the stock

@@ -554,3 +554,11 @@ and pin-map descriptions are superseded by the current PRD and P3 files.
   paired-sample mismatches and switch flags.
 - Simulated capture loss in renderer replay. Clean IIe, II/II+ and
   test-pattern builds passed. The user [confirmed working DVI output](docs/VERIFICATION.md#dvi-bench-retest).
+
+## 2026-12-29 — P3-JP2 carrier
+
+- The hand-wired GPIO25 selector passed the standalone LED test. Added
+  JP2, R5 and R6 to the compact carrier without changing the IDC20 pinout.
+- KiCad ERC, DRC, schematic parity, 59 named nets and daughterboard alignment
+  passed. The new PCB awaits assembly. Application serial selection and
+  installed USB operation remain unverified.

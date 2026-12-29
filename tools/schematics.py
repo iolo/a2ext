@@ -175,8 +175,8 @@ def idc_nets(mode=None):
 
 def carrier():
     b = base("a2ext-carrier")
-    b.revision = "P3-compact"
-    b.date = "2026-12-24"
+    b.revision = "P3-JP2"
+    b.date = "2026-12-29"
     # Labels extend away from symbols so names do not overlap pin numbers.
     b.outward_labels = True
     gpio_nets = carrier_gpio_nets()
@@ -215,7 +215,12 @@ def carrier():
              [(p["pin"],p["signal"],"passive") for p in PINS["idc"] if not p["pin"] % 2], 30.48)
     b.part("J2", "IDC20", "Daughterboard IDC20", 241.3, 134.62, idc_nets(),
            note="2x10 male header, 2.54 mm pitch. Right-angle shrouded for ribbon (opening toward right), straight for stacking. Pin 1 upper left. Fit H1/H2 spacers only when stacking.")
-    b.two("R4","10k","+3V3","RUN_N",38.1,160.02)
+    b.two("R4","10k","+3V3","RUN_N",76.2,25.4)
+    b.two("JP2","SERIAL","+3V3","JP2_SEL",38.1,160.02,"Jumper",
+          note="Vertical 1x2 header, 2.54 mm pitch. Open for CDC, fit shunt for UART0 with selector firmware.")
+    b.two("R5","1k 1%","JP2_SEL","LED",96.52,160.02)
+    b.two("R6","4.7k 1%","LED","GND",154.94,160.02)
+    b.text("JP2 at boot: open = CDC, closed = UART0.\nGPIO25 then drives the status LED.",190.5,155.0,1.524)
     b.two("D1","1N5819","VSYS","+5V_FUSED",96.52,137.16,"D")
     b.two("F1","500mA PTC","+5V_SLOT","+5V_FUSED",38.1,137.16,"Fuse")
     b.two("F2","100mA PTC","+5V_FUSED","+5V_DB",154.94,137.16,"Fuse")
@@ -224,7 +229,7 @@ def carrier():
         b.two(f"C{i}",value,rail,"GND",x,y,"C")
     b.symbol("PowerFlag",[(1,"PWR_FLAG","power_out")],[],7.62)
     for i,net in enumerate(["+3V3","GND"]):
-        b.part(f"#FLG0{i+1}","PowerFlag","PWR_FLAG",96.52+i*58.42,160.02,{"1":net})
+        b.part(f"#FLG0{i+1}","PowerFlag","PWR_FLAG",132.08+i*60.96,25.4,{"1":net})
     b.text("APPLE II / RP2350B CARRIER\nDirect bus; stock module",12.7,12.7,2.032)
     b.text("STOCK MODULE\nKeep R16/R19/R14/U2.\nChoose version without U7.\nKEY/LED are on IDC20.\nNo module rework.",218.44,27.94)
     b.text("SIGNAL LABELS\n_N = active low.\nUART: carrier TX / RX.\nH1.n / H2.n: module pins.\nJP1: open except slot 7.\nIRQ/NMI: low or release.",218.44,58.42)

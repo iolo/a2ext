@@ -112,7 +112,7 @@ def check(name, export=False):
         for ref,y in [('H1',67),('H2',104)]:
             assert footprints[ref].GetPosition()==p.VECTOR2I(p.FromMM(80),p.FromMM(y))
         assert footprints['M1' if name=='a2ext-mb' else 'J2'].GetLayer()==p.F_Cu
-    stats={'board':name,'revision':'P3-compact' if name=='a2ext-carrier' else 'PCB-P3-STOCK',
+    stats={'board':name,'revision':'P3-JP2' if name=='a2ext-carrier' else 'PCB-P3-STOCK',
            'assembly':'through-hole; socketed stock module' if name=='a2ext-carrier' else 'through-hole',
            'through_hole_component_pads':leaded_pads,'smd_component_pads':0,
            'copper_layers':2,'thickness_mm':1.6,

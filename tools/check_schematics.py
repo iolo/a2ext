@@ -51,6 +51,11 @@ def check(board):
                 host = ("JP1", "2") if p["signal"] == "SYNC" else ("J1", str(p["slot"]))
                 assert nets[gpio_nets[gpio]] == {host, ("M1", contact)}, p
             assert nets["SLOT19_OPTIONAL"] == {("J1", "19"), ("JP1", "1")}
+            assert ("JP2","1") in nets["+3V3"] and ("R6","2") in nets["GND"]
+            assert nets["JP2_SEL"] == {("JP2","2"), ("R5","1")}
+            assert nets["LED"] == {("M1","H2.29"), ("J2","15"), ("R5","2"), ("R6","1")}
+            values = {c.get("ref"): c.findtext("value") for c in tree.findall(".//components/comp")}
+            assert (values["R5"], values["R6"]) == ("1k 1%", "4.7k 1%")
             assert "BUS_GOOD" not in nets and "BUS_OE_N" not in nets
             # Slot power through reverse-current diode; stock U2 supports off-host USB: D1 anode is pin 2, cathode is pin 1.
             assert nets["+5V_SLOT"] == {("J1", "25"), ("F1", "1"), ("C8", "1")}

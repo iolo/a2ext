@@ -42,3 +42,17 @@ Record actual observations and board/module identity in
 [hardware-results.csv](../../docs/hardware-results.csv), PWR-01/PWR-02. All such
 results are currently NOT_RUN. A successful ERC/DRC or firmware build is not a
 measurement of these behaviors.
+
+## JP2 bench check
+
+The patched prototype passed the standalone blink test. Repeat on the
+fabricated P3-JP2 board before treating that layout as verified.
+
+1. With power disconnected and M1 removed, check approximately 4.7 kΩ
+   between J2 pins 15 and 16 with JP2 open. Close JP2 and check approximately
+   1 kΩ between pins 15 and 17. A direct short requires correction.
+2. Fit M1 and use the standalone JP2 blink firmware off-host on USB power
+   alone. Disconnect power before changing the shunt.
+3. Confirm repeated single flashes open and double flashes closed. Three
+   flashes indicate mixed samples. The test takes 64 samples with internal
+   pulls off, then drives the LED. It does not exercise either serial port.

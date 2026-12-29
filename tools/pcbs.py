@@ -258,7 +258,12 @@ def build(name):
         # Pin 1 upper left. The mating face points toward the right edge.
         add('J2','IDC20_RA',*J2_ORIGIN).Reference().SetPosition(v(J2_ORIGIN[0]+.1,62))
         add('JP1','SYNC',106,99).Reference().SetPosition(v(102.5,100))
+        add('JP2','SYNC',84,56.5).Reference().SetPosition(v(84,61.7))
+        text(b,'JP2 OPEN CDC',116,56.5,.9)
+        text(b,'CLOSED UART0',116,59,.9)
         for ref,fp,x,y,angle in [
+            ('R5','R_Axial_7.62',89,57.5,0),
+            ('R6','R_Axial_7.62',101,57.5,0),
             ('F1','PTC_MF_R050',126,111,180),
             ('D1','Schottky_DO41',103,111,0),
             ('C8','C_Radial_5',132,112,0),
@@ -283,7 +288,7 @@ def build(name):
                 b.Add(z)
         parts['M1'].Reference().SetPosition(v(90,63))
         parts['J1'].Reference().SetPosition(v(87,116))
-        text(b,'a2ext carrier / P3 compact',77,78,1.2)
+        text(b,'a2ext carrier / P3 compact JP2',77,78,1.2)
         text(b,'FLASH USB OFF-HOST',77,83,.9)
         text(b,'JP1 OPEN',106,96,.85)
         text(b,'1',J2_ORIGIN[0]-4.1,J2_ORIGIN[1],1)

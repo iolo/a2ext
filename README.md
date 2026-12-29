@@ -90,8 +90,10 @@ rework or SMD soldering. Solder the through-hole carrier/daughterboard parts,
 then plug the module into two correctly oriented 2x15 sockets. See the
 [carrier assembly notes](hw/a2ext-carrier/README.md).
 
-P3 reserves GPIO23 for KEY input and GPIO25 for LED output, exposed on IDC
-14/15. Apple II data uses GPIO26-33; video uses GPIO37-47. Firmware samples
+P3 reserves GPIO23 for KEY input and GPIO25 for the status LED on IDC
+14/15. The [P3-JP2 carrier](hw/a2ext-carrier/README.md#jp2-serial-selection)
+also uses GPIO25 as a boot input for serial selection. Application firmware
+support is pending. Apple II data uses GPIO26-33; video uses GPIO37-47. Firmware samples
 PIO0 and PIO2 together and checks the paired captures. Use P3 firmware and
 boards together; no old-pinout compatibility mode is provided.
 

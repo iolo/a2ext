@@ -1,6 +1,6 @@
 # Two-layer prototype fabrication and assembly
 
-Carrier **P3-compact**, daughterboards **PCB-P3-STOCK**, 2026-12-24. All four boards use through-hole
+Carrier **P3-JP2**, daughterboards **PCB-P3-STOCK**, 2026-12-29. All four boards use through-hole
 components and the carrier accepts an unmodified WeAct V1.0 primary-flash-only
 module. P3 changes the carrier pin map and retains the stock USB power path;
 use P3 firmware. The power arrangement remains simple: slot power when installed,
@@ -87,6 +87,8 @@ into that region. Do not remove these keepouts during manual routing.
 | Mockingboard M1 | Six short wires to the separate HiLetgo PCM5102A breakout. Match the signal labels on both ends |
 | Carrier C9/C10 | **TDK FG26X5R1H106KRT00**, 10 uF, 50 V, X5R radial ceramic, 5.0 mm pitch; account for DC-bias derating |
 | Carrier JP1 | 1x2, 2.54 mm; leave open unless slot-7 SYNC is verified |
+| Carrier JP2 | Vertical 1×2, 2.54 mm, optional removable shunt. [Open for CDC, closed for UART0](a2ext-carrier/README.md#jp2-serial-selection) once application firmware supports JP2 |
+| Carrier R5 / R6 | 1 kΩ / 4.7 kΩ respectively, 1% axial. Populate both for JP2 |
 | PCB H references | 2.7 mm nonplated holes for M2.5 hardware |
 
 Compare the VGA connector manufacturer's drawing to the local footprint before
