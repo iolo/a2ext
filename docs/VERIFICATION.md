@@ -2,6 +2,49 @@
 
 Revision **PCB-P3-STOCK**. The original October checks were software-only.
 
+## JP2 firmware
+
+The earlier selectable console and blink probe were tested separately.
+See the [dual CDC test procedure](JP2-TESTS.md).
+Clean IIe and II+ software checks passed. Host tests cover JP2 sampling,
+LED handoff, idle data ports, SSC transfers, partial writes, backpressure,
+reset and debug isolation. IIe SSC, loopback and forced-UART data builds
+also compiled. Descriptor checks found two CDC ports on every tested image.
+
+### Clock-qualified IIe images
+
+The user reported that the host-clock builds passed on slot power alone.
+VGA and DVI refreshed and served their ROMs with the LED off. Mockingboard
+passed the two-VIA BASIC probe and mb-audit with the LED off.
+
+With the module powered first from PC USB, Mockingboard worked. Both video
+builds went from waiting to a reported five flashes, a frozen
+screen and no ROM response after Apple II power-up. Module RST restored
+refresh, initially showing inverse @. The LED count alone did not establish the fault type.
+These observations do not qualify the power path.
+The subsequent video-tag builds add bounded retries and Apple reset
+recovery for tag faults only.
+
+After Ctrl-Reset failed to restore VGA, three live CDC1 queries on the
+video-tag build returned `bus=overlap slot=0 expansion=0 missed=0`
+and `tags=0 retry=0 rearm=0`. That build latched overlap faults until
+module reset. The differing pins were not recorded. The video-overlap
+build adds fault details and extends recovery to overlap faults.
+The user confirmed that both revised video images worked in the USB-first
+retest. No final counter snapshot was recorded. Whether startup needed
+a retry, which signals differed on VGA and whether DVI had the same
+fault remain unknown. The original slot-power checks above used the
+earlier host-clock video builds. Continue to follow the
+[carrier power procedure](../hw/a2ext-carrier/POWER-VALIDATION.md).
+
+Local IIe test images at session close
+
+| Image | UF2 SHA-256 |
+|---|---|
+| a2ext-vga-rom.uf2 | `5f520246469cd35aa28a620746773c0835e33774d645a8abeb0d4d89645451eb` |
+| a2ext-dvi-rom.uf2 | `d1db28f667a4af30352091f2823efc94d057c6c03d6413fa80975cc45a2e9690` |
+| a2ext-mb.uf2 | `bf073348e370f2f824d0e1b80242913a2b4b3af061d01f76c68159eedbfa1b55` |
+
 ## Compact carrier and Mockingboard PCB
 
 On 2026-12-24, KiCad 10.0.9 reported zero ERC and DRC violations, unconnected

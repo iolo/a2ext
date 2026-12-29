@@ -82,7 +82,7 @@ static void receive_text(void) {
     emit(output);
 }
 
-static void command(const monitor_t *m, char *line) {
+static void command(console_t *in, char *line) {
     while (*line == ' ' || *line == '\t') ++line;
     // Fold command words only. Preserve send payload case and spacing.
     char *arg = line;
@@ -180,7 +180,7 @@ static void command(const monitor_t *m, char *line) {
     const char *fault = rom_fault();
     const char *state = fault ? "fault" : !rom_enabled() ? "off" :
                         demo_bus_started() ? "running" : "waiting";
-    snprintf(output,sizeof output,"{\"model\":\"%s\",\"model_source\":\"%s\",\"state\":\"%s\",\"cycles\":%u,\"blocks\":%u,"
+    snprintf(output,sizeof output,"{\"serial\":\"%s\",\"model\":\"%s\",\"model_source\":\"%s\",\"state\":\"%s\",\"cycles\":%u,\"blocks\":%u,"
         "\"epoch\":%u,\"overflows\":%u,\"resets\":%u,\"uart_drops\":%u,\"count\":%u,"
         "\"filter\":\"%s %04X %04X\",\"known\":\"%08X\",\"switches\":\"%08X\","
         "\"reads\":\"observational\",\"rows\":%u,\"capture\":%s,\"rom\":\"%s\","
@@ -190,7 +190,7 @@ static void command(const monitor_t *m, char *line) {
         "\"c8\":%u,\"iostrb\":%u,\"owned8\":%u,\"queued8\":%u,\"driven8\":%u,\"cfff\":%u,"
         "\"status_reads\":%u,\"data_reads\":%u,\"data_writes\":%u,\"reg_missed\":%u,\"late_tx\":%u,"
         "\"send_pending\":%u,\"recv_pending\":%u,\"recv_drops\":%u}",
-        model,source,states[t.state],(unsigned)t.cycles,(unsigned)t.capture.blocks,
+        A2EXT_DEBUG_NAME, model,source,states[t.state],(unsigned)t.cycles,(unsigned)t.capture.blocks,
         (unsigned)t.capture.epoch,(unsigned)t.capture.overflows,(unsigned)r.resets,
         (unsigned)a2ext_callback_drops(),(unsigned)t.count,directions[t.filter.direction],
         t.filter.first,t.filter.last,(unsigned)r.known,(unsigned)(r.switches & r.known),rows,
@@ -205,23 +205,34 @@ static void command(const monitor_t *m, char *line) {
         mail_count(&to_apple),mail_count(&from_apple),
         (unsigned)bus.rx_drops);
     emit(output);
-    for (unsigned i=rows; i; --i) {
-        entry_t e = m->ring[(t.head + TRACE_SIZE - i) % TRACE_SIZE];
+    in->head = t.head;
+    in->rows = rows;
+}
+
+// The trace is frozen. Format just one row when the previous line has drained.
+bool console_next(console_t *in, const monitor_t *m) {
+    if (in->rows) {
+        entry_t e = m->ring[(in->head + TRACE_SIZE - in->rows) % TRACE_SIZE];
+        --in->rows;
         a2ext_cycle_t c = a2ext_decode_cycle(e.low,e.high);
         snprintf(output,sizeof output,"{\"cycle\":%u,\"op\":\"%c\",\"addr\":\"%04X\",\"sample\":\"%02X\","
             "\"reset\":%d,\"devsel\":%d,\"iosel\":%d,\"iostrb\":%d}",
             (unsigned)e.cycle,c.read ? 'R':'W',c.address,c.data,
             c.reset,c.devsel,c.iosel,c.iostrb);
         emit(output);
-    }
+    } else if (in->end_pending) {
+        in->end_pending = false;
+        emit("{\"end\":true}");
+    } else return false;
+    return true;
 }
 
-void console_byte(console_t *in, const monitor_t *m, uint8_t byte) {
+void console_byte(console_t *in, uint8_t byte) {
     if (byte == 0x14 || byte == '\r' || byte == '\n') {
         if (byte == 0x14) { strcpy(in->line,"status"); in->pos = 6; in->bad = false; }
         if (in->bad) emit("{\"error\":\"bad input line\"}");
-        else if (in->pos) { in->line[in->pos] = 0; command(m,in->line); }
-        if (in->bad || in->pos) emit("{\"end\":true}");
+        else if (in->pos) { in->line[in->pos] = 0; command(in,in->line); }
+        in->end_pending = in->bad || in->pos;
         in->pos = 0;
         in->bad = false;
     } else if (byte == 8 || byte == 127) {

@@ -251,6 +251,9 @@ int main(int argc, char **argv) {
     echo = !strcmp(argv[1],"enhanced");
     console_t console = {0};
     int ch;
-    while ((ch=getchar()) != EOF) console_byte(&console,&monitor,ch);
+    while ((ch=getchar()) != EOF) {
+        console_byte(&console,ch);
+        while (console_next(&console,&monitor)) {}
+    }
     return 0;
 }

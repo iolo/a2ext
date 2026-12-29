@@ -1,6 +1,6 @@
 # Hobby prototype bring-up
 
-The [slot 7 UART retest](VERIFICATION.md#slot-7-uart-retest) covers the
+The earlier [slot 7 UART retest](VERIFICATION.md#slot-7-uart-retest) covers the
 unified terminal and tracing on an Apple IIe. The electrical and sustained
 operation checks in `hardware-results.csv` remain open.
 The steps below are practical first-use/debugging guidance, not a product
@@ -15,11 +15,12 @@ certification program or a prerequisite for downloading/building the project.
    shorts, ground continuity and IDC pin 1. Leave JP1 open for normal use.
 3. Keep the card outside the host. Hold BOOTSEL, attach USB, release BOOTSEL,
    and copy `a2ext-diag.uf2`. USB supplies power; no fixture is needed.
-4. Open USB CDC and press Ctrl-T. Check `"rom":"off"` in the reply.
-5. Unplug USB, insert the card into the powered-off Apple II, then power on.
-   Confirm passive capture with Ctrl-T over IDC UART. Cold-start
-   each host with the same UF2 and check that `model` matches the host.
-   Record any `unknown` result along with the visible boot title and overflows.
+4. Open CDC1 with DTR and press Ctrl-T. Check `"rom":"off"` in the reply.
+5. Repeat the [dual CDC checks](JP2-TESTS.md) for both JP2 positions.
+   Unplug USB before installing in the powered-off Apple II. The new
+   diagnostics have no IDC console. Live status and trace tests in the host
+   require separate USB power qualification. In that setup, check passive
+   capture and host model on CDC1 with Ctrl-T after a cold start.
    Do not hot-plug or attach USB while installed. For a video test outside
    the host, use 5 V/GND at slot pins 25/26 with USB disconnected; USB alone
    does not power HDMI +5 V. See [power checks](../hw/a2ext-carrier/POWER-VALIDATION.md).
@@ -32,7 +33,7 @@ regulator and actual load are not characterized by the software tests.
 
 Follow the [VGA](../fw/a2ext-vga/rom/README.md) or
 [DVI](../fw/a2ext-dvi/rom/README.md) read-only checks before executing
-slot code. Send `?` on IDC1/2 at 115200 8N1. Check for `bus=running` and
+slot code. Send `?` on CDC1 only with a power-qualified setup. Check for `bus=running` and
 `missed=0`. Stop on a steady or blinking LED. Both targets drive selected reads.
 Record monitor lock, sparkles and unexpected resets
 at 640×480/60 Hz with the experimental 252 MHz system clock.
@@ -85,7 +86,7 @@ feature, not claims of validated bus timing.
   contention before continuing active experiments on a host.
 - Check VGA full white (~0.686 V ideal into 75 ohms), sync, and channel order;
   inspect DVI clock/polarity/+5 V and sustained monitor behavior.
-- Exercise both video ROMs with slot reads, screen updates and UART traffic.
+- Exercise both video ROMs with slot reads, screen updates and CDC1 traffic on a power-qualified setup.
   Record missed replies, faults, monitor stability and temperature over time.
 
 The existing worksheet offers places to record these observations. Leave

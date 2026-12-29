@@ -23,3 +23,9 @@ SSC-08,SSC UART unpaced 32 KiB checkout,PASS,,,Enhanced IIe slot 2 CHECKOUT 507 
 SSC-09,ADTPro disk image transfer,PASS,,,a2ext-ssc UART follow-up,User confirmed successful disk image transfer,VERIFICATION.md#ssc-adtpro-compatibility
 SSC-10,ADTPro serial bootstrap,FAIL,,,Original UART firmware fixed at 115200,User reported bootstrap failure with ADTPro starting at 9600,VERIFICATION.md#ssc-adtpro-compatibility
 SSC-11,ADTPro serial bootstrap with baud switching,PASS,,,Revised a2ext-ssc UART firmware,User confirmed successful ADTPro bootstrap after baud switching update,VERIFICATION.md#ssc-adtpro-compatibility
+VID-02,IIe VGA and DVI startup,PASS,,,host-clock images on slot power only,Live display updates and both ROMs worked with LED off,VERIFICATION.md#clock-qualified-iie-images
+MB-01,IIe Mockingboard startup,PASS,,,host-clock image on slot power only,Two VIA register probe and mb-audit worked with LED off,VERIFICATION.md#clock-qualified-iie-images
+MB-02,IIe Mockingboard USB-first startup,PASS,,,host-clock image with USB power first,User reported normal operation,VERIFICATION.md#clock-qualified-iie-images
+VID-03,IIe VGA and DVI USB-first startup,FAIL,,,host-clock images with USB power first,Frozen displays and unavailable slot ROMs,VERIFICATION.md#clock-qualified-iie-images
+VID-04,IIe VGA reset recovery,FAIL,,,video-tag image after Apple Ctrl-Reset,CDC1 reported overlap with zero tag faults and zero rearms,VERIFICATION.md#clock-qualified-iie-images
+VID-05,IIe VGA and DVI USB-first retest,PASS,,,video-overlap images with USB power first,User confirmed both worked without a final counter snapshot,VERIFICATION.md#clock-qualified-iie-images

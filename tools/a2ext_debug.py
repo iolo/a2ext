@@ -18,7 +18,8 @@ def read_object(port, deadline):
     if remaining <= 0:
         raise TimeoutError("response deadline expired")
     port.timeout = remaining
-    line = port.read_until(b"\n", size=1024)
+    # Match the diagnostic console output buffer plus CRLF.
+    line = port.read_until(b"\n", size=1152 + 2)
     if not line.endswith(b"\n"):
         raise TimeoutError("missing or truncated response")
     obj = json.loads(line)

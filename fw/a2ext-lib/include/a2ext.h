@@ -4,6 +4,27 @@
 
 /* Initialize the stock module with all Apple II lines released. */
 void a2ext_init(void);
+
+/* Blocking startup gate for the bus core. Never call from the USB loop. */
+void a2ext_wait_host_clock(bool require_reset);
+
+/* Core 0 only. Poll regularly. All I/O returns immediately. */
+#define A2EXT_DEBUG_NAME "cdc1"
+bool a2ext_debug_connected(void);
+int a2ext_debug_read(void); /* -1 if empty */
+unsigned a2ext_debug_write(const char *data, unsigned size); /* accepted prefix */
+bool a2ext_debug_report(const char *line); /* short, all or nothing */
+
+/* Data stays idle unless the application opts in after initialization. */
+typedef enum { A2EXT_DATA_IDLE, A2EXT_DATA_CDC, A2EXT_DATA_UART } a2ext_transport_t;
+void a2ext_data_enable(void);
+a2ext_transport_t a2ext_data_transport(void);
+bool a2ext_data_set_baud(unsigned baud); /* retry after current transmission */
+unsigned a2ext_data_receive(uint8_t *buf, unsigned size);
+unsigned a2ext_data_send(const uint8_t *buf, unsigned size);
+void a2ext_data_reset(void);
+uint32_t a2ext_data_errors(void);
+
 bool a2ext_key_pressed(void);
 void a2ext_led(bool on);
 
@@ -59,9 +80,6 @@ void a2ext_nmi(bool on);
  */
 void a2ext_on_reset(void (*handler)(bool on));
 void a2ext_on_sync(void (*handler)(void), uint32_t counter);
-void a2ext_on_receive(void (*handler)(uint32_t data));
-void a2ext_send(uint8_t data); /* blocking UART0 byte, 115200 8N1 */
-bool a2ext_try_send(uint8_t data); /* core 0, no waiting */
 void a2ext_poll(void);
 uint32_t a2ext_callback_drops(void);
 

@@ -17,7 +17,8 @@ Hardware, firmware and fabrication checks are recorded in
 - [ ] Test slot-powered operation with USB disconnected; record actual current, rails and temperature.
 - [ ] Compare paired capture with real host traffic, including D6/D7 on GPIO32/33 and induced overflow recovery.
 - [ ] Check both video ROMs on II/II+ and IIe, including screen modes, reset and redraw.
-- [ ] Repeat the slot 4 VGA ROM check at 252 MHz and test DVI ROM on hardware. Record missed replies and monitor stability.
+- [x] Check [VGA and DVI ROMs and Mockingboard startup](docs/VERIFICATION.md#clock-qualified-iie-images) on the IIe.
+- [ ] Record slot 4 video missed replies and monitor stability. On a power-qualified setup, record CDC1 startup counters to distinguish clean startup from recovery.
 - [ ] Repeat mb-audit Quick Audit, music, speech and Full Soak after cold and warm starts at 252 MHz.
 - [ ] For the diagnostic ROM, inspect read/release timing and the documented late-enable/reset races.
 - [ ] Record observations in `docs/hardware-results.csv`; leave unperformed checks NOT_RUN.

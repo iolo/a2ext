@@ -28,12 +28,16 @@ def run(args,log=None):
     else: subprocess.run(list(map(str,args)),cwd=ROOT,check=True)
 run(['python3','tools/pinout.py'])
 with tempfile.TemporaryDirectory(prefix='a2ext-check-') as tmp:
+    for flags in ([], ['-DA2EXT_JP2=1']):
+        run(['cc', '-std=c11', '-Wall', '-Wextra', '-Werror', *flags, '-Ifw/a2ext-lib',
+             'tests/test_jp2.c', '-o', Path(tmp)/'jp2'])
+        run([Path(tmp)/'jp2'])
     for name in ('clock', 'diag'):
         exe = Path(tmp)/name
         run(['cc','-std=c11','-Wall','-Wextra','-Werror','-Itests/host','-Ifw/a2ext-lib/include',
              f'tests/test_{name}.c','-o',exe])
         run([exe])
-    for name in ('capture','slot','shadow','shadow_load','shadow_video'):
+    for name in ('host_clock','capture','slot','shadow','shadow_load','shadow_video'):
         exe=Path(tmp)/name
         cmd=['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-fsanitize=undefined,bounds','-Ifw/a2ext-lib/include','-Ifw/a2ext-lib',f'tests/test_{name}.c']
         if name.startswith('shadow'): cmd+=['fw/a2ext-lib/shadow.c','-pthread']
@@ -59,9 +63,10 @@ with tempfile.TemporaryDirectory(prefix='a2ext-check-') as tmp:
          'fw/a2ext-diag/monitor.c','fw/a2ext-diag/console.c','fw/a2ext-lib/shadow.c','-o',debug])
     run([debug])
     run(['python3','tests/test_debug.py',debug])
-    run(['cc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-fsanitize=undefined,bounds',
-         '-Ifw/a2ext-ssc', '-Ifw/a2ext-diag', '-Ifw/a2ext-lib/include', 'tests/test_ssc.c', '-o', Path(tmp)/'ssc'])
-    run([Path(tmp)/'ssc'])
+    for test in ('ssc', 'ssc_usb'):
+        run(['cc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-fsanitize=undefined,bounds',
+             '-Ifw/a2ext-ssc', '-Ifw/a2ext-diag', '-Ifw/a2ext-lib/include', '-Ifw/a2ext-lib', '-Itests/host', f'tests/test_{test}.c', '-o', Path(tmp)/test])
+        run([Path(tmp)/test])
     if shutil.which('ca65') and shutil.which('ld65') and importlib.util.find_spec('py65'):
         obj, binary, bridge = (Path(tmp)/f'checkout.{ext}' for ext in ('o', 'bin', 'so'))
         run(['ca65', 'fw/a2ext-ssc/checkout.s', '-o', obj])
@@ -127,6 +132,7 @@ if a.firmware_from:
                     run(['python3','tests/test_vga_rom.py',menu] + (['--dvi'] if video == 'dvi' else []))
                 else:
                     print(f'Skipping 6502 {video} menu execution: install py65 to enable')
+            run(['python3', 'tests/test_usb_descriptors.py', *sorted(dest.glob('a2ext-*.bin'))])
             expected = {dest/f'a2ext-{target}.uf2' for target in targets}
             assert set(dest.rglob('*.uf2')) == expected, 'Unexpected or missing firmware images'
             compiler=cache.get('PICO_TOOLCHAIN_PATH','')
@@ -143,9 +149,10 @@ if a.firmware_from:
                     run(['cmake', '--build', dest, '--target', 'a2ext-ssc', '-j4'], logs/f'ssc-{loop}-build.log')
                     assert Path(ssc_rom).read_bytes() in (dest/'a2ext-ssc.bin').read_bytes()
                     assert (dest/'ssc-checkout.bin').stat().st_size < 1024
+                    run(['python3', 'tests/test_usb_descriptors.py', dest/'a2ext-ssc.bin'])
                     images.append((dest/'a2ext-ssc.uf2').read_bytes())
                 assert all(images) and images[0] != images[1]
-                print('SSC: verified embedded ROM and distinct UART/loopback images')
+                print('SSC: verified embedded ROM and distinct data/loopback images')
             print(f'{name}: clean build and ELF/UF2/map checks passed',flush=True)
 run(['git','diff','--check'])
 print('Software checks passed. See docs/VERIFICATION.md for separate hardware results.')

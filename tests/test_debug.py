@@ -6,6 +6,7 @@ import pty
 import subprocess
 import sys
 import tty
+import time
 from pathlib import Path
 
 exe = sys.argv[1]
@@ -13,7 +14,7 @@ cli = Path(__file__).resolve().parents[1] / "tools/a2ext_debug.py"
 
 
 sys.path.insert(0, str(cli.parent))
-from a2ext_debug import exchange, ProtocolError
+from a2ext_debug import exchange, read_object, ProtocolError
 
 
 class InterruptedPort:
@@ -26,6 +27,10 @@ class InterruptedPort:
     def write(self, request):
         assert request == b"trace 2\n"
 
+
+# A status record with long counters can exceed 1 KiB.
+long_line = b'{"serial":"cdc1"}'.ljust(1151) + b'\r\n'
+assert read_object(InterruptedPort(long_line), time.monotonic() + 1) == {"serial": "cdc1"}
 
 for partial in (b'', b'{"end":true}\n', b'{"cycle":42}\n', b'{"cycle":'):
     try:
@@ -51,6 +56,7 @@ assert [row["cycle"] for row in history] == list(range(2049, 10241))
 assert "gap" in replay(b"trace\n", "gap")[0]["error"]
 for command in (b"\x14", b"status\n"):
     status = replay(command)[0]
+    assert status["serial"] == "cdc1"
     assert status["late_tx"] == status["missed"] == status["reg_missed"] == 0
     assert status["rom"] == "off" and status["capture"] and status["cycles"] == 1024
 assert replay(b"ARM RW C700 CFFF\r\ntrace 3\n")[0]["state"] == "rolling"

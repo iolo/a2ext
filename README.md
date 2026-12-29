@@ -3,14 +3,14 @@
 Apple II extension-card prototype built around the **WeAct Studio RP2350B Core
 Board V1.0**, with interchangeable VGA, DVI and Mockingboard daughterboards. It captures the
 full 16-bit address bus, shares a main/auxiliary RAM shadow between firmware
-backends, and provides diagnostics over UART and USB CDC.
+backends, and provides diagnostics on USB CDC1.
 
 **Prototype status.** All firmware images share an
 [experimental 252 MHz clock](docs/clock-policy.md). Software tests and all
-four schematic ERC checks pass. The [IIe VGA menu](docs/VERIFICATION.md#apple-iie-vga-setup-rom-v2)
-worked on earlier builds. The [DVI monitor test](docs/VERIFICATION.md#dvi-bench-retest)
-used the retired passive firmware. [Unified diagnostics](docs/VERIFICATION.md#slot-7-uart-retest)
-passed a two-way UART test with concurrent tracing on an Apple IIe in slot 7.
+four schematic ERC checks pass. The [IIe startup tests](docs/VERIFICATION.md#clock-qualified-iie-images)
+covered VGA and DVI display updates and slot ROMs, plus Mockingboard
+register access and mb-audit. [Unified diagnostics](docs/VERIFICATION.md#slot-7-uart-retest)
+previously passed a two-way UART test with concurrent tracing on an Apple IIe in slot 7.
 The optional [Super Serial Card](fw/a2ext-ssc/README.md) runs on the bare
 carrier. Slot 2 tests on an enhanced IIe include 32 KiB loopback and UART
 transfers, plus [ADTPro disk imaging and serial bootstrapping](docs/VERIFICATION.md#ssc-adtpro-compatibility).
@@ -51,7 +51,7 @@ are the shared hardware/firmware pin contract.
 ## Build and verify
 
 Use Pico SDK 2.2.0 or newer, picotool 2.3.1, ARM GCC/newlib and CMake. All ROMs require
-ca65, ld65 and Python 3. Diagnostics also require the SDK TinyUSB submodule. See [firmware build instructions](fw/README.md) for dependency
+ca65, ld65 and Python 3. All builds require the SDK TinyUSB submodule. See [firmware build instructions](fw/README.md) for dependency
 revisions, configuration options and flashing. The debugger CLI and serial replay
 tests require pyserial.
 
@@ -92,8 +92,10 @@ then plug the module into two correctly oriented 2x15 sockets. See the
 
 P3 reserves GPIO23 for KEY input and GPIO25 for the status LED on IDC
 14/15. The [P3-JP2 carrier](hw/a2ext-carrier/README.md#jp2-serial-selection)
-also uses GPIO25 as a boot input for serial selection. Application firmware
-support is pending. Apple II data uses GPIO26-33; video uses GPIO37-47. Firmware samples
+selects application data on CDC0 (open) or UART0 (closed) at module startup.
+Both USB ports enumerate in either position. CDC1 always carries debug.
+Use `-DA2EXT_JP2=OFF` on unpatched P3 boards to force UART0 for data.
+See the [JP2 tests](docs/JP2-TESTS.md). Apple II data uses GPIO26-33; video uses GPIO37-47. Firmware samples
 PIO0 and PIO2 together and checks the paired captures. Use P3 firmware and
 boards together; no old-pinout compatibility mode is provided.
 
@@ -112,11 +114,11 @@ branch, so USB-only flashing does not power that rail. See the
 
 UART0 defaults to 115200 8N1, 3.3 V, on IDC pins 1 (TX) and 2 (RX), with ground on 16/20.
 The [SSC control register](fw/a2ext-ssc/README.md#adtpro-bootstrap) can change the UART rate.
-Send `?` for video diagnostics. Missing slot-7 SYNC does not gate video.
+Send `?` on CDC1 off-host for video diagnostics. Missing slot-7 SYNC does not gate video.
 The video ROMs queue display writes and switch accesses. They cannot
 reconstruct earlier RAM writes. IIe video assumes 80STORE and RAMWRT off
 and IOUDIS on at startup and reset. RESET preserves observed RAM.
-If the LED lights or blinks, stop executing slot code and check UART status.
+If the LED lights or blinks, stop executing slot code and follow the bring-up guide.
 The [bring-up guide](docs/HARDWARE-VALIDATION.md#video-and-slot-roms)
 covers read-only checks and redraw.
 

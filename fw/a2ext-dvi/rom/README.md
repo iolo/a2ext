@@ -49,7 +49,7 @@ The earlier passive video tests did not exercise slot replies.
    For slot 1 substitute C1 for C7 throughout. Use an externally visible
    slot. IIe slot 3 normally maps internal firmware.
 3. Stop if bytes differ or the user LED lights. A steady LED indicates
-   missed reads and blinking indicates a stopped responder. Otherwise
+   missed reads and one pulse means waiting for the host. Count [longer groups](../../../docs/JP2-TESTS.md#bus-startup-checks-without-usb) for the fault code. Otherwise
    enter `C7A0G` to verify the expansion pages as data. Proceed only on
    `C8 OK` with no LED warning. The additive checksum can miss errors.
 4. Enter `C700G` in the Monitor or `PR#7` from BASIC. The menu uses
@@ -57,7 +57,7 @@ The earlier passive video tests did not exercise slot replies.
    overwrites $02F8–$02FC for the exit stub and leaves DOS and 80-column
    output hooks disconnected. Run it between applications.
 
-Send `?` over the 3.3 V IDC UART at 115200 8N1. Expect `DVI ROM v1`,
+Send `?` on CDC1 in a power-qualified setup. Expect `DVI ROM v1`,
 `bus=running`, increasing slot and expansion read counts during the
 probe and `missed=0`. A drive report cannot prove the CPU sampled the
 byte correctly. If the probe fails, stop before running the menu.

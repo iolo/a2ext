@@ -1,11 +1,33 @@
 # a2ext-lib interface
 
 Call `a2ext_init()` once on core 0 before starting capture or other cores. It
-selects the [system clock](../../docs/clock-policy.md) before UART setup,
-releases every Apple II bus pin, initializes UART0 at 115200 8N1, and enables
-reset observation. It initializes KEY/GPIO23 as input and LED/GPIO25 as output.
-`a2ext_key_pressed()` reads the button; `a2ext_led(bool)` controls the LED. Active data
-output is disabled by default.
+selects the [system clock](../../docs/clock-policy.md) before serial setup,
+releases the Apple II bus pins and enables reset observation. KEY/GPIO23
+remains an input. With JP2 enabled, GPIO25 settles for 100 µs with internal
+pulls disabled. All 64 samples spaced 2 µs apart must be low for CDC0
+data. Any high or disabled sampling selects UART0. GPIO25 then drives the
+LED. Use `a2ext_key_pressed()` and `a2ext_led(bool)` for the button and LED.
+
+## Serial I/O on core 0
+
+Call `a2ext_poll()` regularly, even in UART mode. It pumps TinyUSB without
+waiting for a PC. All images expose CDC0 (interface 00) and CDC1 (02)
+with development VID/PID CAFE:4101. Assign production IDs before distribution.
+Assert DTR on each USB port in use. See the [bench checks](../../docs/JP2-TESTS.md).
+
+- CDC1 is always debug. Use `a2ext_debug_read()` and `a2ext_debug_write()`
+  for commands and replies. Retry the unwritten suffix. For disposable
+  status lines, `a2ext_debug_report()` skips a report if it cannot fit.
+- Data starts idle. Call `a2ext_data_enable()` only for a payload channel.
+  `a2ext_data_transport()` reports idle, CDC0 or UART0. Use
+  `a2ext_data_receive()` and `a2ext_data_send()` with binary buffers.
+  Both return the number transferred, possibly zero. UART starts at
+  115200 8N1. Retry `a2ext_data_set_baud()` when the transmitter is busy.
+  `a2ext_data_reset()` discards pending input and clears queued CDC data
+  output without touching debug. UART hardware can finish queued writes.
+  `a2ext_data_errors()` counts UART receive errors.
+
+## Bus access
 
 Call capture start/next/stop/stats on one owning core (normally core 1). The default
 capture engine owns PIO0 SM0 (base 0), PIO2 SM0 (base 16), four claimed
@@ -34,7 +56,7 @@ samples and resynchronizes on PHI0; shadow users must invalidate their state.
 latch is always zero. Apple reset assertion releases both interrupt outputs.
 These pins connect directly to the host, whose pull-ups complete this interface.
 
-Register reset, UART receive, and optional composite SYNC callbacks on core 0.
+Register reset and optional composite SYNC callbacks on core 0.
 Call `a2ext_poll` there regularly. IRQs enqueue events; poll dispatches at most
 32 per call. The bounded queue counts dropped events via `callback_drops`.
 Callback loss must be reported by the application. Callbacks never run in
@@ -43,9 +65,7 @@ capture context, and must not perform long blocking work when rendering video.
 SYNC is slot-7 composite sync, not the CPU clock. Registration counts falling
 edges; counter 0 or NULL disables it. An absent SYNC signal does not affect
 capture or video timing. Reset callbacks receive true on assertion and false
-on release. UART receive passes a byte zero-extended to the requested uint32_t
-callback argument. `send` blocks until UART TX accepts a byte; do not call it
-from the capture/response core.
+on release.
 
 Enable the experimental responder with `a2ext_slot_enable(handler)` on the
 bus core, then call `a2ext_slot_poll()` continuously there. It owns SM0/SM1 in both PIO0/base0 and PIO2/base16

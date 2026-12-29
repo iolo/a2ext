@@ -6,17 +6,19 @@ reflash is needed to enable the ROM. All debugger commands remain available.
 
 ## Connect
 
-Use a 3.3 V TTL UART adapter at 115200 8N1 without flow control. With power
-off connect adapter RX to IDC pin 1, TX to pin 2 and GND to 16 or 20.
-Leave adapter power disconnected. USB CDC offers the same commands off-host.
-**Never attach USB while the card is installed.**
+Open CDC1 (USB interface 02) with DTR asserted in either JP2 position.
+Status reports `"serial":"cdc1"`. CDC0 and UART0 stay idle. The legacy
+`uart_drops` field counts dropped callback events. See the [bench checks](../../docs/JP2-TESTS.md).
+
+Keep USB disconnected while installed under the current power procedure.
+Bus tests that require a live console need a separately power-qualified setup.
 
 Use PuTTY with local echo or the [Python CLI](../../tools/a2ext_debug.py)
 with pyserial. Wait for `{"end":true}` before the next command. Press Ctrl-T
 for status without Enter. Responses go to the requesting port. The startup
 credit line is informational.
 
-## Quick start
+## Quick start with power-qualified USB
 
 Slot 4 is the example. Substitute your slot number 1–7 in `Cnxx` addresses
 and `PR#n`. On the IIe, slot 3 normally maps internal firmware.
@@ -36,7 +38,7 @@ and `PR#n`. On the IIe, slot 3 normally maps internal firmware.
 Example CLI commands, one invocation per request:
 
 ```sh
-export A2EXT_PORT=/dev/ttyUSB0
+export A2EXT_PORT=/dev/ttyACM1
 python3 tools/a2ext_debug.py status
 python3 tools/a2ext_debug.py rom on
 python3 tools/a2ext_debug.py send "Hello Apple"
@@ -82,7 +84,7 @@ Lines are limited to 79 characters before the line ending.
 
 The CLI prints one JSON object on success. A trace includes a `trace` array.
 Protocol errors and timeouts exit nonzero. The default reply timeout is five
-seconds. Allow about 100 seconds for a full UART transfer with
+seconds. For a large trace, increase the timeout with
 `python3 tools/a2ext_debug.py --timeout 100 trace 8192`. Let outstanding
 transfers finish before reconnecting. The client sends `ping` with eight
 random hex digits and checks the version 1 echo before issuing a command.
@@ -256,7 +258,7 @@ The original MIT notices are preserved and the banner is adapted to a2ext.
   The `known` and `switches` masks use [a2ext_shadow.h](../a2ext-lib/include/a2ext_shadow.h).
   A dump reflects the latest processed block, even with a frozen trace.
 - Run `python3 tools/smoke.py` for synthetic paired-block replay and a
-  pseudo-terminal test of the C console and Python client. The
+  pseudo-terminal test of the C console and Python client. The earlier
   [slot 7 UART retest](../../docs/VERIFICATION.md#slot-7-uart-retest)
   confirmed two-way traffic while tracing. Sustained DMA throughput and
   signal timing remain open.

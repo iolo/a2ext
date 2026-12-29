@@ -4,23 +4,23 @@
 #include "hardware/gpio.h"
 #include "hardware/irq.h"
 #include "hardware/sync.h"
-#include "hardware/uart.h"
+#include "hardware/timer.h"
 #include "a2ext_internal.h"
+#include "host_clock.h"
+#include "jp2.h"
 
-enum { EVENT_RX, EVENT_RESET, EVENT_SYNC, EVENT_COUNT = 128 };
+enum { EVENT_RESET, EVENT_SYNC, EVENT_COUNT = 128 };
 typedef struct { uint8_t kind, data; } event_t;
 static event_t events[EVENT_COUNT];
 static volatile unsigned event_head, event_tail;
 static volatile uint32_t drops;
 static void (*reset_handler)(bool);
 static void (*sync_handler)(void);
-static void (*receive_handler)(uint32_t);
 static uint32_t sync_period, sync_edges;
 static a2ext_cycle_t latched_cycle;
 static bool has_cycle;
 
 static void enqueue(unsigned kind, unsigned data) {
-    /* UART and GPIO IRQs use equal priority on the same core. */
     unsigned next = (event_head + 1u) % EVENT_COUNT;
     if (next == event_tail) { ++drops; return; }
     events[event_head] = (event_t){(uint8_t)kind, (uint8_t)data};
@@ -28,16 +28,12 @@ static void enqueue(unsigned kind, unsigned data) {
     event_head = next;
 }
 
-static void uart_handler(void) {
-    while (uart_is_readable(uart0)) enqueue(EVENT_RX, uart_getc(uart0));
-}
-
 static void gpio_handler(unsigned gpio, uint32_t flags) {
     if (gpio == A2EXT_GPIO_RES_N) {
         if (flags & GPIO_IRQ_EDGE_FALL) {
             a2ext_irq(false);
             a2ext_nmi(false);
-            enqueue(EVENT_RESET, true);
+            if (reset_handler) enqueue(EVENT_RESET, true);
         }
         if (flags & GPIO_IRQ_EDGE_RISE) enqueue(EVENT_RESET, false);
     } else if (gpio == A2EXT_GPIO_SYNC && sync_period &&
@@ -59,20 +55,19 @@ void a2ext_init(void) {
     gpio_init(A2EXT_GPIO_KEY_N);
     gpio_set_dir(A2EXT_GPIO_KEY_N, GPIO_IN);
     gpio_pull_up(A2EXT_GPIO_KEY_N);
-    gpio_init(A2EXT_GPIO_LED);
-    gpio_put(A2EXT_GPIO_LED, false);
-    gpio_set_dir(A2EXT_GPIO_LED, GPIO_OUT);
-    uart_init(uart0, 115200);
-    uart_set_format(uart0, 8, 1, UART_PARITY_NONE);
-    uart_set_hw_flow(uart0, false, false);
-    gpio_set_function(A2EXT_GPIO_UART_TX, GPIO_FUNC_UART);
-    gpio_set_function(A2EXT_GPIO_UART_RX, GPIO_FUNC_UART);
-    gpio_pull_up(A2EXT_GPIO_UART_RX);
-    irq_set_exclusive_handler(UART0_IRQ, uart_handler);
-    irq_set_enabled(UART0_IRQ, true);
-    uart_set_irq_enables(uart0, true, false);
+    a2ext_serial_init(jp2_select_usb());
     gpio_set_irq_enabled_with_callback(A2EXT_GPIO_RES_N,
         GPIO_IRQ_EDGE_RISE | GPIO_IRQ_EDGE_FALL, true, gpio_handler);
+}
+
+void a2ext_wait_host_clock(bool require_reset) {
+    host_clock_t gate = {.armed = !require_reset, .phi = gpio_get(A2EXT_GPIO_PHI0)};
+    for (;;) {
+        uint32_t pins = gpio_get_all();
+        if (host_clock_ready(&gate, !(pins & (1u << A2EXT_GPIO_RES_N)),
+                             (pins & (1u << A2EXT_GPIO_PHI0)) != 0, time_us_32()))
+            return;
+    }
 }
 
 bool a2ext_key_pressed(void) { return !gpio_get(A2EXT_GPIO_KEY_N); }
@@ -91,14 +86,7 @@ static void open_drain(unsigned pin, bool asserted) {
 }
 void a2ext_irq(bool on) { open_drain(A2EXT_GPIO_IRQ_N, on); }
 void a2ext_nmi(bool on) { open_drain(A2EXT_GPIO_NMI_N, on); }
-void a2ext_send(uint8_t data) { uart_putc_raw(uart0, data); }
-bool a2ext_try_send(uint8_t data) {
-    if (!uart_is_writable(uart0)) return false;
-    uart_putc_raw(uart0, data);
-    return true;
-}
 void a2ext_on_reset(void (*handler)(bool)) { reset_handler = handler; }
-void a2ext_on_receive(void (*handler)(uint32_t)) { receive_handler = handler; }
 
 void a2ext_on_sync(void (*handler)(void), uint32_t counter) {
     uint32_t saved = save_and_disable_interrupts();
@@ -112,6 +100,7 @@ void a2ext_on_sync(void (*handler)(void), uint32_t counter) {
 }
 
 void a2ext_poll(void) {
+    a2ext_serial_poll();
     /* Bound callback work so callers can schedule video rendering. */
     for (unsigned count = 0; count < 32; ++count) {
         uint32_t saved = save_and_disable_interrupts();
@@ -120,7 +109,6 @@ void a2ext_poll(void) {
         event_t event = events[event_tail];
         event_tail = (event_tail + 1u) % EVENT_COUNT;
         restore_interrupts(saved);
-        if (event.kind == EVENT_RX && receive_handler) receive_handler(event.data);
         if (event.kind == EVENT_RESET && reset_handler) reset_handler(event.data != 0);
         if (event.kind == EVENT_SYNC && sync_handler) sync_handler();
     }

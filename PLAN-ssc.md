@@ -4,7 +4,7 @@ Roadmap · 2026-12-25 · [Discussion memo](docs/a2ext-ssc-memo.md)
 
 **v1 succeeds when an Apple IIe in slot 2 can exchange text and a binary
 file with a PC through the stock carrier.** Use an internal loopback for
-standalone checkout and UART0 for the PC. Neither requires a daughterboard.
+standalone checkout and UART0 for installed PC tests. Neither requires a daughterboard.
 The later milestone is dialing a BBS from an unmodified terminal program.
 
 ## v1 status
@@ -15,6 +15,10 @@ UART tests. ADTPro transferred a disk image with the initial build.
 The revised build passed serial bootstrap after adding baud switching.
 See [verification](docs/VERIFICATION.md#ssc-v1) for the separate runs and
 [open checks](TODO.md) for the remaining qualification work.
+
+These results predate the [dual CDC retest](docs/JP2-TESTS.md).
+The shared library now provides CDC1 debug and routes SSC payload via
+CDC0 with JP2 open or UART0 with JP2 closed.
 
 ## What to port
 
@@ -27,9 +31,9 @@ The a2ext UART implementation extends this behavior with control-register
 rate selection for ADTPro. Configure the PC to match the selected rate.
 
 Keep the Apple-facing behavior. Replace the A2Pico bus interface with
-a2ext PIO and replace USB CDC with a byte stream on the existing header.
+a2ext PIO and use the shared binary data channel.
 [Carrier power instructions](hw/a2ext-carrier/README.md#power-and-flashing)
-require USB disconnected while installed. Revisit native CDC only after a
+require USB disconnected while installed. Use native CDC in the host only after a
 separate power-path review and bench qualification. The upstream USB power
 switch instruction is specific to A2Pico.
 
@@ -95,10 +99,9 @@ runs record zero misses or drops. Repeat in a second slot.
 
 ### 4. Connect the PC and qualify v1
 
-- Select UART0 or loopback at build time. Dedicate UART0 to payload,
+- Select standard SSC or loopback at build time. Close JP2 for UART0. Dedicate UART0 to payload,
   including control bytes. Use a 3.3 V USB-to-TTL adapter on the PC.
-  Follow [diagnostic wiring](fw/a2ext-diag/README.md#connect) with power
-  off. Adapter RX goes to IDC1, TX to IDC2 and ground to IDC16 or 20.
+  Wire the adapter with power off. Adapter RX goes to IDC1, TX to IDC2 and ground to IDC16 or 20.
   Leave adapter power disconnected and the module USB port empty.
 - Start at 115200 8N1. Follow the [SSC rate selections](fw/a2ext-ssc/README.md#adtpro-bootstrap)
   for ROM commands and ADTPro. With no RTS/CTS, use paced PC sends or an

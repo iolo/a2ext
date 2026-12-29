@@ -1,4 +1,7 @@
 #include "rom_setup.h"
+#include "bus_recovery.h"
+#include "a2ext_blink.h"
+#include "hardware/structs/busctrl.h"
 #include "protocol.h"
 #include VIDEO_ROM_HEADER
 #include "config.h"
@@ -24,17 +27,23 @@ static video_queue_t video;
 static vga_replies_t replies;
 enum fault { WAITING, RUNNING, SETUP, RX, TX, TAG, ADDRESS, OVERLAP, QUEUE };
 static atomic_uint state, missed, first_miss, slot_reads, expansion_reads;
-static char report[160];
-static unsigned position;
 
-static void status(uint32_t ch) {
+static atomic_uint tag_faults, retries, reset_restarts, expected_tag, observed_tag, fault_us;
+
+static atomic_uint overlaps, late_xor, fault_address, reset_edges;
+
+static void status(void) {
     static const char *const names[] = {"waiting","running","setup","rx","tx","tag","address","overlap","queue"};
-    if (ch != '?' || report[position]) return;
-    position = 0;
+    char report[352];
     snprintf(report, sizeof report,
-        VERSION_LABEL " bus=%s slot=%u expansion=%u missed=%u first=$%04X save=%u\r\n",
+        VERSION_LABEL " bus=%s slot=%u expansion=%u missed=%u first=$%04X save=%u tags=%u want=%u got=%u at_us=%u retry=%u rearm=%u overlaps=%u xor=%08X addr=$%04X reset_diff=%u serial=%s\r\n",
         names[atomic_load(&state)], atomic_load(&slot_reads), atomic_load(&expansion_reads),
-        atomic_load(&missed), atomic_load(&first_miss), (unsigned)atomic_load(&save_status));
+        atomic_load(&missed), atomic_load(&first_miss), (unsigned)atomic_load(&save_status),
+        atomic_load(&tag_faults), atomic_load(&expected_tag), atomic_load(&observed_tag),
+        atomic_load(&fault_us), atomic_load(&retries), atomic_load(&reset_restarts),
+        atomic_load(&overlaps), atomic_load(&late_xor), atomic_load(&fault_address),
+        atomic_load(&reset_edges), A2EXT_DEBUG_NAME);
+    a2ext_debug_report(report);
 }
 
 static inline void count(atomic_uint *n) {
@@ -44,21 +53,18 @@ static inline void count(atomic_uint *n) {
 // Same tagged, late-qualified PIO responder as the slot demo. No per-cycle
 // DMA or second capture consumer. Tick 45 supplies the entire write byte.
 static void bus_core(void) {
-    unsigned edges = 0;
-    bool phi = gpio_get(A2EXT_GPIO_PHI0);
-    while (edges < 32) {
-        uint32_t pins = gpio_get_all();
-        bool next = pins & (1u << A2EXT_GPIO_PHI0);
-        if (!(pins & (1u << A2EXT_GPIO_RES_N))) edges = 0;
-        else if (phi != next) ++edges;
-        phi = next;
-    }
-    enum fault reason = SETUP;
+    a2ext_wait_host_clock(false);
+    uint32_t start = time_us_32();
+    unsigned attempts = 0;
+    enum fault reason;
+restart:
+    // Reinitialize both FIFOs, program counters, ownership and tag seed.
+    reason = SETUP;
     if (!rom_bus_setup()) goto fault;
     const uint32_t stall = 1u << (PIO_FDEBUG_RXSTALL_LSB + SM);
     pio0->fdebug = pio2->fdebug = stall;
     uint32_t tag = TAG_START;
-    bool owned = false, reset_held = false;
+    bool owned = false, reset_held = false, active = false;
     atomic_store(&state, RUNNING);
     pio_enable_sm_multi_mask_in_sync(pio2, 0, 1u << SM, 1u << SM);
     for (;;) {
@@ -75,18 +81,35 @@ static void bus_core(void) {
         uint32_t low = pio_sm_get_blocking(pio0, SM);
         uint32_t result = pio_sm_get_blocking(pio2, SM);
         if ((pio0->fdebug | pio2->fdebug) & stall) { reason = RX; break; }
-        if ((result >> 23) != (tag & 0x1ff)) { reason = TAG; break; }
-        if ((early ^ low) & (0x1ffffu << A2EXT_GPIO_ADDR_BASE)) { reason = ADDRESS; break; }
-        if ((low ^ (result << A2EXT_GPIO_RWB)) & demo_overlap_mask(low)) { reason = OVERLAP; break; }
+        if ((result >> 23) != (tag & 0x1ff)) {
+            // A speculative reply may already have reached the host.
+            if (request || (result & (1u << 16))) active = true;
+            atomic_store(&expected_tag, tag & 0x1ff);
+            atomic_store(&observed_tag, result >> 23);
+            reason = TAG;
+            break;
+        }
         if (--tag == 0) tag = TAG_START;
-        if (!(early & low & (1u << A2EXT_GPIO_RES_N))) {
+        if (video_reset_cycle(early, low, result)) {
+            if ((low ^ (result << A2EXT_GPIO_RWB)) & (1u << A2EXT_GPIO_RES_N))
+                count(&reset_edges);
             owned = false;
+            active = true;
 #ifdef DVI_ROM
             config_lock();
 #endif
             if (!reset_held && !video_push(&video, 0, 0, true)) { reason = QUEUE; break; }
             reset_held = true;
             continue;
+        }
+        if ((early ^ low) & (0x1ffffu << A2EXT_GPIO_ADDR_BASE)) { reason = ADDRESS; break; }
+        uint32_t diff = video_overlap(low, result);
+        if (diff) {
+            if (request || (result & (1u << 16))) active = true;
+            atomic_store(&late_xor, diff);
+            atomic_store(&fault_address, a);
+            reason = OVERLAP;
+            break;
         }
         reset_held = false;
         bool read = low & (1u << A2EXT_GPIO_RWB);
@@ -95,18 +118,22 @@ static void bus_core(void) {
             bool slot = a < 0xc800;
             if (slot) {
                 if (low & (1u << A2EXT_GPIO_IOSEL_N)) continue;
+                active = true;
                 owned = true;
             } else if (!owned || (low & (1u << A2EXT_GPIO_IOSTRB_N))) continue;
             if (!read) continue;
             count(slot ? &slot_reads : &expansion_reads);
         } else if (a >= 0xc090 && a < 0xc100 && !(low & (1u << A2EXT_GPIO_DEVSEL_N))) {
+            active = true;
             if (!read) { config_write(a & 15, result >> 8); continue; }
             if ((a & 15) != 5) continue;
         } else {
             if (video_event(a, read)) {
+                active = true;
                 if (!video_push(&video, a, result >> 8, false)) { reason = QUEUE; break; }
 #ifndef DVI_ROM
             } else if (!read && (a == 0xc021 || a == 0xc02a)) {
+                active = true;
                 config_write(a == 0xc021 ? 6 : 7, result >> 8);
 #endif
             }
@@ -122,8 +149,30 @@ static void bus_core(void) {
         gpio_set_dir(pin, GPIO_IN);
         gpio_set_function(pin, GPIO_FUNC_SIO);
     }
-    pio_sm_set_enabled(pio2, SM, false);
-    pio_sm_set_enabled(pio0, SM, false);
+    rom_bus_release();
+    if (reason == TAG || reason == OVERLAP) {
+        uint32_t now = time_us_32();
+        atomic_store(&fault_us, now - start);
+        count(reason == TAG ? &tag_faults : &overlaps);
+        atomic_store(&state, reason);
+        if (video_startup_retry(start, now, attempts, active)) {
+            ++attempts;
+            count(&retries);
+            a2ext_wait_host_clock(false);
+        } else {
+            // Never resume a running slot program after losing continuity.
+            // Keep the LED code visible until an Apple hardware reset.
+            a2ext_wait_host_clock(true);
+#ifdef DVI_ROM
+            config_lock();
+#endif
+            if (!video_push(&video, 0, 0, true)) { reason = QUEUE; goto fault; }
+            count(&reset_restarts);
+            start = time_us_32();
+            attempts = 0;
+        }
+        goto restart;
+    }
 fault:
     atomic_store(&state, reason);
     while (true) tight_loop_contents();
@@ -162,7 +211,6 @@ static void preview(void) {
 
 int main(void) {
     a2ext_init();
-    a2ext_on_receive(status);
 #ifdef APPLE_MODEL_IIPLUS
     a2ext_shadow_init(&shadow, false);
 #else
@@ -170,6 +218,8 @@ int main(void) {
 #endif
     video_bank_defaults(&shadow);
     vga_prepare_replies(&replies, firmware_rom);
+    // Match the diagnostic ROM and Mockingboard slot core priority.
+    hw_set_bits(&busctrl_hw->priority, BUSCTRL_BUS_PRIORITY_PROC1_BITS);
     multicore_launch_core1(bus_core);
 #ifdef DVI_ROM
     dvi_rom_start();
@@ -194,10 +244,9 @@ int main(void) {
         else render_frame(&shadow);
 #endif
         a2ext_poll();
-        for (unsigned i=0; i<16 && report[position]; ++i) {
-            if (!a2ext_try_send(report[position])) break;
-            ++position;
-        }
-        a2ext_led(atomic_load(&state) > RUNNING ? (time_us_32() & (1u << 18)) != 0 : atomic_load(&missed) != 0);
+        if (a2ext_debug_read() == '?') status();
+        enum fault bus = atomic_load(&state);
+        a2ext_led(bus == RUNNING ? atomic_load(&missed) != 0 :
+                  a2ext_blink(bus == WAITING ? 1 : bus, time_us_32()));
     }
 }

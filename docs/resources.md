@@ -19,7 +19,7 @@ for SDK and toolchain versions.
 
 The passive debugger uses paired capture DMA on core 1 with IRQ1. Both
 video images use core 1 for slot replies and queue video events for core 0
-to apply before rendering. Core 0 handles video DMA IRQ0, UART and deferred
+to apply before rendering. Core 0 handles video DMA IRQ0, TinyUSB and deferred
 callbacks. DVI has the largest DMA budget at six of the RP2350's 16 channels.
 Claim channels through the SDK.
 
@@ -123,11 +123,11 @@ At 800 × 525 total pixels, both outputs run at a nominal 60 Hz.
 Individual I²S PIO ticks vary by one system cycle.
 
 Capture DMA uses high-priority channels and IRQ1 at highest priority on core 1.
-Video DMA/IRQ0 and UART/event dispatch stay on core 0. Capture polling, statistics
+Video DMA/IRQ0 and USB/event dispatch stay on core 0. Capture polling, statistics
 and shadow-write hot paths reside in SRAM. Frame copies add 48 KiB to the initial
 memory budget; renderers operate on these copies without blocking capture.
-UART status output sends at most 16 immediately writable bytes per frame, so a
-slow UART cannot stall the renderer. Both ROMs report missed bus replies.
+Video uses `a2ext_debug_report()` to skip a CDC1 status line when the
+host is absent or the transmit buffer is full. Both ROMs report missed bus replies.
 No video output is synchronized to optional slot-7 SYNC.
 
 `tools/memory_report.py BUILD --size-tool /path/to/arm-none-eabi-size` checks

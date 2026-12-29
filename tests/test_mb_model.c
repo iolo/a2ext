@@ -496,24 +496,15 @@ int main(void) {
     mb_core_audio_init();
     startup_audio_test();
     via_reset_test();
-    // Powering up with /RES already high must work without a reset keypress.
-    mb_reset_gate_t boot = {.reset_seen = true};
-    for (unsigned i = 0; i < 32; ++i)
-        assert(!mb_reset_ready(&boot, false, i & 1));
-    assert(mb_reset_ready(&boot, false, false));
-
-    mb_reset_gate_t gate = {0};
-    for (unsigned i = 0; i < 100; ++i)
-        assert(!mb_reset_ready(&gate, false, i & 1));
-    for (unsigned attempt = 0; attempt < 2; ++attempt) {
-        for (unsigned i = 0; i < 33; ++i)
-            assert(!mb_reset_ready(&gate, true, i & 1));
-        for (unsigned i = 0; i < 32; ++i) {
-            assert(!mb_reset_ready(&gate, false, i & 1));
-            assert(!mb_reset_ready(&gate, false, i & 1));
-        }
+    // Replay the two VIA register probes in docs/JP2-TESTS.md.
+    for (unsigned pass = 0; pass < 2; ++pass) {
+        unsigned value = pass ? 170 : 85;
+        mb_core_bus_write(0x0a, value);
+        mb_core_bus_write(0x8a, 255 - value);
+        assert(via6522_peek(&mb_vias[0], 0x0a) == value);
+        assert(via6522_peek(&mb_vias[1], 0x8a) == 255 - value);
     }
-    assert(mb_reset_ready(&gate, false, false));
+    mb_core_reset();
     for (unsigned off = 0; off < 256; ++off) {
         bool lower = off >= 0x40 && off < 0x80;
         assert(mb_speech_window(off, true) == lower);

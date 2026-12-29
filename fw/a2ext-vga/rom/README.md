@@ -41,13 +41,13 @@ Bus timing during saves remains unverified.
    Expect `08 78 D8 48 8A 48 98 48` then `08 78 D8 20 5D C7 20 AF`.
    For slot 1 use C100 and C1A0 and expect C1 in place of C7.
    A steady user LED means at least one selected response was missed.
-   Blinking means the bus responder stopped on a fault. If the bytes differ
-   or the LED signals a problem, stop before executing the ROM. Check UART status.
+   One pulse means waiting for the host. Count [longer groups](../../../docs/JP2-TESTS.md#bus-startup-checks-without-usb) for the fault code. If the bytes differ
+   or the LED signals a problem, stop before executing the ROM. Check the LED and read-only tests.
    Otherwise run `C7A0G` in the Monitor. It should print
    `C8 OK` after reading the shared pages as data. Stop on `C8 FAIL`,
    a halt, or any LED warning. The checksum cannot detect all errors.
 
-   For diagnostics, send `?` via IDC UART (115200 8N1, 3.3 V). Compare
+   For diagnostics, send `?` on CDC1 in a power-qualified setup. Compare
    `bus`, `slot`, `expansion`, `missed`, and the first missed address
    before and after the probe. A reported drive is not proof of CPU sampling.
 
@@ -116,7 +116,7 @@ If a save fails, note the message and press any key to return.
 - **COMMAND LOST** means the command queue overflowed. Press **L** to
   reload the last save before reapplying changes.
 - **SAVE TIMEOUT** means no final status arrived before the menu stopped
-  polling. Check UART `?` for the latest `save` value.
+  polling. Check CDC1 `?` for the latest `save` value.
 
 To test repeat saves, turn scanlines on with **1**, save with **S Y**,
 reopen setup and save again with **2 S Y**. Reopen setup, press **1**

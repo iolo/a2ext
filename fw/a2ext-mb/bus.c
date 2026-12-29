@@ -21,7 +21,7 @@ static __always_inline void mb_irq(bool asserted) {
 
 void mb_bus_run(void) {
     // Startup can occur after host reset. Recovery requires a physical reset.
-    mb_reset_gate_t gate = {.reset_seen = true, .phi = gpio_get(A2EXT_GPIO_PHI0)};
+    bool require_reset = false;
     const float divider = a2ext_pio_divider(A2EXT_BUS_HZ);
     pio_sm_claim(pio0, SM);
     pio_sm_claim(pio2, SM);
@@ -34,11 +34,7 @@ void mb_bus_run(void) {
     sm_config_set_fifo_join(&ac, PIO_FIFO_JOIN_RX);
     sm_config_set_clkdiv(&ac, divider);
 restart_slot:
-    for (;;) {
-        uint32_t pins = gpio_get_all();
-        if (mb_reset_ready(&gate, !(pins & (1u << A2EXT_GPIO_RES_N)),
-                           (pins & (1u << A2EXT_GPIO_PHI0)) != 0)) break;
-    }
+    a2ext_wait_host_clock(require_reset);
     // Reuse the claimed SMs and programs. Initialization clears both
     // FIFOs, including speculative replies from before the stall.
     pio_sm_init(pio0, SM, addr_prog, &ac);
@@ -143,7 +139,7 @@ restart_slot:
     mb_bus_running = false;
     mb_bus_fault = true;
     // A stall during reset already has a reset sample. Keep the missed
-    // read count across recovery so the UART report preserves evidence.
-    gate = (mb_reset_gate_t){.reset_seen = in_reset, .phi = gpio_get(A2EXT_GPIO_PHI0)};
+    // read count across recovery so the CDC1 report preserves evidence.
+    require_reset = !in_reset;
     goto restart_slot;
 }

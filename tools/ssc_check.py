@@ -72,7 +72,7 @@ def exchange(port, *, upload=None, download=None, verbose=False, paced=False):
 def main():
     import serial
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('port', help='3.3 V adapter, e.g. /dev/ttyUSB0')
+    parser.add_argument('port', help='SSC data port, e.g. /dev/ttyUSB0 or native CDC interface 0')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--paced', action='store_true',
                       help='Echo the test pattern one byte at a time with a 1 ms delay')

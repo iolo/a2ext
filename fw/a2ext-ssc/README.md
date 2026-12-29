@@ -4,6 +4,20 @@ Polling Super Serial Card for the bare P3 carrier. Start with an Apple IIe
 in slot 2. Both variants use the [shared clock](../../docs/clock-policy.md)
 and need no daughterboard. [Software results and remaining bench tests](../../docs/VERIFICATION.md#ssc-v1).
 
+## JP2 serial transport
+
+Both USB ports enumerate with JP2 open or closed. Assert DTR on ports
+in use. Send `?` to CDC1 (interface 02) for transport, emulated baud,
+fault, reset epoch and errors. Debug stays on CDC1 throughout.
+
+- Open selects CDC0 (interface 00) for raw binary data. USB line coding
+  does not pace transfers. No banner or newline conversion is applied.
+- Closed selects UART0 on J2 for data. Use this for the installed tests
+  below and keep module USB disconnected in the Apple II.
+- Internal loopback leaves both data paths idle and retains CDC1 debug.
+
+See the [test procedure](../../docs/JP2-TESTS.md).
+
 ## Build
 
 The register map, switch defaults, width masks and ROM mapping follow
@@ -56,7 +70,7 @@ a2kit get -d build/ssc-checkout.po -t bin -f CHECKOUT | cmp - build/ssc-checkout
    after BLOAD. Repeat after Ctrl-Reset. For another slot, reassemble with
    `ca65 -D SLOT=7 fw/a2ext-ssc/checkout.s -o build/slot7.o` and
    `ld65 -t none -S 0x0c00 build/slot7.o -o build/slot7.bin`.
-3. Flash `build/a2ext-ssc.uf2` off-host. With power off wire a **3.3 V TTL**
+3. Flash `build/a2ext-ssc.uf2` off-host. With power off, close JP2 and wire a **3.3 V TTL**
    adapter RX to IDC1, TX to IDC2 and ground to IDC16 or IDC20. Leave
    adapter power disconnected. Use 8N1 and no flow control. UART0
    carries only payload. Disable local echo and newline conversion.
@@ -73,7 +87,7 @@ a2kit get -d build/ssc-checkout.po -t bin -f CHECKOUT | cmp - build/ssc-checkout
 
 ## ADTPro bootstrap
 
-Use the UART build with baud switching. The earlier fixed-115200 build
+Close JP2 on the standard build for UART baud switching. The earlier fixed-115200 build
 passed a disk image transfer with the client already loaded, but failed
 the initial bootstrap. The user confirmed successful bootstrapping on the
 revised build. See the [hardware record](../../docs/VERIFICATION.md#ssc-adtpro-compatibility).
@@ -178,7 +192,7 @@ automatically executed or written to Apple disk.
 Core 1 uses the diagnostic PIO responder and packed replies. Physical
 selects gate the tagged candidate. Only a confirmed read consumes a queued
 byte. Slot accesses select the last ROM page, owned $C800–$CFFE reads
-use offsets $000–$7FE, and $CFFF releases ownership. Core 0 polls UART0
+use offsets $000–$7FE, and $CFFF releases ownership. Core 0 services CDC, polls UART0
 or echoes internally. A reset handshake discards both software queues.
 Bytes already committed to UART hardware can finish transmitting.
 
@@ -190,7 +204,7 @@ discard excess writes. Pace PC traffic within the two 256-byte queues.
 Only the physical UART rate follows the selected codes. There is no
 cycle-accurate 6551 pacing, modem, hardware handshake or IRQ in v1.
 
-Inspect `card.missed`, `card.tx_drops`, `ssc_rx_drops`, `ssc_uart_errors`
+Inspect `card.missed`, `card.tx_drops`, `a2ext_data_errors()`
 and `ssc_restarts` via debugger. Expect zero during normal tests.
 Saturate RX separately with an idle Apple reader, check for drops, reset
 and rerun checkout. Counters survive host reset. A lit fault LED means

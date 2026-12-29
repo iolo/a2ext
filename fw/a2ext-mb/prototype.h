@@ -44,24 +44,6 @@ static inline bool mb_slot_selected(uint32_t early, uint32_t late) {
            !((control ^ late) & 1u);
 }
 
-// Count 32 PHI0 transitions with /RES high. Only initial startup may
-// skip observing reset. A stall needs a physical reset to rearm.
-typedef struct {
-    bool reset_seen, phi;
-    unsigned edges;
-} mb_reset_gate_t;
-
-static inline bool mb_reset_ready(mb_reset_gate_t *gate, bool reset, bool phi) {
-    if (reset) {
-        gate->reset_seen = true;
-        gate->edges = 0;
-    } else if (gate->reset_seen && phi != gate->phi) {
-        ++gate->edges;
-    }
-    gate->phi = phi;
-    return gate->edges >= 32;
-}
-
 void mb_bus_run(void);
 extern volatile uint32_t mb_missed_reads;
 extern volatile bool mb_bus_fault, mb_bus_running, mb_slot_recovered;

@@ -39,7 +39,7 @@ prototype, not a certification or product-compliance exercise.
   line. No module memory rework is part of assembly.
 - GPIO23 remains the active-low KEY input; never configure or externally drive
   it as a push-pull output. On P3-JP2, sample GPIO25 with pulls disabled at startup
-  (open = CDC, closed = UART0), then restore the status LED output with
+  (data only, open = CDC0, closed = UART0), then restore the status LED output with
   its factory LED load. Export both through IDC20 as dedicated functions.
 - BOOTSEL, RUN/reset, SWD, USB and primary flash remain usable.
 - The module uses two 2x15 2.54 mm headers, not Pico headers; its body is about
@@ -216,9 +216,11 @@ all firmware targets. Keep default core voltage.
   enable/reset race and lack of CPU acknowledgement rather than claiming a
   software test establishes physical response timing.
 - `a2ext_init`, `a2ext_getaddr`, `a2ext_getdata`, `a2ext_putdata`, `a2ext_irq`,
-  `a2ext_nmi`, reset/SYNC/receive callbacks and UART send remain available.
+  `a2ext_nmi`, reset/SYNC callbacks and nonblocking serial I/O belong in the library.
+  Expose CDC0 and CDC1 on all images. Reserve CDC1 for diagnostics.
+  Leave CDC0 and UART0 idle unless the application enables data.
   Add `a2ext_key_pressed` and `a2ext_led` for the stock module peripherals.
-- Core 0 handles UART and callbacks. In video firmware, core 1 responds to
+- Core 0 handles TinyUSB, UART and callbacks. In video firmware, core 1 responds to
   slot reads and queues display events. Core 0 applies them before rendering.
   Missing optional SYNC must not prevent capture or video.
 - Share main/aux RAM shadowing and soft-switch tracking between renderers.

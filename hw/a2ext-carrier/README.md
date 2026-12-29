@@ -23,15 +23,18 @@ when leaving the shunt off. R4 remains the RUN pull-up. JP1 remains the separate
                          └── R6 4.7 kΩ ── GND
 ```
 
-| JP2 at module startup | GPIO25 | Intended interface | Bench test flashes |
+| JP2 at module startup | GPIO25 | Application data | Bench test flashes |
 |---|---|---|---|
-| Open (default) | Low | Native USB CDC | 1 |
+| Open (default) | Low | Native USB CDC0 | 1 |
 | Closed | High | UART0 on J2 pins 1 and 2 | 2 |
 
-The standalone blink test passed on a hand-patched carrier. **Current
-application firmware ignores JP2.** The selector requires firmware to read
-GPIO25 as an input with internal pulls disabled before driving the LED.
-Latch the result until module reset. Apple II /RES is separate from RUN.
+The standalone blink test passed on a hand-patched carrier. The default
+[application builds](../../fw/README.md) now sample GPIO25 with internal
+pulls disabled before driving the LED. They latch the selection until module
+reset. Both USB ports always enumerate when attached to a PC. CDC1 is
+reserved for debug. Firmware without application data leaves CDC0 and
+UART0 idle. Only the blink test displays the flash counts above. See the
+[application retest](../../docs/JP2-TESTS.md). Apple II /RES is separate from RUN.
 JP2 controls neither power nor USB wiring. Keep USB disconnected in the host.
 
 R5 limits current when the LED output goes low with JP2 closed. Never

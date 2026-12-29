@@ -5,8 +5,11 @@ or [DVI ROM](fw/a2ext-dvi/rom/README.md). The passive video results below
 apply to earlier images.
 
 The four default UF2s now share the build root and run at [252 MHz](docs/clock-policy.md).
-Start with the [slot 4 VGA ROM comparison](docs/VERIFICATION.md#200-mhz-regression-testing)
-and repeat mb-audit. The 200 MHz trials are retired.
+The [IIe baseline](docs/VERIFICATION.md#clock-qualified-iie-images) uses the
+video-overlap VGA and DVI builds and the host-clock Mockingboard build.
+All expose CDC1 debug. JP2 selects the payload path only. For video faults
+record the [LED and counters](docs/JP2-TESTS.md#bus-startup-checks-without-usb)
+before module reset. The 200 MHz trials are retired.
 
 ## Super Serial Card
 
@@ -22,7 +25,7 @@ terminal before starting ADTPro. Keep module USB disconnected in the slot.
 
 The user confirmed output with the former passive IIe build. The
 [bench retest](docs/VERIFICATION.md#dvi-bench-retest) records the baseline
-UF2 hash and the limits of the result. If symptoms recur, compare UART
+UF2 hash and the limits of the result. If symptoms recur, compare CDC1
 `?` replies before and after the failure.
 
 ## VGA on the Apple IIe
@@ -39,7 +42,7 @@ boot. Send `rom on` before slot reads. The [slot 7 UART retest](docs/VERIFICATIO
 confirmed automatic IIe detection, two-way text and concurrent tracing.
 The final snapshot showed 110,797,745 ROM reads with zero misses.
 
-Next, log `status` from cold start through ROM enable and terminal entry.
+With a separately power-qualified USB setup, log `status` from cold start through ROM enable and terminal entry.
 Investigate the earlier capture gap and callback drops. Compare `overflows`,
 `epoch` and `uart_drops` before and after each step. Keep private logs
 untracked. The [cooperative debug bridge](docs/a2ext-diag-plan.md) is a
@@ -55,7 +58,7 @@ The standalone demo baseline is commit `41d95d3`.
   working terminal communication over IDC UART.
 - With power off, remove the card before connecting the module's USB for
   BOOTSEL or USB CDC. Disconnect USB before reinstalling. The stock power
-  path lacks verified isolation. Never hot-plug. For installed testing use
+  path lacks verified isolation. Never hot-plug. For installed SSC data, close JP2 and use
   3.3 V TTL UART, 115200 8N1. Adapter RX to IDC pin 1, TX to pin 2, GND to
   16 or 20. Leave adapter power disconnected.
 - Use Ctrl+T in PuTTY for diagnostics. The user prefers terminal commands
@@ -109,7 +112,7 @@ Avoid the older stack-loop probe.
   library responder. Core 1 waits for 32 PHI0 edges with /RES high. PIO0
   samples address early and late. PIO2 checks an 18-bit tag, reset, phase,
   selects and R/W before driving a byte. It reports drive state per cycle.
-  A drive report cannot confirm CPU sampling. Core 0 handles capture, USB and UART.
+  A drive report cannot confirm CPU sampling. Core 0 handles diagnostic capture and USB.
 - `$CFFF` or reset clears expansion ownership. Local /IOSEL sets it.
   Other slot pages leave it latched. Expansion reads require /IOSTRB.
   P3 uses GPIO20 /IOSEL, 21 /IOSTRB, 22 PHI0, 24 /RES, 26–33 data.
@@ -120,7 +123,8 @@ Avoid the older stack-loop probe.
 
 ## Debugger handoff
 
-Boot the Release `a2ext-diag` and use the IDC UART with PuTTY closed for
-CLI access. The [CLI](tools/a2ext_debug.py) worked over IDC UART with the
-card installed. Long-duration capture throughput remains unverified.
+Use the [dual CDC checklist](docs/JP2-TESTS.md) for current builds.
+Open CDC1 with PuTTY closed for [CLI](tools/a2ext_debug.py) access.
+The earlier installed UART test used retired firmware. Long-duration
+capture throughput remains unverified.
 The CLI does not flash or reset the board.

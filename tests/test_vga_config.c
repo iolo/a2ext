@@ -1,6 +1,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include "protocol.h"
+#include "bus_recovery.h"
 #include "video_queue.h"
 #define CONFIG_HOST_TEST
 #include "config.c"
@@ -41,6 +42,26 @@ static void test_queue(void) {
 }
 
 int main(void) {
+    const uint32_t reset_pin = 1u << A2EXT_GPIO_RES_N;
+    const uint32_t ctrl = reset_pin | (1u << A2EXT_GPIO_PHI0) | (1u << A2EXT_GPIO_RWB);
+    for (unsigned sample = 0; sample < 8; ++sample) {
+        uint32_t early = sample & 1 ? ctrl : ctrl ^ reset_pin;
+        uint32_t late = sample & 2 ? ctrl : ctrl ^ reset_pin;
+        uint32_t data = (sample & 4 ? ctrl : ctrl ^ reset_pin) >> A2EXT_GPIO_RWB;
+        assert(video_reset_cycle(early, late, data) == (sample != 7));
+    }
+    assert(video_overlap(ctrl, ctrl >> A2EXT_GPIO_RWB) == 0);
+    for (unsigned pin = 18; pin <= 22; ++pin)
+        assert(video_overlap(ctrl, (ctrl ^ (1u << pin)) >> A2EXT_GPIO_RWB) == (1u << pin));
+    assert(video_overlap(ctrl, (ctrl >> A2EXT_GPIO_RWB) ^ 0xff00u) == 0);
+    uint32_t write = reset_pin | (0xc095u << A2EXT_GPIO_ADDR_BASE);
+    assert(video_overlap(write, (write >> A2EXT_GPIO_RWB) ^ 0x0100u) == (1u << A2EXT_GPIO_D0));
+    assert(video_startup_retry(100, 101, 0, false));
+    assert(video_startup_retry(100, 2099, 1, false));
+    assert(!video_startup_retry(100, 2100, 0, false));
+    assert(!video_startup_retry(100, 101, 2, false));
+    assert(!video_startup_retry(100, 101, 0, true));
+    assert(video_startup_retry(UINT32_MAX - 10, 5, 1, false));
     test_queue();
     unsigned controls = (1u<<24) | (1u<<22) | (1u<<18);
     static vga_replies_t replies;

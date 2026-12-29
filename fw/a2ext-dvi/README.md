@@ -1,5 +1,9 @@
 # DVI firmware
 
+Send `?` on [CDC1](../../docs/JP2-TESTS.md) with either JP2 setting.
+Expect `serial=cdc1`. Both data paths stay idle. Test USB off-host.
+Installed debug queries require a separately power-qualified setup.
+
 Build [a2ext-dvi-rom](rom/README.md) for video and the native 6502 menu.
 The slot responder is active in every DVI build.
 
@@ -21,7 +25,7 @@ the carrier power gate, timing measurements and sustained host/monitor tests.
 
 `A2EXT_APPLE_MODEL=IIE` (default) uses an enhanced US font and IIe banking;
 `IIPLUS` uses II/II+ behavior.
-See the [setup guide](rom/README.md) for settings and UART diagnostics.
+See the [setup guide](rom/README.md) for settings and CDC1 diagnostics.
 
 ## Checking capture on the IIe
 
@@ -29,7 +33,7 @@ The responder samples writes at tick 45 of the 126 MHz bus clock. It
 cannot reconstruct writes made before startup. Check the slot ROM and
 expansion pages before entering the setup menu.
 
-Send `?` over IDC UART (115200 8N1) at startup and after the following
+Send `?` on CDC1 at startup and after the following
 Applesoft checks. Leave the text and graphics visible for at least 30
 seconds each. Expect stable text and a white diagonal in mixed HGR.
 
@@ -39,4 +43,4 @@ HGR:HCOLOR=3:HPLOT 0,0 TO 279,159
 ```
 
 Check for `bus=running` and `missed=0`. If the LED lights or blinks,
-record the UART report and stop executing slot code.
+record the CDC1 report if available and stop executing slot code.

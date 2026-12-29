@@ -1,5 +1,9 @@
 # a2ext-mb prototype firmware
 
+Send `?` on [CDC1](../../docs/JP2-TESTS.md) with either JP2 setting.
+Expect `serial=cdc1`. Both data paths stay idle. Test USB off-host.
+Installed debug queries require a separately power-qualified setup.
+
 This dedicated P3 firmware emulates two 6522 VIAs, two AY-3-8913 sound chips and the upstream SSI-263 speech model. Core 0 sends 44.1 kHz, 16-bit stereo PCM to the HiLetgo PCM5102A over I²S. Core 1 services the Apple II slot. The HiLetgo Arduino Audio Tools page supplies the breakout pinout only. The firmware uses the Pico SDK and the vendored Mockingboard core. [Breakout wiring and power](../../hw/a2ext-mb/README.md)
 
 ## Firmware
@@ -7,7 +11,8 @@ This dedicated P3 firmware emulates two 6522 VIAs, two AY-3-8913 sound chips and
 The `a2ext-mb` image runs at 252 MHz and retains the elevated
 slot-core priority used for the 252 MHz v18 audit. The system clock
 exceeds the RP2350's rated 150 MHz. The [200 MHz trial](../../docs/VERIFICATION.md#200-mhz-regression-testing)
-showed intermittent instability. The current image awaits a fresh audit. [Previous diagnostic builds](DIAGNOSTICS.md)
+showed intermittent instability. The [IIe retest](../../docs/VERIFICATION.md#clock-qualified-iie-images)
+passed the register probe and mb-audit. A full soak remains open. [Previous diagnostic builds](DIAGNOSTICS.md)
 
 Slot mode starts with digital silence until the host requests audio.
 AY music remains stereo. SSI-263 speech goes
@@ -42,7 +47,7 @@ Copy `build/a2ext-mb.uf2` to the BOOTSEL drive while the carrier is outside the 
 | $Cn40–$Cn7F, writes also at $CnC0–$CnFF | SSI-263 register mirrors, with VIA 1 CA1 handshake |
 | $Cn80–$Cn8F, mirrored at $Cn90–$Cn9F | Right VIA and AY |
 
-PIO0 takes the address at each rising PHI0. PIO2 checks the physical slot selects, R/W, reset and PHI0, and consumes a reply carrying the current cycle tag. Each high phase has one opportunity to drive. After sampling the late controls and data, PIO2 releases D0–D7 at the falling edge and reports whether it enabled its outputs. A VIA read clears its flags only after this report. Core 1 ticks both VIAs on every captured host cycle, processes writes in bus order, and drives /IRQ open-drain. Unmapped offsets and other slots receive no reply. Startup waits for 32 PHI0 transitions with /RES high. A stalled receive FIFO releases data and IRQ. After physical reset and another 32 transitions with /RES high, both state machines restart together with empty FIFOs. A PIO drive report describes the card's output enable. CPU setup and hold margins require a scope measurement.
+PIO0 takes the address at each rising PHI0. PIO2 checks the physical slot selects, R/W, reset and PHI0, and consumes a reply carrying the current cycle tag. Each high phase has one opportunity to drive. After sampling the late controls and data, PIO2 releases D0–D7 at the falling edge and reports whether it enabled its outputs. A VIA read clears its flags only after this report. Core 1 ticks both VIAs on every captured host cycle, processes writes in bus order, and drives /IRQ open-drain. Unmapped offsets and other slots receive no reply. Startup waits for a stable PHI0 clock with /RES high. A stalled receive FIFO releases data and IRQ. After physical reset and clock qualification, both state machines restart together with empty FIFOs. A PIO drive report describes the card's output enable. CPU setup and hold margins require a scope measurement.
 
 PIO1 generates the I²S clocks from its fractional divider. DIN changes halfway through BCK low, about 177 ns before the sampling edge. One DMA channel feeds 32-bit packed stereo frames from a four-block queue. Each block has 64 frames (1.45 ms). A missing block plays as silence and increments the underrun counter. The audio pins stay disabled until VIN sense has been high for 10 ms, and a falling-edge GPIO interrupt disables the drivers. The pinout reserves KEY, LED, UART and RUN for their carrier functions.
 
@@ -63,14 +68,16 @@ KEY button to advance one row at a time.
 | Second tap | Fast blink | Sine waves at 440 Hz left and 880 Hz right |
 | Third tap | Off | Live audio resumes at the current position |
 
-A steady LED in slot mode indicates a bus fault. The button switches
+A steady LED in slot mode indicates a bus fault. In live mode, short
+[LED pulse groups](../../docs/JP2-TESTS.md#bus-startup-checks-without-usb)
+indicate waiting (1), missed reads (2) or recovery (3). The button switches
 sources after synthesis with a 5.8 ms fade. The Apple II, synth, DMA
 and I²S clocks keep running. The DAC may auto-mute during digital
 silence, so also check the sine waves. Repeat with speech (C) and
 note which channels have noise. If the sine waves also sound noisy,
 the live synth samples alone cannot explain it.
 
-The UART `?` report shows `output=live`, `mute` or `sine`. Compare
+The CDC1 `?` report shows `output=live`, `mute` or `sine`. Compare
 `underruns` (no block ready) and `tx_stalls` (DMA intervals with
 a PIO transmit stall) before and after playback.
 
@@ -88,7 +95,7 @@ Boot with KEY released. Record the Apple II model, CPU, slot, firmware
 image and audit version. Repeat after a warm restart.
 
 If the audit reports “No Mockingboard detected”, record the LED and
-UART status before pressing Apple II Ctrl+Reset. Rerun Quick Audit.
+CDC1 status if available before pressing Apple II Ctrl+Reset. Rerun Quick Audit.
 A software restart alone cannot clear a stalled slot responder.
 
 1. Run **A** (quick audit) first. Record card identification, both VIA
@@ -111,7 +118,7 @@ compatibility on the current image before marking it verified.
 ### Supplemental checks
 
 - Run the [AppleSoft listing](checkout.bas) on an Apple II with AppleSoft installed. Enter the slot containing this board. It programs AY channel A first on the left, then on the right, checks the tone-period register through each VIA and silences each channel. Expect roughly 441 Hz and 876 Hz. A failed read prints its observed byte.
-- For diagnostics, connect a common ground and 3.3 V UART adapter to IDC1 (carrier TX) and IDC2 (carrier RX), 115200 8N1. Send `?` for the mode, VIN sense, slot state, missed mapped reads, audio underruns and dropped AY/speech events. A healthy run keeps all error counters at zero. If `vin=0`, check the divider and slot supply. The LED stays on in tone mode or while a bus fault is active. In slot mode, expect `running=1 bus_fault=0 recovered=0`. With no fault, `running=0` means the slot responder has not started yet. `recovered=1` records a restart after a stall since power-up. Missed reads accumulate across restarts.
+- For diagnostics on CDC1, use a power-qualified setup. Send `?` for the mode, VIN sense, slot state, missed mapped reads, audio underruns and dropped AY/speech events. A healthy run keeps all error counters at zero. If `vin=0`, check the divider and slot supply. The LED stays on in tone mode or while a bus fault is active. In slot mode, expect `running=1 bus_fault=0 recovered=0`. With no fault, `running=0` means the slot responder has not started yet. `recovered=1` records a restart after a stall since power-up. Missed reads accumulate across restarts.
 - To qualify active response, scope PHI0, /IOSEL and D0–D7 against a known read pattern on a fixture first. Run the upstream `mbstress` and `mbexp` programs on the target host with both timers active. Check the returned bytes and IRQ while audio plays. Repeat on each intended host. A good tone alone exercises only the audio path. [Upstream test procedures](https://github.com/shunkita/a2picoMb/blob/7e514040f546f5ec0573e4e7fc8c6800c52609c4/tests/README.md)
 - Run `python3 tools/smoke.py --erc` for host stereo synthesis, VIA timing/read-clear tests, instruction-level PIO tests and schematic checks. Scope timing, sustained audio, line level and standard firmware compatibility remain open.
 

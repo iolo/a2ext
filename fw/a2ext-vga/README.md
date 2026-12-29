@@ -1,5 +1,9 @@
 # VGA firmware
 
+Send `?` on [CDC1](../../docs/JP2-TESTS.md) with either JP2 setting.
+Expect `serial=cdc1`. Both data paths stay idle. Test USB off-host.
+Installed debug queries require a separately power-qualified setup.
+
 Build [a2ext-vga-rom](rom/README.md) for VGA output, the diskless setup
 menu and AppleII-VGA configuration disk commands. Core 1 responds to slot
 reads and queues display events. Core 0 applies them before rendering.
@@ -17,7 +21,7 @@ display pages. A 40-column frame reads 1 KiB of main RAM. Mixed double
 hires reads up to 18 KiB across both banks. Unknown bytes still render as zero.
 
 A steady LED means a missed reply. Blinking indicates a stopped responder.
-Send `?` over IDC UART for bus state, read counts and the first missed address.
+Send `?` on CDC1 for bus state, read counts and the first missed address.
 
 At startup and observed reset, IIe video assumes 80STORE and RAMWRT are
 off and IOUDIS on until their respective switches are observed. This lets

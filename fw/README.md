@@ -12,19 +12,19 @@ and [hardware checks](../docs/HARDWARE-VALIDATION.md).
 - Pico SDK **2.2.0 or newer**. The original P3 reference used 2.2.0. The latest [build checks](../docs/VERIFICATION.md#reproduce) used 2.3.1.
 - picotool 2.3.1 for UF2 generation; the verified binary hash is in `dependencies.json`.
 - CMake >=3.20, Make or Ninja, ARM GCC/newlib. Validation used GCC 14.2.1.
-- ca65, ld65 and Python 3 for the three slot ROMs. Only a2ext-diag needs the SDK TinyUSB submodule.
+- ca65, ld65 and Python 3 for the three slot ROMs. All builds need the SDK TinyUSB submodule.
 - Host C11 compiler/pthreads and Python 3 with pyserial (POSIX pseudo-terminal) for tests; KiCad CLI 10 for schematic checks.
 
 Use the dependency revisions and verified tool versions
 in [dependencies.json](dependencies.json) for reproduction. PIO assembly
 uses the matching SDK tool. Supply an installed picotool CMake package via
 `-Dpicotool_DIR=/path/to/picotool`; otherwise the SDK may download/build its
-matching tool. UART0 belongs to the a2ext library. Only a2ext-diag enables USB stdio.
+matching tool. UART0 belongs to the a2ext library. The library drives TinyUSB directly with USB stdio disabled.
 Mockingboard uses a local copy of the core. Its [upstream change log](a2ext-mb/UPSTREAM.md) explains how to compare
 the optional `ref/a2picoMb` and `ref/mb-audit` checkouts.
 
 Initialize both font submodules before configuring CMake for the four default targets.
-Diagnostics also need `git -C "$PICO_SDK_PATH" submodule update --init lib/tinyusb`
+Default builds also need `git -C "$PICO_SDK_PATH" submodule update --init lib/tinyusb`
 in a fresh SDK checkout.
 
 ```sh
@@ -50,9 +50,10 @@ directly to the build root.
 
 | CMake option | Default | Meaning |
 |---|---|---|
+| `A2EXT_JP2` | `ON` | Sample the serial jumper. Use `OFF` for forced UART0 data on unpatched P3 carriers |
 | `A2EXT_APPLE_MODEL` | `IIE` | `IIE` or `IIPLUS` (also original Apple II); selects VGA/DVI banking and fonts |
 | `A2EXT_SSC_ROM` | empty | Path to local 341-0065-A.bin. Enables [a2ext-ssc](a2ext-ssc/README.md#build) |
-| `A2EXT_SSC_LOOPBACK` | `OFF` | Echo SSC bytes internally instead of using UART0 |
+| `A2EXT_SSC_LOOPBACK` | `OFF` | Echo SSC bytes internally instead of forwarding to the selected port |
 
 The [clock policy](../docs/clock-policy.md) sets 252 MHz for all targets.
 This exceeds the RP2350 rating and awaits qualification. Firmware does not alter
@@ -62,14 +63,16 @@ README for supported features and limitations.
 
 The P3 board definition targets RP2350B/ARM and 16 MiB firmware flash on an
 unmodified WeAct V1.0 module with U7 absent. GPIO23 is KEY input; GPIO25 is LED
-output. Current applications do not read the [P3-JP2 serial jumper](../hw/a2ext-carrier/README.md#jp2-serial-selection).
-The standalone blink test only verifies the startup input and LED.
+output. All applications sample the [JP2 serial jumper](../hw/a2ext-carrier/README.md#jp2-serial-selection)
+at startup in default builds. JP2 selects CDC0 (open) or UART0 (closed) for
+application data. Only standard SSC enables data. Every build exposes both
+native CDC ports, including builds with JP2 sampling disabled. CDC1 is debug.
+Follow the [per-image test procedure](../docs/JP2-TESTS.md).
 SPI/I2C defaults are omitted because they overlap bus signals. Use this
 project's definition for its pin map. `tools/pinout.py` validates the generated
 header against `hw/pinout.json`. Old board/firmware combinations are unsupported.
 
-If TinyUSB or the ROM tools are missing, CMake skips a2ext-diag.
-Mockingboard builds without these dependencies. The full verification run needs
+Missing ROM tools skip a2ext-diag. The full verification run needs
 the diagnostics dependencies and both font submodules.
 
 ## Verification
@@ -98,6 +101,6 @@ never flash the module. UF2 generation is not evidence of hardware operation.
 
 USB-only flashing does not power HDMI +5V_DB, which comes from the slot branch.
 For an off-host video test, disconnect USB and supply 5 V/GND at slot pins 25/26.
-Use the [diagnostic USB console](a2ext-diag/README.md) off-host. Installed diagnostics use IDC 1/2 at 3.3 V, 115200 8N1.
+Use the [diagnostic USB console](a2ext-diag/README.md) off-host. IDC 1/2 carry application data only.
 To recover an unsuitable firmware image, repeat the off-host BOOTSEL procedure.
 Apple /RES does not reset the RP2350; module RUN does.

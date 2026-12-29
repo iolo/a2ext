@@ -55,8 +55,13 @@ void monitor_sync(monitor_t *m, a2ext_capture_stats_t stats);
 void monitor_block(monitor_t *m, const a2ext_block_t *block);
 void monitor_request(monitor_t *m, const request_t *req, reply_t *reply);
 
-// Inputs have separate line editors. Commands execute serially on core 0.
-typedef struct { char line[80]; unsigned pos; bool bad; } console_t;
+// Finish one response before accepting another command.
+typedef struct {
+    char line[80];
+    unsigned pos, head, rows;
+    bool bad, end_pending;
+} console_t;
+bool console_next(console_t *in, const monitor_t *m);
 void submit(const request_t *req, reply_t *reply);
 void emit(const char *line);
-void console_byte(console_t *input, const monitor_t *m, uint8_t byte);
+void console_byte(console_t *input, uint8_t byte);
