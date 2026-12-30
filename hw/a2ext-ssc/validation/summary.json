@@ -1,6 +1,6 @@
 {
   "board": "a2ext-ssc",
-  "revision": "AT-3",
+  "revision": "AT-5",
   "assembly": "through-hole",
   "through_hole_component_pads": 44,
   "smd_component_pads": 0,
@@ -9,17 +9,14 @@
   "drc_violations": 0,
   "unconnected_items": 0,
   "schematic_parity_issues": 0,
-  "contract_nets_checked": 7,
-  "tracks": 32,
+  "contract_nets_checked": 4,
+  "tracks": 31,
   "vias": 0,
   "routing_lengths_mm": {
-    "UART_TX": 56.3182,
-    "+5V_DB": 31.7658,
-    "UART_RX": 48.9308,
-    "GND": 22.5079,
-    "C3_3V3": 22.4789,
-    "TX_A": 3.96,
-    "RX_A": 3.96
+    "UART_TX": 47.2358,
+    "+5V_DB": 32.5742,
+    "UART_RX": 49.1734,
+    "GND": 26.6464
   },
   "stacking_geometry_checked": "P3 J2 pins 1-20 and both 2.7 mm mounting holes"
 }

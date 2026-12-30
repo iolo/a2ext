@@ -38,7 +38,7 @@ separate DAC by six short wires. Order the boards individually using the
 [VGA Gerbers](hw/a2ext-vga/a2ext-vga-gerbers.zip),
 [DVI Gerbers](hw/a2ext-dvi/a2ext-dvi-gerbers.zip),
 [Mockingboard Gerbers](hw/a2ext-mb/a2ext-mb-gerbers.zip), and
-[SSC AT-3 Gerbers](hw/a2ext-ssc/a2ext-ssc-gerbers.zip). The
+[SSC AT-5 Gerbers](hw/a2ext-ssc/a2ext-ssc-gerbers.zip). The
 [V-score panel](hw/a2ext-panel/README.md) excludes SSC.
 
 Editable boards, layer previews,
@@ -109,8 +109,10 @@ USB powers the stock module. Copy the UF2, then unplug USB before reinstalling.
 No slot-power fixture is needed to flash. Do not hot-plug the card.
 
 Choose a [right-angle ribbon header or straight stacking header](hw/a2ext-carrier/README.md#choose-j2) before soldering J2.
-For [SSC AT-3](hw/a2ext-ssc/README.md), use straight J2, close JP2, and verify
-the 100 mA F2 branch under Wi-Fi load before installation. Remove the
+For [SSC AT-5](hw/a2ext-ssc/README.md), fit a straight header at carrier J2
+and close carrier JP2. Leave the [SSC bench headers](hw/a2ext-ssc/README.md#bench-headers)
+disconnected when stacked. Verify the 100 mA F2 branch under Wi-Fi load
+before installation. Remove the
 daughterboard before flashing the carrier. HDMI +5 V comes from the fused slot
 branch, so USB-only flashing does not power that rail. See the
 [hobby bring-up checks](docs/HARDWARE-VALIDATION.md) for first use. See the

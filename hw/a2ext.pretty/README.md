@@ -14,6 +14,8 @@ exception; the original [license document](LICENSE.md) is retained here.
 | Schottky_DO41 | Diode_THT / D_DO-41_SOD81_P10.16mm_Horizontal |
 | IDC20_RA | Connector_IDC / IDC-Header_2x10_P2.54mm_Horizontal |
 | IDC20 | Connector_IDC / IDC-Header_2x10_P2.54mm_Vertical |
+| PinHeader4 | Connector_PinHeader_2.54mm / PinHeader_1x04_P2.54mm_Vertical |
+| PinSocket4 | Connector_PinSocket_2.54mm / PinSocket_1x04_P2.54mm_Vertical |
 | Socket20 | Connector_PinSocket_2.54mm / PinSocket_2x10_P2.54mm_Vertical |
 | SYNC | Connector_PinHeader_2.54mm / PinHeader_1x02_P2.54mm_Vertical |
 | HDMI_Kycon_THT | Connector_Video / HDMI_A_Kycon_KDMIX-SL1-NS-WS-B15_VerticalRightAngle |

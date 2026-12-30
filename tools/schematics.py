@@ -322,7 +322,7 @@ def mockingboard():
 
 def ssc():
     b = base("a2ext-ssc")
-    b.date, b.revision = "2026-12-29", "AT-3"
+    b.date, b.revision = "2026-12-30", "AT-5"
     left = "5V GND 3V3 4 3 2 1 0".split()
     right = "5 6 7 8 9 10 20 21".split()
     def row(labels):
@@ -333,27 +333,25 @@ def ssc():
            for p in PINS["idc"]}
     module = dict.fromkeys(left + right)
     module.update({"6": "UART_TX", "7": "UART_RX", "5V": "+5V_DB", "GND": "GND"})
-    module["3V3"] = "C3_3V3"
     b.part("J1", "IDC20", "Carrier IDC20", 76.2, 88.9, idc, "A2Ext:Socket20",
            "Bottom female 2x10, 2.54 mm pitch. Mate to straight P3 J2 with M2.5 spacers.")
     b.part("M1", "SuperMini", "ESP32-C3 SuperMini", 203.2, 88.9, module,
            "A2Ext:C3_SuperMini", "Two 1x8 sockets, 2.54 mm pitch, 15.24 mm apart. USB toward top.")
+    b.symbol("UART4", [(1, "VCC", "passive"), (2, "GND", "passive"),
+                       (3, "TX", "passive"), (4, "RX", "passive")], [], 15.24)
+    taps = {"1": "+5V_DB", "2": "GND", "3": "UART_TX", "4": "UART_RX"}
+    for ref, kind, fp, x in [("J2", "Male", "PinHeader4", 76.2),
+                             ("J3", "Female", "PinSocket4", 203.2)]:
+        b.part(ref, "UART4", kind + " 1x4", x, 132.08, taps, "A2Ext:" + fp,
+               "Top, vertical 2.54 mm. Pin 1 = 5V, then GND, P3 TX, P3 RX.")
     b.text("a2ext-ssc   /   ESP-AT", 30, 25, 4)
     b.text("P3 UART0   /   Close JP2", 30, 45, 2.5)
     b.text("C3 UART1   /   USB at top", 165, 45, 2.5)
-    b.symbol("LED", [(2, "A", "passive")], [(1, "K", "passive")], 12.7)
-    for i, signal, color, y in [(1, "TX", "green", 125.73), (2, "RX", "red", 143.51)]:
-        anode = signal + "_A"
-        b.part(f"R{i}", "R", "3.3k", 76.2, y, {"1": "C3_3V3", "2": anode},
-               "A2Ext:R_Axial_7.62", "1/4 W axial, 7.62 mm pitch")
-        b.part(f"D{i}", "LED", signal + " " + color, 154.94, y,
-               {"2": anode, "1": "UART_" + signal}, "A2Ext:LED_D3mm",
-               "High efficiency 3 mm, 2.54 mm pitch. Cathode on square pad 1")
     b.text("J1 on underside. Align pin 1 with straight P3 J2. Fit M2.5 spacers at H1 and H2.", 30, 61)
     b.text("115200  8N1   /   No flow control   /   TX and RX named from P3", 30, 54)
-    b.text("Active low. Idle HIGH turns both LEDs off. Each LOW sinks about 0.45 mA at Vf = 1.8 V.", 25, 152)
-    b.text("Use only M1 3V3 for LEDs. Leave IDC17 open. Brief traffic may be hard to see.", 25, 159)
-    b.text("Remove M1 before USB use. Check Wi-Fi burst load on P3 F2 (100 mA hold).", 25, 166)
+    b.text("J2 and J3 in parallel. TX to ESP GPIO6 (RX), RX from GPIO7 (TX). UART levels 3.3 V.", 25, 152)
+    b.text("Use one power source and one UART host. For ESP USB bench power, detach J1 and leave VCC open.", 25, 159)
+    b.text("Keep USB disconnected when stacked. Check Wi-Fi burst load on P3 F2 (100 mA hold).", 25, 166)
     b.save()
 
 

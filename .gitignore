@@ -3,6 +3,7 @@ build/
 __pycache__/
 *.pyc
 *.kicad_prl
+/hw/*/.history/
 *-backups/
 ~*.lck
 fp-info-cache

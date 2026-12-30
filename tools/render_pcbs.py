@@ -98,7 +98,7 @@ def overview():
         picture = Image.open(ROOT/'hw'/board/'previews/gerber-top.png').convert('RGB')
         picture.thumbnail((width, 710))
         canvas.paste(picture, (x+(width-picture.width)//2, 80+(710-picture.height)//2))
-        revision = {'a2ext-carrier': 'P3 COMPACT JP2', 'a2ext-ssc': 'AT-3'}.get(board, 'P3 STOCK')
+        revision = {'a2ext-carrier': 'P3 COMPACT JP2', 'a2ext-ssc': 'AT-5'}.get(board, 'P3 STOCK')
         draw.text((x+5, 20), 'a2ext '+board.removeprefix('a2ext-').upper()+' / '+revision, fill='#18222c', font=font)
         draw.text((x+5, 53), '94.695 x 74.74 mm' if board == 'a2ext-carrier' else '45 x 45 mm', fill='#41515b', font=small)
     canvas.save(ROOT/'hw/pcb-overview.png')

@@ -113,7 +113,13 @@ def check(name, export=False):
             assert footprints[ref].GetPosition()==p.VECTOR2I(p.FromMM(80),p.FromMM(y))
         assert footprints['M1' if name in ('a2ext-mb', 'a2ext-ssc') else 'J2'].GetLayer()==p.F_Cu
     if name == 'a2ext-ssc':
-        assert set(footprints) == {'J1', 'M1', 'R1', 'R2', 'D1', 'D2', 'H1', 'H2'}
+        assert set(footprints) == {'J1', 'J2', 'J3', 'M1', 'H1', 'H2'}
+        for ref, fp, x in [('J2', 'PinHeader4', 78), ('J3', 'PinSocket4', 84)]:
+            header = footprints[ref]
+            assert header.GetFPID().GetLibItemName() == fp
+            for i in range(4):
+                pad = header.FindPadByNumber(str(i+1))
+                assert pad.GetPosition() == p.VECTOR2I(p.FromMM(x), 85620000-i*2540000)
         assert leaded_pads == 44 and socket.GetFPID().GetLibItemName() == 'Socket20'
         assert all(f.GetLayer() == p.F_Cu for ref, f in footprints.items() if ref != 'J1')
         carrier = p.LoadBoard(str(ROOT/'hw/a2ext-carrier/a2ext-carrier.kicad_pcb'))
@@ -141,7 +147,7 @@ def check(name, export=False):
            'vias':sum(isinstance(t,p.PCB_VIA) for t in board.GetTracks()),
            'routing_lengths_mm':{net:round(sum(t.GetLength()/1e6 for t in board.GetTracks() if not isinstance(t,p.PCB_VIA) and t.GetNetname()=='/'+net),4) for net in contract}}
     if name == 'a2ext-ssc':
-        stats['revision'] = 'AT-3'
+        stats['revision'] = 'AT-5'
         stats['stacking_geometry_checked'] = 'P3 J2 pins 1-20 and both 2.7 mm mounting holes'
     if name=='a2ext-carrier':
         stats['stacking_geometry_checked']=BOARDS[1:]

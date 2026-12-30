@@ -1,4 +1,4 @@
-# a2ext-ssc AT-3
+# a2ext-ssc AT-5
 
 [KiCad project](a2ext-ssc.kicad_pro) · [Schematic PDF](a2ext-ssc.pdf) · [PCB](a2ext-ssc.kicad_pcb) · [BOM](BOM.csv) · [Assembly](previews/assembly-top.svg) · [Gerbers and drills](a2ext-ssc-gerbers.zip) · [Checks](validation/summary.json)
 
@@ -7,7 +7,7 @@ SuperMini. The Apple sends AT commands directly through the existing
 [SSC UART firmware](../../fw/a2ext-ssc/README.md). Stock ESP-AT handles
 Wi-Fi. Apple software must issue the commands and handle replies.
 
-**Prototype. Power and module fit have not been tested.** The
+**AT-5 prototype. Physical fit and Wi-Fi power tests are pending.** The
 [P3 BOM](../a2ext-carrier/BOM.csv) specifies F2 at 100 mA hold on IDC19,
 downstream of the shared 500 mA F1. A PTC hold rating does not guarantee
 usable burst current or voltage. Espressif recommends a
@@ -48,35 +48,52 @@ With power off and M1 removed, check pin 1 orientation, continuity and isolation
 | 19 | +5V_DB | 5V |
 | 20 | Ground | GND |
 
-Leave IDC3–18 open. Only the LED branches use M1 3V3. UART levels are 3.3 V.
+Leave IDC3–18 and M1 3V3 open. UART levels are 3.3 V.
 [Espressif's default ESP-AT port](https://docs.espressif.com/projects/esp-at/en/latest/esp32c3/Get_Started/Hardware_connection.html)
 uses UART1 at 115200 8N1. GPIO20/21 carry download and log traffic.
 
-## Activity indicators
+## Bench headers
 
-Fit low-current 3 mm LEDs with each cathode (flat side) on square pad 1
-toward J1. D1 green shows P3 TX and D2 red shows P3 RX. Each anode
-connects through its own 3.3 kΩ resistor to the SuperMini regulator.
-Keep IDC17 isolated. The two 3.3 V supplies must remain separate.
+Fit J2 (male) and J3 (female) on top. Both are straight 1×4 connectors
+with 2.54 mm pitch and 6 mm between rows. They are wired in parallel.
+With the board title upright, start at the **bottom square pad** and read
+upward. TX and RX follow the P3 host labels.
 
-Idle HIGH leaves the LEDs off. Each LOW adds about 0.45 mA of sink
-current for a 1.8 V LED and a near-zero LOW. Actual brightness depends
-on forward voltage and traffic. Single characters can be hard to see.
-For a bench check, compare LOW levels and edge timing at the receiving
-pins with and without R1/R2 fitted. Both UART paths work with the LED
-components omitted.
+| Pin | Silk | ESP32-C3 | USB-to-UART adapter for standalone testing |
+|---|---|---|---|
+| 1 | 5V | 5V | Leave disconnected when using SuperMini USB power |
+| 2 | GND | GND | GND |
+| 3 | TX | GPIO6 RX | TX (3.3 V logic) |
+| 4 | RX | GPIO7 TX | RX (3.3 V logic) |
+
+For a standalone test, unplug the daughterboard from the carrier first.
+The SuperMini can stay socketed on the detached board. With both USB
+cables unplugged, connect GND, TX and RX to either J2 or J3 as shown.
+Insulate the adapter VCC lead. Power the SuperMini from its USB port
+and connect the adapter to the PC.
+Both 5V pins share the module supply and IDC19 without isolation. Use one
+power source only. Disconnect the adapter and USB before stacking. A
+second transmitter would drive the same line as the carrier.
+
+## Existing AT-3 boards
+
+The builder reported successful operation with barely visible RX/TX
+indicators. AT-5 omits both LED branches and adds the two bench headers.
+The mounting holes, J1 and M1 retain their AT-3 positions and pinouts. An assembled AT-3 can stay in service
+as built. To disconnect the indicators, remove R1 and R2 with power off.
+Leave both resistor positions open. No jumpers or firmware changes are needed.
 
 ## First command
 
-1. Disconnect the daughterboard before flashing the carrier. Remove the
-   SuperMini from its sockets before connecting its USB cable. Flash a stock ESP32-C3 ESP-AT
-   image matching the actual flash size and hardware. With M1 standalone,
-   verify GPIO6/7 with a 3.3 V UART adapter and common ground. Leave the
-   adapter power lead open. Send `AT\r\n` and expect `OK`. Disable flow
-   control. Disconnect USB and the adapter before fitting M1.
-2. After power qualification, use the ordinary non-loopback SSC build.
-   Close P3 JP2 before power-up to select UART0. Keep both USB cables
-   disconnected. Wait for the C3 to boot.
+1. Flash the carrier with the ordinary non-loopback SSC build off-host
+   with the daughterboard detached. Use a stock ESP32-C3 ESP-AT image
+   matching the SuperMini hardware and flash size.
+2. Test the detached AT-5 using the [bench headers](#bench-headers).
+   At 115200 8N1 with flow control disabled, send `AT` followed by CR
+   and LF and expect `OK`. Unplug both USB cables and remove the adapter
+   leads. After power qualification, stack the boards with power off,
+   close carrier JP2 for UART0 and leave USB disconnected. Power up and
+   wait for the C3 to boot.
 3. From local Applesoft with the card in slot 2, run this short test.
    Control byte zero selects 115200 and eight data bits in this firmware.
    The test drains startup text, sends ASCII AT plus CR and LF, then
